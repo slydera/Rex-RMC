@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": "minecraft:amethyst_shard",
+		"C": "minecraft:prismarine_crystals",
+		"E": "minecraft:echo_shard",
+		"N": "minecraft:nether_star",
+		"P": "minecraft:netherite_pickaxe"
+	},
+	"pattern": [
+		"ANA",
+		"CPC",
+		"AEA"
+	],
+	"result": {
+		"id": "rex:prism_of_chaos"
+	}
+}

@@ -1,0 +1,48 @@
+{
+	"gui_light": "side",
+	"textures": {
+		"particle": "minecraft:item/amethyst_shard"
+	},
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [35, 90, 0],
+			"translation": [0, 2, -0.5],
+			"scale": [0.75, 0.75, 0.75]
+		},
+		"thirdperson_lefthand": {
+			"rotation": [35, -90, 0],
+			"translation": [0, 2, -0.5],
+			"scale": [0.75, 0.75, 0.75]
+		},
+		"firstperson_righthand": {
+			"rotation": [-10, 25, 0],
+			"translation": [0, 1, 0],
+			"scale": [0.36, 0.36, 0.36]
+		},
+		"firstperson_lefthand": {
+			"rotation": [-10, 25, 0],
+			"translation": [0, 1, 0],
+			"scale": [0.36, 0.36, 0.36]
+		},
+		"gui": {
+			"rotation": [0, 0, -45],
+			"translation": [-2.65, -2.65, 0],
+			"scale": [0.52, 0.52, 0.52]
+		},
+		"ground": {
+			"rotation": [0, 0, 0],
+			"translation": [0, 3, 0],
+			"scale": [0.45, 0.45, 0.45]
+		},
+		"fixed": {
+			"rotation": [0, 180, -45],
+			"translation": [3.05, -3.05, 0],
+			"scale": [0.6, 0.6, 0.6]
+		},
+		"head": {
+			"rotation": [0, 180, 0],
+			"translation": [0, 16, 0],
+			"scale": [0.8, 0.8, 0.8]
+		}
+	}
+}
