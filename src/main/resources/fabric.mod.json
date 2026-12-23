@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "rex",
+	"version": "${version}",
+	"name": "Rex Reincarnated in Minecraft",
+	"description": "A Minecraft take on the Roblox mining game REx: Reincarnated. Adds the Prism of Chaos.",
+	"authors": ["slydera"],
+	"contact": {"sources": "https://github.com/slydera/Rex-RMC"},
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.slydera.rex.RexMod"],
+		"client": ["io.github.slydera.rex.client.RexClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

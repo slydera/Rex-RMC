@@ -1,0 +1,49 @@
+package io.github.slydera.rex;
+
+import java.util.List;
+import java.util.function.Function;
+
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CustomModelData;
+
+public final class RexItems {
+	public static final PrismOfChaosItem PRISM_OF_CHAOS = register("prism_of_chaos", PrismOfChaosItem::new,
+			new Item.Properties()
+					.stacksTo(1)
+					.rarity(Rarity.EPIC)
+					.fireResistant()
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
+
+	/** Never obtainable: it only carries a mesh name and tint for the display entities. */
+	public static final Item PRISM_EFFECT = register("prism_effect", Item::new, new Item.Properties().stacksTo(1));
+
+	private RexItems() {
+	}
+
+	static void init() {
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(PRISM_OF_CHAOS));
+	}
+
+	/** A stack that the client renders as the given effect mesh, multiplied by the RGB tint. */
+	public static ItemStack effectStack(String mesh, int rgb) {
+		ItemStack stack = new ItemStack(PRISM_EFFECT);
+		stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(mesh), List.of(rgb & 0xFFFFFF)));
+		return stack;
+	}
+
+	private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties properties) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, RexMod.id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+	}
+}

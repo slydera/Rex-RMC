@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "rex-gametest",
+	"version": "1.0.0",
+	"name": "Rex game tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["io.github.slydera.rex.test.PrismGameTest"],
+		"fabric-client-gametest": ["io.github.slydera.rex.test.PrismClientGameTest"]
+	}
+}

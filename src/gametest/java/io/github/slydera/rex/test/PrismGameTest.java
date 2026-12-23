@@ -1,0 +1,409 @@
+package io.github.slydera.rex.test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
+import io.github.slydera.rex.Ability;
+import io.github.slydera.rex.AbilityManager;
+import io.github.slydera.rex.ActiveEffect;
+import io.github.slydera.rex.BlockMiner;
+import io.github.slydera.rex.PrismConfig;
+import io.github.slydera.rex.PrismState;
+import io.github.slydera.rex.PrismVisuals;
+import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.RexMod;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Every test works in its own cube of blocks around {@link #MIDDLE}, far enough from the next test for all abilities. */
+public class PrismGameTest {
+	private static final BlockPos MIDDLE = new BlockPos(4, 24, 4);
+	private static final int REACH = 12;
+	private static final int PADDING = 56;
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void refractionMinesAtMostEight(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		List<ActiveEffect> rays = new ArrayList<>();
+
+		for (int i = 0; i < 20; i++) {
+			BlockPos origin = helper.absolutePos(MIDDLE.offset(i % 5 * 4 - 8, i / 5 * 4 - 6, 6));
+			helper.getLevel().removeBlock(origin, false);
+			player.setYRot(i * 37.0F);
+			player.setXRot(i * 17.0F % 120.0F - 60.0F);
+			rays.add(Ability.LIGHT_REFRACTION.start(player, origin));
+		}
+
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, rays);
+
+			for (ActiveEffect ray : rays) {
+				helper.assertTrue(ray.minedBlocks() >= 1 && ray.minedBlocks() <= 8, "A ray mined " + ray.minedBlocks() + " blocks");
+			}
+
+			log("20 refractions mined " + rays.stream().map(ActiveEffect::minedBlocks).toList());
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void refractionSparesBlocksBelowPlayer(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		player.setXRot(90.0F);
+		BlockPos feet = player.blockPosition();
+		ActiveEffect ray = Ability.LIGHT_REFRACTION.start(player, feet);
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(ray));
+			helper.assertTrue(helper.getLevel().getBlockState(feet.below()).is(Blocks.STONE), "The block below the player is gone");
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void shotgunMinesAndCleansUp(GameTestHelper helper) {
+		runInStone(helper, Ability.COLOR_SHOTGUN, 30, 0);
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void everyFourteenthShotgunIsABeam(GameTestHelper helper) {
+		// The area holds 9 blocks of the beam's length; about 12.6 blocks per step
+		runInStone(helper, Ability.COLOR_SHOTGUN, 80, PrismConfig.PRISM_BEAM_EVERY - 1);
+	}
+
+	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
+	public void burstMinesAndCleansUp(GameTestHelper helper) {
+		runInStone(helper, Ability.PRISM_BURST, 100, 0);
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void pyramidSparesChestAndBedrock(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		BlockPos chest = MIDDLE.offset(2, 0, 1);
+		BlockPos bedrock = MIDDLE.offset(-2, -2, 1);
+		helper.setBlock(chest, Blocks.CHEST);
+		helper.setBlock(bedrock, Blocks.BEDROCK);
+		helper.setBlock(MIDDLE, Blocks.AIR);
+		helper.getLevel().setBlockAndUpdate(player.blockPosition().below(), Blocks.BEDROCK.defaultBlockState());
+		ActiveEffect pyramid = Ability.PYRAMIDICAL_RUPTURE.start(player, helper.absolutePos(MIDDLE));
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(pyramid));
+			helper.assertBlockPresent(Blocks.CHEST, chest);
+			helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(8, -4, 8));
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(9, -4, 8));
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(0, 4, 0));
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(1, 4, 0));
+			log("pyramid mined " + pyramid.minedBlocks() + " of 969");
+			// Less the origin, chest, bedrock, and the room and floor of the player
+			helper.assertValueInBetween(969 - 60, pyramid.minedBlocks(), 966, "blocks mined");
+			helper.assertValueEqual(PrismState.get(player).charge(), pyramid.minedBlocks(), "charge");
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void pyramidMultipliesOres(GameTestHelper helper) {
+		fill(helper, Blocks.IRON_ORE);
+		ServerPlayer player = player(helper);
+		ActiveEffect pyramid = Ability.PYRAMIDICAL_RUPTURE.start(player, helper.absolutePos(MIDDLE));
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(pyramid));
+			int raw = count(helper, player, Items.RAW_IRON);
+			log("pyramid turned " + pyramid.minedBlocks() + " iron ore into " + raw + " raw iron");
+			helper.assertValueEqual(raw, pyramid.minedBlocks() * 4, "raw iron");
+			leave(player);
+		});
+	}
+
+	@GameTest
+	public void fractionalLuckIsFairOnAverage(GameTestHelper helper) {
+		RandomSource random = RandomSource.create(42L);
+		int rolls = 20000;
+		long total = 0;
+
+		for (int i = 0; i < rolls; i++) {
+			int count = BlockMiner.applyLuck(Blocks.DIAMOND_ORE.defaultBlockState(), new ItemStack(Items.DIAMOND), PrismConfig.REFRACTION_LUCK, random).getCount();
+			helper.assertTrue(count == 4 || count == 5, "Got " + count + " diamonds");
+			total += count;
+		}
+
+		double mean = (double) total / rolls;
+		log("mean drop at luck x4.5: " + mean);
+		// The standard error is 0.0035
+		helper.assertTrue(Math.abs(mean - 4.5) < 0.02, "The mean is " + mean);
+		ItemStack stone = BlockMiner.applyLuck(Blocks.STONE.defaultBlockState(), new ItemStack(Items.COBBLESTONE), 6.75, random);
+		helper.assertValueEqual(stone.getCount(), 1, "cobblestone");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void handMiningIsInstantLuckyAndDelivered(GameTestHelper helper) {
+		fill(helper, Blocks.AIR);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos ore = player.blockPosition().offset(1, 1, 0);
+
+		for (Block block : List.of(Blocks.OBSIDIAN, Blocks.REINFORCED_DEEPSLATE, Blocks.STONE)) {
+			level.setBlockAndUpdate(ore, block.defaultBlockState());
+			player.setOnGround(true);
+			helper.assertTrue(block.defaultBlockState().getDestroyProgress(player, level, ore) >= 1.0F, block + " is not mined at once");
+		}
+
+		level.setBlockAndUpdate(ore, Blocks.BEDROCK.defaultBlockState());
+		helper.assertTrue(level.getBlockState(ore).getDestroyProgress(player, level, ore) <= 0.0F, "Bedrock can be mined");
+
+		for (int i = 0; i < 10; i++) {
+			level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
+			helper.assertTrue(player.gameMode.destroyBlock(ore), "The ore did not break");
+		}
+
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(countInventory(player, Items.RAW_IRON), 20, "raw iron in the inventory");
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
+	public void handMiningTriggersAbilitiesAtTheirRates(GameTestHelper helper) {
+		fill(helper, Blocks.AIR);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = player.blockPosition().offset(1, 1, 0);
+		int before = PrismState.get(player).shotguns();
+		int mined = 8500;
+
+		for (int i = 0; i < mined; i++) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+			player.gameMode.destroyBlock(pos);
+			AbilityManager.endAll(player);
+		}
+
+		int shotguns = PrismState.get(player).shotguns() - before;
+		log(mined + " blocks triggered " + shotguns + " shotguns, 100 expected");
+		// Five standard deviations
+		helper.assertValueInBetween(50, shotguns, 150, "shotguns");
+		assertNoDisplays(helper, player);
+		leave(player);
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void protectionEventsAreRespected(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		UUID id = player.getUUID();
+		PlayerBlockBreakEvents.BEFORE.register((level, breaker, pos, state, blockEntity) -> !breaker.getUUID().equals(id));
+		ActiveEffect pyramid = Ability.PYRAMIDICAL_RUPTURE.start(player, helper.absolutePos(MIDDLE));
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(pyramid));
+			helper.assertValueEqual(pyramid.minedBlocks(), 0, "blocks mined");
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE);
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void earlyUseTrapsThenFrees(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		Vec3 start = player.position();
+		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+		player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		int requirement = PrismState.get(player).requirement();
+		log("early use raised the requirement to " + requirement);
+		helper.assertValueInBetween(1100, requirement, 1500, "requirement");
+		helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0, "The trapped player can walk");
+		helper.runAfterDelay(20, () -> {
+			helper.assertFalse(displays(helper, player).isEmpty(), "There is no prism around the player");
+			// Using it again while trapped changes nothing
+			player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			helper.assertValueEqual(PrismState.get(player).requirement(), requirement, "requirement");
+			player.setPos(start.add(0.0, 0.0, 1.0));
+		});
+		helper.runAfterDelay(23, () -> helper.assertTrue(player.position().distanceTo(start) < 0.1, "The trapped player got away"));
+		helper.runAfterDelay(PrismConfig.TRAP_TICKS + 20, () -> {
+			helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed, "The player is still slowed");
+			helper.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) > 0.0, "The player can't jump");
+			helper.assertTrue(player.getAttributeValue(Attributes.GRAVITY) > 0.0, "The player floats");
+			assertNoDisplays(helper, player);
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void chargedUseChaotizes(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+		PrismState.set(player, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT));
+		player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		PrismState state = PrismState.get(player);
+		helper.assertValueEqual(state.charge(), 0, "charge");
+		helper.assertValueEqual(state.chaosTicks(), 1800, "ticks left");
+		helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) > speed * 2.0, "The player is not faster");
+		int before = stoneLeft(helper);
+		ActiveEffect ray = Ability.LIGHT_REFRACTION.start(player, helper.absolutePos(MIDDLE));
+
+		// Ends Chaotization early instead of waiting 90 seconds
+		helper.runAfterDelay(60, () -> {
+			log("chaotized refraction mined " + ray.minedBlocks() + ", in all " + (before - stoneLeft(helper)) + " blocks went");
+			PrismState.set(player, PrismState.get(player).withChaosTicks(1));
+		});
+		helper.runAfterDelay(65, () -> {
+			helper.assertFalse(PrismState.get(player).chaotized(), "Still chaotized");
+			helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed, "The player is still fast");
+			leave(player);
+			assertNoDisplays(helper, player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void leavingRemovesDisplays(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+
+		for (Ability ability : Ability.values()) {
+			ability.start(player, helper.absolutePos(MIDDLE));
+		}
+
+		helper.runAfterDelay(12, () -> {
+			List<Display.ItemDisplay> displays = displays(helper, player);
+			helper.assertFalse(displays.isEmpty(), "There are no displays to begin with");
+			helper.assertTrue(displays.stream().noneMatch(Display::shouldBeSaved), "A display would be saved to disk");
+			leave(player);
+		});
+		helper.runAfterDelay(16, () -> {
+			assertNoDisplays(helper, player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void recipeExists(GameTestHelper helper) {
+		helper.assertTrue(helper.getLevel().getServer().getRecipeManager()
+				.byKey(ResourceKey.create(Registries.RECIPE, RexMod.id("prism_of_chaos"))).isPresent(), "The recipe did not load");
+		helper.succeed();
+	}
+
+	private static void runInStone(GameTestHelper helper, Ability ability, int minimum, int earlierShotguns) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		PrismState.set(player, PrismState.INITIAL.withShotguns(earlierShotguns));
+		ActiveEffect effect = ability.start(player, helper.absolutePos(MIDDLE));
+		helper.runAfterDelay(10, () -> helper.assertFalse(displays(helper, player).isEmpty(), "Nothing is shown"));
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(effect));
+			log(effect.getClass().getSimpleName() + " mined " + effect.minedBlocks());
+			helper.assertTrue(effect.minedBlocks() >= minimum, "Only " + effect.minedBlocks() + " blocks were mined");
+			leave(player);
+		});
+	}
+
+	private static void assertEnded(GameTestHelper helper, ServerPlayer player, List<ActiveEffect> effects) {
+		helper.assertTrue(effects.stream().noneMatch(AbilityManager::isActive), "The ability is still running");
+		assertNoDisplays(helper, player);
+	}
+
+	private static void assertNoDisplays(GameTestHelper helper, ServerPlayer player) {
+		int left = displays(helper, player).size();
+		helper.assertTrue(left == 0, left + " displays are left");
+	}
+
+	private static List<Display.ItemDisplay> displays(GameTestHelper helper, ServerPlayer player) {
+		return helper.getLevel().getEntities(EntityTypes.ITEM_DISPLAY, area(helper).inflate(24.0), display -> display.entityTags().contains(PrismVisuals.TAG));
+	}
+
+	private static AABB area(GameTestHelper helper) {
+		return new AABB(helper.absolutePos(MIDDLE)).inflate(REACH);
+	}
+
+	private static void fill(GameTestHelper helper, Block block) {
+		BlockPos middle = helper.absolutePos(MIDDLE);
+
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-REACH, -REACH, -REACH), middle.offset(REACH, REACH, REACH))) {
+			helper.getLevel().setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	private static int stoneLeft(GameTestHelper helper) {
+		BlockPos middle = helper.absolutePos(MIDDLE);
+		int count = 0;
+
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-REACH, -REACH, -REACH), middle.offset(REACH, REACH, REACH))) {
+			if (helper.getLevel().getBlockState(pos).is(Blocks.STONE)) {
+				count++;
+			}
+		}
+
+		return count;
+	}
+
+	/** A connected survival player in a two block high gap, holding the pickaxe and looking along +Z at the middle. */
+	private static ServerPlayer player(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "prism-tester"), false);
+		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+		player.setGameMode(GameType.SURVIVAL);
+		BlockPos feet = helper.absolutePos(MIDDLE.offset(0, -1, -3));
+		level.removeBlock(feet, false);
+		level.removeBlock(feet.above(), false);
+		player.snapTo(Vec3.atBottomCenterOf(feet), 0.0F, 0.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RexItems.PRISM_OF_CHAOS));
+		return player;
+	}
+
+	private static void leave(ServerPlayer player) {
+		if (!player.isRemoved()) {
+			player.level().getServer().getPlayerList().remove(player);
+		}
+	}
+
+	private static int count(GameTestHelper helper, ServerPlayer player, Item item) {
+		int dropped = helper.getLevel().getEntities(EntityTypes.ITEM, area(helper).inflate(24.0), entity -> entity.getItem().is(item)).stream()
+				.map(ItemEntity::getItem).mapToInt(ItemStack::getCount).sum();
+		return dropped + countInventory(player, item);
+	}
+
+	private static int countInventory(ServerPlayer player, Item item) {
+		return player.getInventory().countItem(item);
+	}
+
+	private static void log(String message) {
+		RexMod.LOGGER.info("[test] {}", message);
+	}
+}

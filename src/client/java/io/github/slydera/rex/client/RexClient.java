@@ -1,0 +1,22 @@
+package io.github.slydera.rex.client;
+
+import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+
+public class RexClient implements ClientModInitializer {
+	public static final String NAMESPACE = "rex";
+
+	@Override
+	public void onInitializeClient() {
+		SpecialModelRenderers.ID_MAPPER.put(id("prism_mesh"), PrismMeshRenderer.Unbaked.MAP_CODEC);
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("prism_meshes"), new PrismMeshes());
+	}
+
+	static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(NAMESPACE, path);
+	}
+}

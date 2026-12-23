@@ -1,0 +1,244 @@
+package io.github.slydera.rex.client;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+
+/**
+ * Draws a {@link PrismMesh} around the origin of the pose it is given.
+ *
+ * <p>Item rendering moves that origin by half a block, and item displays also turn it around, so the item definitions
+ * undo both in their {@code transformation}.
+ */
+final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.Argument> {
+	private static final Identifier TEXTURE = RexClient.id("textures/misc/white.png");
+	private static final int WHITE = 0xFFFFFF;
+	private static final double RAINBOW_SECONDS = 4.0;
+	/** Covers every effect mesh, including the beam that reaches to z = 1. */
+	private static final Vector3fc[] EFFECT_CORNERS = PrismMesh.boxCorners(new Vector3f(-0.5F), new Vector3f(0.5F, 1.0F, 1.0F));
+
+	private final @Nullable String fixedMesh;
+
+	private PrismMeshRenderer(@Nullable String fixedMesh) {
+		this.fixedMesh = fixedMesh;
+	}
+
+	@Override
+	public @Nullable Argument extractArgument(ItemStack stack) {
+		CustomModelData data = stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.EMPTY);
+		String mesh = this.fixedMesh != null ? this.fixedMesh : data.getString(0);
+		return mesh == null ? null : new Argument(mesh, Objects.requireNonNullElse(data.getColor(0), WHITE) & WHITE);
+	}
+
+	@Override
+	public void getExtents(Consumer<Vector3fc> output) {
+		PrismMesh mesh = this.fixedMesh == null ? null : PrismMeshes.get(this.fixedMesh);
+
+		for (Vector3fc corner : mesh == null ? EFFECT_CORNERS : mesh.corners()) {
+			output.accept(corner);
+		}
+	}
+
+	@Override
+	public void submit(
+			@Nullable Argument argument,
+			PoseStack poseStack,
+			SubmitNodeCollector collector,
+			int lightCoords,
+			int overlayCoords,
+			boolean hasFoil,
+			int outlineColor
+	) {
+		PrismMesh mesh = argument == null ? null : PrismMeshes.get(argument.mesh());
+
+		if (mesh == null) {
+			return;
+		}
+
+		double seconds = System.nanoTime() / 1.0E9;
+
+		for (PrismMesh.Layer layer : PrismMesh.Layer.values()) {
+			PrismMesh.Part[] parts = mesh.parts(layer);
+
+			if (parts.length == 0) {
+				continue;
+			}
+
+			RenderType type = switch (layer) {
+			case SOLID -> hasFoil ? RenderTypes.entitySolidGlint(TEXTURE) : RenderTypes.entitySolid(TEXTURE);
+			// These two vanilla types have no directional shading, so they stay fully bright from every angle
+			case GLOW -> RenderTypes.beaconBeam(TEXTURE, false);
+			case TRANSLUCENT -> RenderTypes.eyes(TEXTURE);
+			};
+			int light = layer == PrismMesh.Layer.SOLID ? lightCoords : LightCoordsUtil.FULL_BRIGHT;
+			// The eyes type hides back faces, so the translucent layer adds them itself
+			boolean bothSides = layer == PrismMesh.Layer.TRANSLUCENT;
+			collector.submitCustomGeometry(
+					poseStack, type, (pose, buffer) -> draw(parts, pose, buffer, argument.tint(), light, overlayCoords, seconds, 0, bothSides)
+			);
+
+			if (outlineColor != 0 && layer != PrismMesh.Layer.TRANSLUCENT) {
+				collector.submitCustomGeometry(
+						poseStack, RenderTypes.outline(TEXTURE), (pose, buffer) -> draw(parts, pose, buffer, WHITE, light, overlayCoords, seconds, outlineColor, false)
+				);
+			}
+		}
+	}
+
+	/** Draws the parts, all in {@code flatColor} when that is not 0. */
+	private static void draw(
+			PrismMesh.Part[] parts, PoseStack.Pose pose, VertexConsumer buffer, int tint, int light, int overlay, double seconds, int flatColor,
+			boolean bothSides
+	) {
+		Matrix4f position = new Matrix4f();
+		Matrix3f normal = new Matrix3f();
+		Matrix3f rotation = new Matrix3f();
+
+		for (PrismMesh.Part part : parts) {
+			position.set(pose.pose());
+			normal.set(pose.normal());
+
+			if (part.spins()) {
+				rotation.rotationXYZ(angle(part.spin().x, seconds), angle(part.spin().y, seconds), angle(part.spin().z, seconds));
+				normal.mul(rotation);
+				Vector3f pivot = part.pivot();
+				position.translate(pivot).mul(new Matrix4f(rotation)).translate(-pivot.x, -pivot.y, -pivot.z);
+			}
+
+			int partTint = part.tinted() ? tint : WHITE;
+			float hueShift = (float) (seconds / RAINBOW_SECONDS % 1.0);
+			drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, false);
+
+			if (bothSides) {
+				drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, true);
+			}
+		}
+	}
+
+	private static void drawPart(
+			PrismMesh.Part part, Matrix4f m, Matrix3f n, VertexConsumer buffer, int tint, int light, int overlay, float hueShift, int flatColor,
+			boolean reversed
+	) {
+		float[] geometry = part.geometry();
+		int[] colors = part.colors();
+		int tintRed = tint >> 16 & 255;
+		int tintGreen = tint >> 8 & 255;
+		int tintBlue = tint & 255;
+
+		for (int index = 0; index < colors.length; index++) {
+			// Flipping the low two bits walks each quad backwards
+			int vertex = reversed ? index ^ 3 : index;
+			int i = vertex * PrismMesh.Part.STRIDE;
+			float x = geometry[i];
+			float y = geometry[i + 1];
+			float z = geometry[i + 2];
+			float nx = geometry[i + 3];
+			float ny = geometry[i + 4];
+			float nz = geometry[i + 5];
+			int color = colors[vertex];
+
+			if (flatColor != 0) {
+				color = flatColor;
+			} else {
+				if (part.rainbow()) {
+					color = shiftHue(color, hueShift);
+				}
+
+				if (tint != WHITE) {
+					color = color & 0xFF000000
+							| (color >> 16 & 255) * tintRed / 255 << 16
+							| (color >> 8 & 255) * tintGreen / 255 << 8
+							| (color & 255) * tintBlue / 255;
+				}
+			}
+
+			float normalX = n.m00 * nx + n.m10 * ny + n.m20 * nz;
+			float normalY = n.m01 * nx + n.m11 * ny + n.m21 * nz;
+			float normalZ = n.m02 * nx + n.m12 * ny + n.m22 * nz;
+			float length = (float) Math.sqrt(normalX * normalX + normalY * normalY + normalZ * normalZ);
+			float scale = length > 1.0E-6F ? 1.0F / length : 0.0F;
+
+			// The texture is plain white, so the UVs only place the enchantment glint
+			buffer.addVertex(
+					m.m00() * x + m.m10() * y + m.m20() * z + m.m30(),
+					m.m01() * x + m.m11() * y + m.m21() * z + m.m31(),
+					m.m02() * x + m.m12() * y + m.m22() * z + m.m32(),
+					color, x + z, y, overlay, light, normalX * scale, normalY * scale, normalZ * scale
+			);
+		}
+	}
+
+	private static float angle(float degreesPerSecond, double seconds) {
+		return (float) Math.toRadians(degreesPerSecond * seconds % 360.0);
+	}
+
+	/** Moves a colour around the colour wheel by {@code shift} turns, keeping its brightness and saturation. */
+	private static int shiftHue(int argb, float shift) {
+		int red = argb >> 16 & 255;
+		int green = argb >> 8 & 255;
+		int blue = argb & 255;
+		int max = Math.max(red, Math.max(green, blue));
+		int min = Math.min(red, Math.min(green, blue));
+		float range = max - min;
+
+		if (range == 0.0F) {
+			return argb;
+		}
+
+		float hue;
+
+		if (max == red) {
+			hue = (green - blue) / range;
+		} else if (max == green) {
+			hue = 2.0F + (blue - red) / range;
+		} else {
+			hue = 4.0F + (red - green) / range;
+		}
+
+		hue += shift * 6.0F;
+		return argb & 0xFF000000 | hueChannel(hue + 2.0F, min, range) << 16 | hueChannel(hue, min, range) << 8 | hueChannel(hue - 2.0F, min, range);
+	}
+
+	private static int hueChannel(float hue, int min, float range) {
+		float wrapped = hue - 6.0F * (float) Math.floor(hue / 6.0F);
+		float amount = Math.clamp(2.0F - Math.abs(wrapped - 2.0F), 0.0F, 1.0F);
+		return min + Math.round(range * amount);
+	}
+
+	record Argument(String mesh, int tint) {
+	}
+
+	record Unbaked(Optional<String> mesh) implements SpecialModelRenderer.Unbaked<Argument> {
+		static final MapCodec<Unbaked> MAP_CODEC = Codec.STRING.optionalFieldOf("mesh").xmap(Unbaked::new, Unbaked::mesh);
+
+		@Override
+		public SpecialModelRenderer<Argument> bake(SpecialModelRenderer.BakingContext context) {
+			return new PrismMeshRenderer(this.mesh.orElse(null));
+		}
+
+		@Override
+		public MapCodec<Unbaked> type() {
+			return MAP_CODEC;
+		}
+	}
+}

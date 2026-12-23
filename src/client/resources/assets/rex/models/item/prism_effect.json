@@ -1,0 +1,6 @@
+{
+	"gui_light": "side",
+	"textures": {
+		"particle": "minecraft:item/amethyst_shard"
+	}
+}
