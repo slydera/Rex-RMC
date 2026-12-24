@@ -1,0 +1,8 @@
+{
+	"type": "rex:natura",
+	"generator": {
+		"type": "rex:blueprint",
+		"world": "natura",
+		"biome": "rex:natura"
+	}
+}

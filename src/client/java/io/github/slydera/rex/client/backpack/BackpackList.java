@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.client.ui.RexStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -123,13 +124,13 @@ final class BackpackList extends AbstractWidget {
 			int bar = this.barHeight();
 			int y = this.getY() + (int) (this.scroll / this.maxScroll() * (this.height - bar));
 			graphics.fill(x, this.getY(), this.getRight(), this.getBottom(), 0xFF120D1D);
-			graphics.fill(x, y, this.getRight(), y + bar, this.draggingBar ? BackpackStyle.WHITE : BackpackStyle.VIOLET_BRIGHT);
+			graphics.fill(x, y, this.getRight(), y + bar, this.draggingBar ? RexStyle.WHITE : RexStyle.VIOLET_BRIGHT);
 		}
 	}
 
 	private void row(GuiGraphicsExtractor graphics, Row row, int y, int width, boolean hovered) {
 		int x = this.getX();
-		BackpackStyle.ramp(graphics, x, y, width, ROW_HEIGHT, row.tier().rgb, 1.0F);
+		RexStyle.ramp(graphics, x, y, width, ROW_HEIGHT, row.tier().rgb, 1.0F);
 		// Rows of one tier touch and form a band, with only a hairline between them
 		graphics.fill(x, y + ROW_HEIGHT - 1, x + width, y + ROW_HEIGHT, 0x40000000);
 
@@ -138,18 +139,18 @@ final class BackpackList extends AbstractWidget {
 		}
 
 		if (row.item() == this.selected) {
-			graphics.outline(x, y, width, ROW_HEIGHT, BackpackStyle.WHITE);
+			graphics.outline(x, y, width, ROW_HEIGHT, RexStyle.WHITE);
 		}
 
 		graphics.fill(x + 2, y + 1, x + 20, y + ROW_HEIGHT - 1, 0x50000000);
 		graphics.item(row.icon(), x + 3, y + 2);
 
-		Component count = BackpackStyle.text(BackpackStyle.count(row.count(), width < 180));
+		Component count = RexStyle.text(RexStyle.count(row.count(), width < 180));
 		int countX = x + width - 5 - this.font.width(count);
-		BackpackStyle.outlined(graphics, this.font, count, countX, y + 6, BackpackStyle.WHITE);
-		Component name = BackpackStyle.fit(this.font, row.name(), countX - x - 28);
-		BackpackStyle.outlined(graphics, this.font, name, x + 23, y + 2, BackpackStyle.WHITE);
-		BackpackStyle.small(graphics, this.font, BackpackStyle.tierName(row.tier()), x + 23, y + 12, 0.65F, 0xE0FFFFFF);
+		RexStyle.outlined(graphics, this.font, count, countX, y + 6, RexStyle.WHITE);
+		Component name = RexStyle.fit(this.font, row.name(), countX - x - 28);
+		RexStyle.outlined(graphics, this.font, name, x + 23, y + 2, RexStyle.WHITE);
+		RexStyle.small(graphics, this.font, BackpackStyle.tierName(row.tier()), x + 23, y + 12, 0.65F, 0xE0FFFFFF);
 	}
 
 	@Override

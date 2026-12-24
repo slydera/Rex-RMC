@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.github.slydera.rex.BackpackPayloads;
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.client.ui.RexStyle;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -104,14 +105,14 @@ final class BackpackFeed implements HudElement {
 
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(offset, 0.0F);
-			BackpackStyle.ramp(graphics, 0, y, WIDTH, ROW_HEIGHT, row.tier.rgb, 0.8F * left);
+			RexStyle.ramp(graphics, 0, y, WIDTH, ROW_HEIGHT, row.tier.rgb, 0.8F * left);
 			graphics.fill(0, y, 2, y + ROW_HEIGHT, ARGB.color(alpha, row.tier.rgb));
 			graphics.item(row.icon, 3, y);
-			Component gained = BackpackStyle.text("+" + BackpackStyle.count(row.gained, true));
+			Component gained = RexStyle.text("+" + RexStyle.count(row.gained, true));
 			int gainedX = WIDTH - 4 - font.width(gained);
-			Component name = BackpackStyle.fit(font, BackpackStyle.styled(row.icon.getHoverName()), gainedX - 25);
-			BackpackStyle.outlined(graphics, font, name, 21, y + 4, ARGB.color(alpha, BackpackStyle.WHITE));
-			BackpackStyle.outlined(graphics, font, gained, gainedX, y + 4, ARGB.color(alpha, BackpackStyle.WHITE));
+			Component name = RexStyle.fit(font, RexStyle.styled(row.icon.getHoverName()), gainedX - 25);
+			RexStyle.outlined(graphics, font, name, 21, y + 4, ARGB.color(alpha, RexStyle.WHITE));
+			RexStyle.outlined(graphics, font, gained, gainedX, y + 4, ARGB.color(alpha, RexStyle.WHITE));
 			graphics.pose().popMatrix();
 			y += ROW_HEIGHT;
 		}

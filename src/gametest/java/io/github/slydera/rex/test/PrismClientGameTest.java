@@ -44,6 +44,10 @@ public class PrismClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (ClientTests.skips(this)) {
+			return;
+		}
+
 		try (TestSingleplayerContext singleplayer = context.worldBuilder()
 				.adjustSettings(creator -> creator.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE)).create()) {
 			TestServerContext server = singleplayer.getServer();

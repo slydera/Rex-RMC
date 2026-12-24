@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.slydera.rex.mine.EndlessRock;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -117,12 +118,22 @@ public final class BlockMiner {
 	 * @return whether the block was broken
 	 */
 	static boolean mine(ServerPlayer player, BlockPos target, ItemStack tool, double luck) {
-		if (mining || !canMine(player, target)) {
+		if (mining) {
 			return false;
 		}
 
 		BlockPos pos = target.immutable();
 		ServerLevel level = player.level();
+
+		if (level.mayInteract(player, pos)) {
+			// Abilities reach further than there is rock
+			EndlessRock.prepare(level, pos);
+		}
+
+		if (!canMine(player, pos)) {
+			return false;
+		}
+
 		BlockState state = level.getBlockState(pos);
 		mining = true;
 

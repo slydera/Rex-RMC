@@ -21,6 +21,11 @@ fabricApi {
 	}
 }
 
+// ./gradlew runClientGameTest -PclientTest=MineClientGameTest runs only that one
+loom.runs.named('clientGameTest') {
+	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

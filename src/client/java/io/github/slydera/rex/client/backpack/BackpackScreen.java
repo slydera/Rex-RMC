@@ -11,6 +11,8 @@ import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.BackpackPayloads;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.client.backpack.BackpackList.Row;
+import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.client.ui.StyledButton;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -133,7 +135,7 @@ public final class BackpackScreen extends Screen {
 		this.search = this.addRenderableWidget(new EditBox(this.font, listX + 5, contentY + 20, listWidth - sortWidth - 11, 10, Component.translatable("gui.rex.backpack.search")));
 		this.search.setBordered(false);
 		this.search.setMaxLength(40);
-		this.search.setHint(BackpackStyle.translated("search").withColor(BackpackStyle.MUTED));
+		this.search.setHint(BackpackStyle.translated("search").withColor(RexStyle.MUTED));
 		this.search.setValue(query);
 		this.search.setResponder(text -> {
 			this.list.setScroll(0.0);
@@ -157,7 +159,7 @@ public final class BackpackScreen extends Screen {
 		this.addRenderableWidget(new StyledButton(this.sideX, switchY, SIDE_WIDTH, 14,
 				() -> BackpackStyle.translated(ClientBackpack.autoCollects() ? "auto.on" : "auto.off"),
 				() -> ClientPlayNetworking.send(new BackpackPayloads.AutoCollect(!ClientBackpack.autoCollects())))
-				.selectedWhen(ClientBackpack::autoCollects).accent(BackpackStyle.GREEN))
+				.selectedWhen(ClientBackpack::autoCollects).accent(RexStyle.GREEN))
 				.setTooltip(Tooltip.create(Component.translatable("gui.rex.backpack.auto.tooltip")));
 
 		this.slotsX = this.sideX + (SIDE_WIDTH - 9 * SLOT) / 2;
@@ -206,7 +208,7 @@ public final class BackpackScreen extends Screen {
 			Item item = entry.getKey();
 			ItemStack icon = new ItemStack(item);
 			OreTier tier = OreTier.of(item);
-			Component name = BackpackStyle.styled(icon.getHoverName());
+			Component name = RexStyle.styled(icon.getHoverName());
 			this.total += entry.getValue();
 
 			if (filter.matches(item, tier) && (name.getString().toLowerCase(Locale.ROOT).contains(query)
@@ -267,14 +269,14 @@ public final class BackpackScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int right = this.left + this.windowWidth;
-		BackpackStyle.box(graphics, this.left - 1, this.top - 1, this.windowWidth + 2, this.windowHeight + 2, 0xFF0B0714, 0xFF0B0714, 0xFF0B0714);
-		BackpackStyle.box(graphics, this.left, this.top, this.windowWidth, this.windowHeight, BackpackStyle.VIOLET, BackpackStyle.PANEL_TOP, BackpackStyle.PANEL_BOTTOM);
+		RexStyle.box(graphics, this.left - 1, this.top - 1, this.windowWidth + 2, this.windowHeight + 2, 0xFF0B0714, 0xFF0B0714, 0xFF0B0714);
+		RexStyle.box(graphics, this.left, this.top, this.windowWidth, this.windowHeight, RexStyle.VIOLET, RexStyle.PANEL_TOP, RexStyle.PANEL_BOTTOM);
 		graphics.fillGradient(this.left + 1, this.top + 1, right - 1, this.top + TITLE_HEIGHT, 0xFF6A45C4, 0xFF43288A);
 
 		// The search field
 		int listX = this.list.getX();
-		BackpackStyle.box(graphics, listX, this.search.getY() - 3, this.search.getWidth() + 9, 14,
-				this.search.isFocused() ? BackpackStyle.VIOLET_BRIGHT : BackpackStyle.VIOLET, 0xFF100C18, 0xFF100C18);
+		RexStyle.box(graphics, listX, this.search.getY() - 3, this.search.getWidth() + 9, 14,
+				this.search.isFocused() ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET, 0xFF100C18, 0xFF100C18);
 		graphics.fill(listX, this.list.getY(), this.list.getRight(), this.list.getBottom(), 0xFF100C18);
 	}
 
@@ -288,15 +290,15 @@ public final class BackpackScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 
 		BackpackStyle.icon(graphics, this.left + 5, this.top + 2);
-		BackpackStyle.outlined(graphics, this.font, BackpackStyle.translated("header"), this.left + 25, this.top + 6, BackpackStyle.WHITE);
-		Component summary = BackpackStyle.translated("summary", BackpackStyle.count(this.total, true), ClientBackpack.counts().size());
+		RexStyle.outlined(graphics, this.font, BackpackStyle.translated("header"), this.left + 25, this.top + 6, RexStyle.WHITE);
+		Component summary = BackpackStyle.translated("summary", RexStyle.count(this.total, true), ClientBackpack.counts().size());
 		graphics.text(this.font, summary, this.left + this.windowWidth - 8 - this.font.width(summary), this.top + 6, 0xFFE4D8FF, false);
 
 		if (this.list.isEmpty()) {
 			this.empty(graphics);
 		}
 
-		graphics.text(this.font, BackpackStyle.translated("inventory"), this.sideX + 1, this.slotsY - 13, BackpackStyle.WHITE, false);
+		graphics.text(this.font, BackpackStyle.translated("inventory"), this.sideX + 1, this.slotsY - 13, RexStyle.WHITE, false);
 		this.slots(graphics, mouseX, mouseY);
 	}
 
@@ -312,15 +314,15 @@ public final class BackpackScreen extends Screen {
 		Component text = BackpackStyle.translated(nothing ? "empty" : "no_match");
 
 		for (var line : this.font.split(text, this.list.getWidth() - 12)) {
-			graphics.text(this.font, line, middle - this.font.width(line) / 2, y, BackpackStyle.MUTED, false);
+			graphics.text(this.font, line, middle - this.font.width(line) / 2, y, RexStyle.MUTED, false);
 			y += 11;
 		}
 	}
 
 	/** The chosen item, large, with its tier and count. */
 	private void card(GuiGraphicsExtractor graphics, @Nullable Row row) {
-		int border = row == null ? BackpackStyle.VIOLET : ARGB.opaque(row.tier().rgb);
-		BackpackStyle.box(graphics, this.sideX, this.cardY, SIDE_WIDTH, this.cardHeight, border, BackpackStyle.CARD, 0xFF130F1D);
+		int border = row == null ? RexStyle.VIOLET : ARGB.opaque(row.tier().rgb);
+		RexStyle.box(graphics, this.sideX, this.cardY, SIDE_WIDTH, this.cardHeight, border, RexStyle.CARD, 0xFF130F1D);
 
 		if (row == null) {
 			Component hint = BackpackStyle.translated("pick");
@@ -345,10 +347,10 @@ public final class BackpackScreen extends Screen {
 		int textX = x + size + 6;
 		int textWidth = this.sideX + SIDE_WIDTH - 5 - textX;
 		int textY = y + (size - 32) / 2;
-		BackpackStyle.outlined(graphics, this.font, BackpackStyle.fit(this.font, row.name(), textWidth), textX, textY, BackpackStyle.WHITE);
+		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, row.name(), textWidth), textX, textY, RexStyle.WHITE);
 		graphics.text(this.font, BackpackStyle.tierName(row.tier()), textX, textY + 11, BackpackStyle.textColor(row.tier()), false);
-		Component count = BackpackStyle.text("x" + BackpackStyle.count(row.count(), row.count() >= 1_000_000_000_000L));
-		graphics.text(this.font, BackpackStyle.fit(this.font, count, textWidth), textX, textY + 23, BackpackStyle.WHITE, false);
+		Component count = RexStyle.text("x" + RexStyle.count(row.count(), row.count() >= 1_000_000_000_000L));
+		graphics.text(this.font, RexStyle.fit(this.font, count, textWidth), textX, textY + 23, RexStyle.WHITE, false);
 
 		if (hints) {
 			int hintY = this.cardY + space - HINTS.length * 9 - 2;
@@ -357,7 +359,7 @@ public final class BackpackScreen extends Screen {
 				graphics.pose().pushMatrix();
 				graphics.pose().translate(x, hintY);
 				graphics.pose().scale(0.75F, 0.75F);
-				graphics.text(this.font, BackpackStyle.translated(key), 0, 0, BackpackStyle.MUTED, false);
+				graphics.text(this.font, BackpackStyle.translated(key), 0, 0, RexStyle.MUTED, false);
 				graphics.pose().popMatrix();
 				hintY += 9;
 			}
@@ -373,7 +375,7 @@ public final class BackpackScreen extends Screen {
 			int x = this.slotsX + slot % 9 * SLOT;
 			int y = this.slotY(slot);
 			boolean fits = Backpack.accepts(stack);
-			BackpackStyle.box(graphics, x, y, SLOT, SLOT, slot == hovered && fits ? BackpackStyle.WHITE : 0xFF3A2A66, 0xFF1A1426, 0xFF120D1D);
+			RexStyle.box(graphics, x, y, SLOT, SLOT, slot == hovered && fits ? RexStyle.WHITE : 0xFF3A2A66, 0xFF1A1426, 0xFF120D1D);
 			graphics.item(stack, x + 1, y + 1);
 			graphics.itemDecorations(this.font, stack, x + 1, y + 1);
 		}
@@ -381,7 +383,7 @@ public final class BackpackScreen extends Screen {
 		if (hovered >= 0 && !inventory.getItem(hovered).isEmpty()) {
 			ItemStack stack = inventory.getItem(hovered);
 			List<Component> lines = new ArrayList<>(getTooltipFromItem(this.minecraft, stack));
-			lines.add(Component.translatable(Backpack.accepts(stack) ? "gui.rex.backpack.slot.store" : "gui.rex.backpack.slot.refuse").withColor(BackpackStyle.MUTED));
+			lines.add(Component.translatable(Backpack.accepts(stack) ? "gui.rex.backpack.slot.store" : "gui.rex.backpack.slot.refuse").withColor(RexStyle.MUTED));
 			graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
 		}
 	}

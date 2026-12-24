@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.client.backpack.BackpackClient;
+import io.github.slydera.rex.client.mine.MineClient;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -18,6 +19,7 @@ public class RexClient implements ClientModInitializer {
 		ChaotizeKey.init();
 		ChargeCircle.init();
 		BackpackClient.init();
+		MineClient.init();
 	}
 
 	static Identifier id(String path) {
