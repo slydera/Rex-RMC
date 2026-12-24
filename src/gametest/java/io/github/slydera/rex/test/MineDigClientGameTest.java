@@ -120,6 +120,8 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 		context.waitTicks(80);
 		pressNightVision(context, true);
 		context.takeScreenshot("dig_surface_night_vision");
+		context.waitTicks(60);
+		context.takeScreenshot("dig_surface_night_vision_later");
 		pressNightVision(context, false);
 	}
 

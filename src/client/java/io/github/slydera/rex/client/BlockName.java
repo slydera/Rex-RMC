@@ -2,6 +2,7 @@ package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mixin.client.HudAccessor;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -18,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** The box above the hotbar with the name of the block under the crosshair, in the colour of its tier, as in REx. */
+/** The box above the hotbar with the name of the block under the crosshair, in the colour of its tier, as in REx. Only in the mine worlds. */
 final class BlockName {
 	private static final int HEIGHT = 18;
 	private static final int MIN_WIDTH = 78;
@@ -46,7 +47,7 @@ final class BlockName {
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (client.level == null || client.player == null || client.player.isSpectator()) {
+		if (client.level == null || client.player == null || client.player.isSpectator() || MineWorld.of(client.level) == null) {
 			opacity = 0.0F;
 			return;
 		}
