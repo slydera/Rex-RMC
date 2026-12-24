@@ -3,6 +3,9 @@ package io.github.slydera.rex;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -14,15 +17,25 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
-/** The charge that ability blocks build up, and what a right-click does with it. */
+/** The charge that mined blocks build up, and what the Chaotize key does with it. */
 public final class Chaotization {
+	/** The client's key mapping; the server only names it in messages. */
+	public static final String KEY = "key.rex.chaotize";
 	private static final Identifier SPEED_ID = RexMod.id("chaotized");
 	private static final Identifier TRAP_ID = RexMod.id("trapped");
-	private static final int MESSAGE_INTERVAL = 10;
-	private static final int HELD_CLICK_TICKS = 8;
-	private static final Map<ServerPlayer, Long> LAST_CLICK = new WeakHashMap<>();
+	/** Between updates of the charge circle, which would otherwise be sent for every block. */
+	private static final int CHARGE_SYNC_TICKS = 3;
+	/** What each client was last told. */
+	private static final Map<ServerPlayer, ChaosStatusPayload> SENT = new WeakHashMap<>();
 
 	private Chaotization() {
+	}
+
+	static void init() {
+		PayloadTypeRegistry.clientboundPlay().register(ChaosStatusPayload.TYPE, ChaosStatusPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(ChaotizePayload.TYPE, ChaotizePayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(ChaotizePayload.TYPE, (payload, context) -> use(context.player()));
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> SENT.remove(listener.getPlayer()));
 	}
 
 	static void charge(ServerPlayer player) {
@@ -36,47 +49,34 @@ public final class Chaotization {
 		PrismState.set(player, charged);
 
 		if (charged.ready()) {
-			player.sendOverlayMessage(Component.translatable("message.rex.ready"));
+			announceReady(player);
 			PrismVisuals.sound(player.level(), player.position(), SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.6F);
-		} else if (player.level().getGameTime() % MESSAGE_INTERVAL == 0) {
-			player.sendOverlayMessage(chargeMessage(charged));
 		}
 	}
 
-	private static Component chargeMessage(PrismState state) {
-		return Component.translatable("message.rex.charge", state.charge(), state.requirement());
+	static void announceReady(ServerPlayer player) {
+		player.sendOverlayMessage(Component.translatable("message.rex.ready", Component.keybind(KEY)));
 	}
 
-	/** Handles a right-click. A held button repeats every few ticks and counts as one click. */
-	static void click(ServerPlayer player) {
-		long now = player.level().getServer().getTickCount();
-		Long last = LAST_CLICK.put(player, now);
-
-		if (last == null || now - last > HELD_CLICK_TICKS) {
-			use(player);
-		}
-	}
-
-	/** Chaotizes the player when charged, and traps them when not. */
+	/** Chaotizes the player when charged, and traps them when not. Needs the pickaxe in the main hand. */
 	public static void use(ServerPlayer player) {
 		PrismState state = PrismState.get(player);
 
-		// Also stops a held button from punishing the player right after a successful use
-		if (player.isSpectator() || state.chaotized() || AbilityManager.isTrapped(player)) {
+		if (!AbilityManager.holdsPickaxe(player) || !player.isAlive() || player.isSpectator() || state.chaotized() || AbilityManager.isTrapped(player)) {
 			return;
 		}
 
 		if (!state.ready()) {
 			// Raised now, not when the prism shatters, so that leaving the game doesn't avoid it
 			int penalty = player.getRandom().nextIntBetweenInclusive(PrismConfig.CHAOS_PENALTY_MIN, PrismConfig.CHAOS_PENALTY_MAX);
-			PrismState.set(player, state.withRequirement(state.requirement() + penalty));
+			PrismState.set(player, state.withPenalty(state.penalty() + penalty));
 			AbilityManager.add(new PrismTrap(player));
 			player.sendOverlayMessage(Component.translatable("message.rex.trapped"));
 			updateModifiers(player);
 			return;
 		}
 
-		PrismState.set(player, state.withCharge(0).withRequirement(PrismConfig.CHAOS_REQUIREMENT).withChaosTicks(PrismConfig.CHAOS_TICKS));
+		PrismState.set(player, state.chaotize(player.getRandom().nextIntBetweenInclusive(PrismConfig.CHAOS_TICKS_MIN, PrismConfig.CHAOS_TICKS_MAX)));
 		updateModifiers(player);
 		PrismVisuals.sound(player.level(), player.position(), SoundEvents.BEACON_ACTIVATE, 0.8F, 1.6F);
 
@@ -94,19 +94,35 @@ public final class Chaotization {
 
 			if (left == 0) {
 				PrismVisuals.sound(player.level(), player.position(), SoundEvents.BEACON_DEACTIVATE, 0.6F, 1.4F);
-			} else {
-				if (left % 20 == 0) {
-					player.sendOverlayMessage(Component.translatable("message.rex.chaotized", left / 20));
-				}
-
-				if (left % 4 == 0 && !player.isSpectator()) {
-					Vec3 feet = player.position().add(0.0, 0.3, 0.0);
-					PrismVisuals.dust(player.level(), PrismVisuals.hue(left / 40.0F), feet, 2, 0.2);
-				}
+			} else if (left % 4 == 0 && !player.isSpectator()) {
+				Vec3 feet = player.position().add(0.0, 0.3, 0.0);
+				PrismVisuals.dust(player.level(), PrismVisuals.hue(left / 40.0F), feet, 2, 0.2);
 			}
 		}
 
 		updateModifiers(player);
+		sync(player);
+	}
+
+	/** Keeps the client's charge circle up to date without a packet for every block. */
+	private static void sync(ServerPlayer player) {
+		ChaosStatusPayload now = ChaosStatusPayload.of(PrismState.get(player));
+		ChaosStatusPayload sent = SENT.get(player);
+
+		if (sent != null) {
+			boolean chaosChanged = sent.chaosTicks() > 0 != now.chaosTicks() > 0 || now.chaosTicks() > 0 && now.chaosTicks() % 20 == 0;
+			boolean full = now.charge() >= now.requirement() && sent.charge() < sent.requirement();
+			boolean chargeChanged = sent.charge() != now.charge() && player.tickCount % CHARGE_SYNC_TICKS == 0;
+
+			if (!chaosChanged && !full && !chargeChanged && sent.requirement() == now.requirement()) {
+				return;
+			}
+		}
+
+		if (ServerPlayNetworking.canSend(player, ChaosStatusPayload.TYPE)) {
+			ServerPlayNetworking.send(player, now);
+			SENT.put(player, now);
+		}
 	}
 
 	/** Makes the attributes match the state. Runs every tick, so nothing can leave a player stuck or fast. */

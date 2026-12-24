@@ -1,7 +1,11 @@
 package io.github.slydera.rex.test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
@@ -10,6 +14,7 @@ import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.ActiveEffect;
 import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.BlockMiner;
+import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.PrismVisuals;
@@ -47,6 +52,7 @@ public class PrismGameTest {
 	private static final BlockPos MIDDLE = new BlockPos(4, 24, 4);
 	private static final int REACH = 12;
 	private static final int PADDING = 56;
+	private static final int PYRAMID_REACH = PrismConfig.PYRAMID_HEIGHT - 1;
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void refractionMinesAtMostEight(GameTestHelper helper) {
@@ -105,6 +111,41 @@ public class PrismGameTest {
 	}
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void burstOrbsFlyStraight(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		Vec3 center = Vec3.atCenterOf(helper.absolutePos(MIDDLE));
+		Map<Integer, List<Vec3>> paths = new HashMap<>();
+		ActiveEffect burst = Ability.PRISM_BURST.start(player, helper.absolutePos(MIDDLE));
+		helper.onEachTick(() -> {
+			for (Display.ItemDisplay display : displays(helper, player)) {
+				if (display.position().distanceTo(center) > 0.01) {
+					paths.computeIfAbsent(display.getId(), id -> new ArrayList<>()).add(display.position());
+				}
+			}
+		});
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(burst));
+			helper.assertValueEqual(paths.size(), PrismConfig.BURST_ORBS, "orbs");
+			double farthest = 0.0;
+
+			for (List<Vec3> path : paths.values()) {
+				Vec3 direction = path.getFirst().subtract(center).normalize();
+				helper.assertTrue(path.size() <= PrismConfig.BURST_ORB_TICKS, "An orb flew for " + path.size() + " ticks");
+
+				for (Vec3 pos : path) {
+					double distance = pos.distanceTo(center);
+					farthest = Math.max(farthest, distance);
+					helper.assertTrue(pos.distanceTo(center.add(direction.scale(distance))) < 0.01, "An orb left its line");
+				}
+			}
+
+			log("burst mined " + burst.minedBlocks() + ", orbs flew " + paths.values().stream().map(List::size).toList() + " ticks, farthest " + farthest);
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void pyramidSparesChestAndBedrock(GameTestHelper helper) {
 		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
@@ -119,13 +160,17 @@ public class PrismGameTest {
 			assertEnded(helper, player, List.of(pyramid));
 			helper.assertBlockPresent(Blocks.CHEST, chest);
 			helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
-			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(8, -4, 8));
-			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(9, -4, 8));
-			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(0, 4, 0));
-			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(1, 4, 0));
-			log("pyramid mined " + pyramid.minedBlocks() + " of 969");
+			int bottom = -(PrismConfig.PYRAMID_HEIGHT / 2);
+			int top = bottom + PYRAMID_REACH;
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(PYRAMID_REACH, bottom, PYRAMID_REACH));
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(PYRAMID_REACH + 1, bottom, PYRAMID_REACH));
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(0, top, 0));
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(1, top, 0));
+			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(0, top + 1, 0));
+			int volume = pyramidVolume();
+			log("pyramid mined " + pyramid.minedBlocks() + " of " + volume);
 			// Less the origin, chest, bedrock, and the room and floor of the player
-			helper.assertValueInBetween(969 - 60, pyramid.minedBlocks(), 966, "blocks mined");
+			helper.assertValueInBetween(volume - 10, pyramid.minedBlocks(), volume - 3, "blocks mined");
 			helper.assertValueEqual(PrismState.get(player).charge(), pyramid.minedBlocks(), "charge");
 			leave(player);
 		});
@@ -187,6 +232,9 @@ public class PrismGameTest {
 			helper.assertTrue(player.gameMode.destroyBlock(ore), "The ore did not break");
 		}
 
+		// Counted at once, before any ability has run
+		helper.assertValueEqual(PrismState.get(player).charge(), 10, "charge");
+
 		helper.runAfterDelay(2, () -> {
 			helper.assertValueEqual(Backpack.get(player).count(Items.RAW_IRON), 20L, "raw iron in the backpack");
 			helper.assertValueEqual(player.getInventory().countItem(Items.RAW_IRON), 0, "raw iron in the inventory");
@@ -240,15 +288,18 @@ public class PrismGameTest {
 		ServerPlayer player = player(helper);
 		Vec3 start = player.position();
 		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
-		player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		int target = PrismState.get(player).requirement();
+		Chaotization.use(player);
 		int requirement = PrismState.get(player).requirement();
 		log("early use raised the requirement to " + requirement);
-		helper.assertValueInBetween(1100, requirement, 1500, "requirement");
+		helper.assertValueInBetween(
+				target + PrismConfig.CHAOS_PENALTY_MIN, requirement, target + PrismConfig.CHAOS_PENALTY_MAX, "requirement"
+		);
 		helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0, "The trapped player can walk");
 		helper.runAfterDelay(20, () -> {
 			helper.assertFalse(displays(helper, player).isEmpty(), "There is no prism around the player");
 			// Using it again while trapped changes nothing
-			player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			Chaotization.use(player);
 			helper.assertValueEqual(PrismState.get(player).requirement(), requirement, "requirement");
 			player.setPos(start.add(0.0, 0.0, 1.0));
 		});
@@ -263,21 +314,52 @@ public class PrismGameTest {
 		});
 	}
 
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void everyChargeNeedsItsOwnNumberOfBlocks(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		Set<Integer> requirements = new HashSet<>();
+		int lowest = Integer.MAX_VALUE;
+		int highest = 0;
+
+		for (int i = 0; i < 200; i++) {
+			int requirement = PrismState.get(player).requirement();
+			helper.assertValueInBetween(PrismConfig.CHAOS_REQUIREMENT_MIN, requirement, PrismConfig.CHAOS_REQUIREMENT_MAX, "requirement");
+			helper.assertValueEqual(PrismState.get(player).requirement(), requirement, "requirement of the same charge");
+			requirements.add(requirement);
+			lowest = Math.min(lowest, requirement);
+			highest = Math.max(highest, requirement);
+
+			// One block short is not enough
+			PrismState.set(player, PrismState.get(player).withCharge(requirement - 1));
+			helper.assertFalse(PrismState.get(player).ready(), "Ready too early");
+			PrismState.set(player, PrismState.get(player).withCharge(requirement));
+			Chaotization.use(player);
+			helper.assertTrue(PrismState.get(player).chaotized(), "Not chaotized with a full charge");
+			PrismState.set(player, PrismState.get(player).withChaosTicks(0));
+		}
+
+		log("200 charges needed " + lowest + " to " + highest + " blocks, " + requirements.size() + " different numbers");
+		helper.assertTrue(requirements.size() > 150 && lowest < 12_000 && highest > 28_000, "The requirements are not spread out");
+		leave(player);
+		helper.succeed();
+	}
+
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void chargedUseChaotizes(GameTestHelper helper) {
 		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
 		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
-		PrismState.set(player, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT));
-		player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		PrismState.set(player, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT_MAX));
+		Chaotization.use(player);
 		PrismState state = PrismState.get(player);
 		helper.assertValueEqual(state.charge(), 0, "charge");
-		helper.assertValueEqual(state.chaosTicks(), 1800, "ticks left");
+		helper.assertValueInBetween(PrismConfig.CHAOS_TICKS_MIN, state.chaosTicks(), PrismConfig.CHAOS_TICKS_MAX, "ticks left");
+		helper.assertValueEqual(state.chaosLength(), state.chaosTicks(), "length");
 		helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) > speed * 2.0, "The player is not faster");
 		int before = stoneLeft(helper);
 		ActiveEffect ray = Ability.LIGHT_REFRACTION.start(player, helper.absolutePos(MIDDLE));
 
-		// Ends Chaotization early instead of waiting 90 seconds
+		// Ends Chaotization early instead of waiting for it
 		helper.runAfterDelay(60, () -> {
 			log("chaotized refraction mined " + ray.minedBlocks() + ", in all " + (before - stoneLeft(helper)) + " blocks went");
 			PrismState.set(player, PrismState.get(player).withChaosTicks(1));
@@ -289,6 +371,49 @@ public class PrismGameTest {
 			assertNoDisplays(helper, player);
 			helper.succeed();
 		});
+	}
+
+	/** Abilities used to set off more abilities while chaotized, so they went on long after the player stopped mining. */
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void abilitiesDontSetOffAbilitiesWhileChaotized(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		PrismState.set(player, PrismState.INITIAL.withChaosTicks(1000));
+		int before = stoneLeft(helper);
+		ActiveEffect pyramid = Ability.PYRAMIDICAL_RUPTURE.start(player, helper.absolutePos(MIDDLE));
+		helper.runAfterDelay(100, () -> {
+			int gone = before - stoneLeft(helper);
+			log("chaotized pyramid mined " + pyramid.minedBlocks() + ", in all " + gone + " blocks went");
+			helper.assertValueEqual(gone, pyramid.minedBlocks(), "blocks gone");
+			assertEnded(helper, player, List.of(pyramid));
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void miningByHandWhileChaotizedTakesExtraBlocks(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		PrismState.set(player, PrismState.INITIAL.withChaosTicks(1000));
+		int before = stoneLeft(helper);
+		int mined = 0;
+
+		for (int x = -9; x <= 9; x += 3) {
+			for (int y = -9; y <= 9; y += 3) {
+				BlockPos pos = helper.absolutePos(MIDDLE.offset(x, y, 3));
+				player.snapTo(Vec3.atCenterOf(pos.north(2)), 0.0F, 0.0F);
+				helper.assertTrue(player.gameMode.destroyBlock(pos), "Block was not broken");
+				mined++;
+			}
+		}
+
+		// Counted at once, before any ability has run
+		int extra = before - stoneLeft(helper) - mined;
+		log("mining " + mined + " blocks by hand while chaotized took " + extra + " more");
+		helper.assertValueInBetween(mined / 4, extra, mined * 3 / 4, "extra blocks");
+		leave(player);
+		helper.succeed();
 	}
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
@@ -331,6 +456,16 @@ public class PrismGameTest {
 			helper.assertTrue(effect.minedBlocks() >= minimum, "Only " + effect.minedBlocks() + " blocks were mined");
 			leave(player);
 		});
+	}
+
+	private static int pyramidVolume() {
+		int volume = 0;
+
+		for (int reach = 0; reach <= PYRAMID_REACH; reach++) {
+			volume += (2 * reach + 1) * (2 * reach + 1);
+		}
+
+		return volume;
 	}
 
 	private static void assertEnded(GameTestHelper helper, ServerPlayer player, List<ActiveEffect> effects) {

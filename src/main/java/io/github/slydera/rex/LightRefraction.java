@@ -120,7 +120,7 @@ public final class LightRefraction extends ActiveEffect {
 	}
 
 	private int color(int segment, int shown) {
-		return PrismVisuals.hue(segment / 8.0F + shown / 16.0F);
+		return PrismVisuals.hue(segment / 8.0F - shown / 48.0F);
 	}
 
 	/** The farthest point of the segment before a chunk that isn't loaded. */

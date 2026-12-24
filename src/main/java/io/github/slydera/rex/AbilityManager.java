@@ -28,6 +28,7 @@ public final class AbilityManager {
 	static void init() {
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer serverPlayer && !BlockMiner.isMining() && holdsPickaxe(serverPlayer)) {
+				Chaotization.charge(serverPlayer);
 				rollAbilities(serverPlayer, pos);
 				chaosExtraBlock(serverPlayer, pos, serverPlayer.getMainHandItem());
 			}
@@ -96,18 +97,10 @@ public final class AbilityManager {
 		return count;
 	}
 
-	static boolean mineByAbility(ServerPlayer player, BlockPos target, ItemStack tool, double luck) {
-		BlockPos pos = target.immutable();
-
-		if (!mineAndCharge(player, pos, tool, luck)) {
-			return false;
-		}
-
-		chaosExtraBlock(player, pos, tool);
-		return true;
-	}
-
-	/** While chaotized, a mined block may take a neighbour with it, which rolls for abilities but not for another neighbour. */
+	/**
+	 * While chaotized, a block mined by hand may take a neighbour with it, which rolls for abilities too.
+	 * Blocks mined by abilities never do, or the abilities would keep each other going after the player stops mining.
+	 */
 	private static void chaosExtraBlock(ServerPlayer player, BlockPos pos, ItemStack tool) {
 		if (!PrismState.get(player).chaotized() || player.getRandom().nextDouble() >= PrismConfig.CHAOS_EXTRA_BLOCK_CHANCE) {
 			return;
@@ -116,7 +109,7 @@ public final class AbilityManager {
 		for (Direction direction : Util.shuffledCopy(Direction.values(), player.getRandom())) {
 			BlockPos neighbour = pos.relative(direction);
 
-			if (mineAndCharge(player, neighbour, tool, 1.0)) {
+			if (mineByAbility(player, neighbour, tool, 1.0)) {
 				if (holdsPickaxe(player)) {
 					rollAbilities(player, neighbour);
 				}
@@ -126,7 +119,7 @@ public final class AbilityManager {
 		}
 	}
 
-	private static boolean mineAndCharge(ServerPlayer player, BlockPos pos, ItemStack tool, double luck) {
+	static boolean mineByAbility(ServerPlayer player, BlockPos pos, ItemStack tool, double luck) {
 		if (!BlockMiner.mine(player, pos, tool, luck)) {
 			return false;
 		}

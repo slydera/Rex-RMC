@@ -19,6 +19,7 @@ public class RexMod implements ModInitializer {
 		PrismState.init();
 		BlockMiner.init();
 		AbilityManager.init();
+		Chaotization.init();
 		// After the abilities, so that it sends what they mined in the same tick
 		Backpack.init();
 		RexCommand.init();

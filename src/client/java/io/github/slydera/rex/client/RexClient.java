@@ -15,6 +15,8 @@ public class RexClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		SpecialModelRenderers.ID_MAPPER.put(id("prism_mesh"), PrismMeshRenderer.Unbaked.MAP_CODEC);
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("prism_meshes"), new PrismMeshes());
+		ChaotizeKey.init();
+		ChargeCircle.init();
 		BackpackClient.init();
 	}
 

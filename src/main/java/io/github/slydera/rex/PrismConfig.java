@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 /**
  * Every tunable number of the Prism of Chaos. WIKI: taken from the REx: Reincarnated wiki.
  * GUESS: the wiki gives no value that fits Minecraft, so it was picked for feel.
+ * BALANCE: changed after playing the mod.
  */
 public final class PrismConfig {
 	// Pickaxe
@@ -71,8 +72,8 @@ public final class PrismConfig {
 	public static final int BURST_CHANCE = 85;
 	/** WIKI: luck of a red orb. */
 	public static final double BURST_LUCK = 6.75;
-	/** WIKI: 6.75 seconds. Read as the life of a red orb. */
-	public static final int BURST_ORB_TICKS = 135;
+	/** BALANCE: 2.5 seconds, the life of a red orb. The wiki's 6.75 seconds mined too much in Minecraft. */
+	public static final int BURST_ORB_TICKS = 50;
 	/** WIKI. */
 	public static final int BURST_ORBS = 8;
 	/** GUESS. */
@@ -81,34 +82,34 @@ public final class PrismConfig {
 	public static final double BURST_LOSS_PER_COLOR = 0.1;
 	/** GUESS. */
 	public static final double ORB_RADIUS = 1.0;
-	/** GUESS. Blocks per tick. */
-	public static final double ORB_SPEED = 0.45;
-	/** GUESS. Orbs turn back beyond this distance. */
-	public static final double ORB_LEASH = 12.0;
+	/** BALANCE. Blocks per tick. Orbs fly straight, so a red one gets 12.5 blocks far. */
+	public static final double ORB_SPEED = 0.25;
 
 	// Pyramidical Rupture
 	/** WIKI: 1 in 135. */
 	public static final int PYRAMID_CHANCE = 135;
 	/** WIKI. */
 	public static final double PYRAMID_LUCK = 2.0;
-	/** GUESS. The base is twice this minus one wide: 17. */
-	public static final int PYRAMID_HEIGHT = 9;
+	/** BALANCE. The base is twice this minus one wide: 13. */
+	public static final int PYRAMID_HEIGHT = 7;
 	/** GUESS. */
 	public static final int PYRAMID_FADE_TICKS = 8;
 
 	// Chaotization
-	/** GUESS. Blocks mined by abilities. */
-	public static final int CHAOS_REQUIREMENT = 1000;
-	/** WIKI: 10,000 to 50,000, scaled 1/100 like the requirement. */
-	public static final int CHAOS_PENALTY_MIN = 100;
-	public static final int CHAOS_PENALTY_MAX = 500;
-	/** WIKI: 90 seconds. */
-	public static final int CHAOS_TICKS = 1800;
+	/** BALANCE. Blocks to mine with the pickaxe, by hand or by its abilities. Each charge needs a random number between these. */
+	public static final int CHAOS_REQUIREMENT_MIN = 10_000;
+	public static final int CHAOS_REQUIREMENT_MAX = 30_000;
+	/** WIKI: 10,000 to 50,000, scaled 1/10. */
+	public static final int CHAOS_PENALTY_MIN = 1_000;
+	public static final int CHAOS_PENALTY_MAX = 5_000;
+	/** BALANCE. Each Chaotization lasts a random time between these: 60 to 90 seconds. The wiki has 90. */
+	public static final int CHAOS_TICKS_MIN = 1200;
+	public static final int CHAOS_TICKS_MAX = 1800;
 	/** WIKI: 50%. */
 	public static final double CHAOS_EXTRA_BLOCK_CHANCE = 0.5;
 	/** GUESS. Added to the walking speed: 1.5 is 2.5 times as fast. */
 	public static final double CHAOS_SPEED_BONUS = 1.5;
-	/** GUESS. Charging while chaotized would make it last for ever. */
+	/** GUESS. Off, so that one Chaotization does not pay for the next. */
 	public static final boolean CHARGE_WHILE_CHAOTIZED = false;
 	/** GUESS: "a few seconds". */
 	public static final int TRAP_TICKS = 60;
@@ -118,7 +119,7 @@ public final class PrismConfig {
 	public static final int MAX_BLOCKS_PER_TICK = 320;
 	/** The same for all players together. */
 	public static final int MAX_BLOCKS_PER_TICK_SERVER = 1000;
-	/** Abilities one player can have running before further rolls are ignored. Bounds Chaotization chains. */
+	/** Abilities one player can have running before further rolls are ignored. */
 	public static final int MAX_ACTIVE_ABILITIES = 10;
 	/** Block break particles and sounds sent for ability blocks each tick. */
 	public static final int MAX_BREAK_EFFECTS_PER_TICK = 6;
