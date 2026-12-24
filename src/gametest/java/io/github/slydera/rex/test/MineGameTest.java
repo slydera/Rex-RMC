@@ -8,6 +8,8 @@ import java.util.Map;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.slydera.rex.Ability;
+import io.github.slydera.rex.mine.EndlessRock;
+import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineSaves;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
@@ -15,10 +17,12 @@ import io.github.slydera.rex.mine.WorldBlueprint;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -27,6 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +56,8 @@ public class MineGameTest {
 			blueprint.read(0, 0, (section, blocks) -> {
 				for (int i = 0; i < blocks.length; i++) {
 					BlockPos pos = new BlockPos(i & 15, section * 16 + (i >> 8), i >> 4 & 15);
-					wrong[0] += level.getBlockState(pos).is(blueprint.state(blocks[i]).getBlock()) ? 0 : 1;
+					BlockState state = blueprint.state(blocks[i]);
+					wrong[0] += state.isAir() ? level.getBlockState(pos).isAir() ? 0 : 1 : level.getBlockState(pos).is(state.getBlock()) ? 0 : 1;
 				}
 			});
 			helper.assertTrue(wrong[0] < 50, wrong[0] + " blocks differ from the blueprint");
@@ -167,6 +173,123 @@ public class MineGameTest {
 		helper.assertValueEqual(player.getYRot(), 37.0F, "yaw");
 		helper.assertValueEqual(player.getXRot(), 12.0F, "pitch");
 		finish(helper, player);
+	}
+
+	@GameTest(maxTicks = 400)
+	public void layersGoOnForever(GameTestHelper helper) {
+		WorldBlueprint blueprint = WORLD.blueprint();
+		ServerPlayer player = join(helper);
+		ServerLevel level = player.level();
+		// Far outside of the island, where nothing was ever dug
+		BlockPos start = new BlockPos(3000, blueprint.layerTop() - 4 * 64 - 20, 40);
+		player.setNoGravity(true);
+		player.snapTo(Vec3.atBottomCenterOf(start), -90.0F, 0.0F);
+
+		helper.runAfterDelay(60, () -> {
+			helper.assertTrue(EndlessRock.isMissing(level, start), "There is something in the void: " + level.getBlockState(start));
+			helper.assertFalse(player.gameMode.destroyBlock(start.east()), "Rock could be made out of the void");
+
+			for (int layer = 0; layer < WORLD.layers(); layer++) {
+				int y = Math.min(blueprint.layerTop() - layer * 64 - 32, blueprint.rockTop() - 8);
+				BlockPos pos = start.atY(y);
+				BlockState rock = blueprint.rock(y);
+				helper.assertValueEqual(blueprint.layer(y), layer, "layer at " + y);
+				EndlessRock.prepare(level, pos);
+				EndlessRock.prepare(level, pos.above());
+				level.removeBlock(pos, false);
+				level.removeBlock(pos.above(), false);
+
+				for (int i = 1; i <= 24; i++) {
+					player.snapTo(Vec3.atBottomCenterOf(pos.east(i - 1)), -90.0F, 0.0F);
+					helper.assertTrue(level.getBlockState(pos.east(i)) == rock, "No rock " + i + " blocks along layer " + layer);
+					helper.assertTrue(player.gameMode.destroyBlock(pos.east(i)), "Could not dig on in layer " + layer);
+					level.removeBlock(pos.east(i).above(), false);
+				}
+
+				for (int i = 0; i <= 24; i++) {
+					for (Direction side : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.DOWN}) {
+						helper.assertTrue(level.getBlockState(pos.east(i).relative(side)) == rock, "A hole beside the tunnel in layer " + layer);
+					}
+				}
+
+				helper.assertTrue(level.getBlockState(pos.east(26)) == rock, "Too little rock ahead of the tunnel");
+				helper.assertTrue(EndlessRock.isMissing(level, pos.east(30)), "Too much rock ahead of the tunnel");
+			}
+
+			helper.assertTrue(level.getBlockState(start.atY(blueprint.rockTop())).getLightDampening() == 15, "The sky shines into the endless rock");
+			finish(helper, player);
+		});
+	}
+
+	@GameTest(maxTicks = 200)
+	public void endlessRockEndsAtBedrock(GameTestHelper helper) {
+		WorldBlueprint blueprint = WORLD.blueprint();
+		ServerPlayer player = join(helper);
+		ServerLevel level = player.level();
+		BlockPos top = new BlockPos(-2000, blueprint.rockTop() - 2, 0);
+		BlockPos bottom = top.atY(blueprint.rockBottom() + 2);
+		level.getChunk(top);
+		EndlessRock.prepare(level, top);
+		EndlessRock.prepare(level, bottom);
+		helper.assertTrue(level.getBlockState(top) == blueprint.rock(top.getY()) && !level.getBlockState(top).is(Blocks.BEDROCK), "No rock at the top");
+		helper.assertTrue(level.getBlockState(top.above()).is(Blocks.BEDROCK), "No bedrock above the layers");
+		helper.assertTrue(level.getBlockState(bottom).is(Blocks.SHROOMLIGHT), "No rock at the bottom");
+		helper.assertTrue(level.getBlockState(bottom.below()).is(Blocks.BEDROCK), "No bedrock below the layers");
+		helper.assertFalse(blueprint.inMine(top.above()) || blueprint.inMine(bottom.below()), "The bedrock can be mined");
+		// Nothing leads from the mine into the scenery above it
+		helper.assertTrue(level.getBlockState(new BlockPos(60, blueprint.rockTop(), 60)).is(Blocks.BEDROCK), "No bedrock under the island");
+		finish(helper, player);
+	}
+
+	/** Alone, as everybody has to leave the mine. */
+	@GameTest(maxTicks = 800, environment = "rex-gametest:alone")
+	public void fullMinesAreMadeNew(GameTestHelper helper) {
+		ServerPlayer digger = join(helper);
+		ServerPlayer visitor = join(helper);
+		ServerLevel level = digger.level();
+		MineCapacity.setFilled(level, WORLD, 1.0);
+
+		// Whatever other tests have left behind is gone after the first reset
+		helper.runAfterDelay(200, () -> {
+			helper.assertFalse(MineCapacity.isResetting(level), "The first reset does not end");
+			helper.assertValueEqual(MineCapacity.filled(level, WORLD), 0.0, "capacity after the first reset");
+			BlockPos inside = mineBlock(level, 3, 3).below(4);
+			BlockPos outside = new BlockPos(1000, -100, 1000);
+			BlockPos scenery = BlockPos.containing(WORLD.spawn).below();
+			BlockState ground = level.getBlockState(scenery);
+			level.getChunk(outside);
+			Map<BlockPos, BlockState> old = new HashMap<>();
+			around(inside, 10).forEach(pos -> old.put(pos.immutable(), level.getBlockState(pos)));
+			around(outside, 24).forEach(pos -> old.put(pos.immutable(), level.getBlockState(pos)));
+
+			digger.snapTo(Vec3.atBottomCenterOf(inside));
+			helper.assertTrue(digger.gameMode.destroyBlock(inside.above()), "Could not dig");
+			level.setBlockAndUpdate(inside, Blocks.CHEST.defaultBlockState());
+			level.setBlockAndUpdate(inside.north(), Blocks.WATER.defaultBlockState());
+			EndlessRock.prepare(level, outside);
+			// Everything in one section, which then has only air
+			BlockPos.betweenClosed(SectionPos.of(outside).origin(), SectionPos.of(outside).origin().offset(15, 15, 15)).forEach(pos -> level.removeBlock(pos, false));
+			level.setBlockAndUpdate(scenery, Blocks.GOLD_BLOCK.defaultBlockState());
+			helper.assertTrue(MineCapacity.filled(level, WORLD) > 0.0, "Mining did not count");
+			visitor.snapTo(WORLD.spawn.add(2.0, 0.0, 0.0));
+			MineCapacity.setFilled(level, WORLD, 1.0);
+
+			helper.runAfterDelay(3, () -> {
+				helper.assertTrue(digger.position().distanceTo(WORLD.spawn) < 1.0, "The digger is still in the mine at " + digger.position());
+				helper.assertTrue(visitor.position().distanceTo(WORLD.spawn) > 1.0, "The visitor was moved too");
+			});
+			helper.runAfterDelay(100, () -> {
+				helper.assertFalse(MineCapacity.isResetting(level), "The reset does not end");
+				helper.assertValueEqual(MineCapacity.filled(level, WORLD), 0.0, "capacity");
+				old.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state, pos + " is " + level.getBlockState(pos) + " instead of " + state));
+				around(outside, 24).forEach(pos -> helper.assertTrue(EndlessRock.isMissing(level, pos), "The rock at " + pos + " can't be made again"));
+				helper.assertTrue(level.getBlockState(scenery).is(Blocks.GOLD_BLOCK), "The scenery was reset");
+				helper.assertTrue(level.getEntities(EntityTypes.ITEM, new AABB(inside).inflate(8.0), entity -> true).isEmpty(), "Something dropped");
+				level.setBlockAndUpdate(scenery, ground);
+				PrismGameTest.leave(visitor);
+				finish(helper, digger);
+			});
+		});
 	}
 
 	@GameTest

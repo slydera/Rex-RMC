@@ -43,6 +43,18 @@ public final class MinePayloads {
 		}
 	}
 
+	/** To the client, while in a mine world: how full the mine is, in thousandths, and whether it is being made new. */
+	public record Status(String world, int permille, boolean resetting) implements CustomPacketPayload {
+		public static final Type<Status> TYPE = new Type<>(RexMod.id("mine_status"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Status> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(MAX_ID), Status::world, ByteBufCodecs.VAR_INT, Status::permille, ByteBufCodecs.BOOL, Status::resetting, Status::new);
+
+		@Override
+		public Type<Status> type() {
+			return TYPE;
+		}
+	}
+
 	/** To the server: asks for {@link Worlds} again, while the world selector is open. */
 	public record Refresh() implements CustomPacketPayload {
 		public static final Type<Refresh> TYPE = new Type<>(RexMod.id("mine_refresh"));

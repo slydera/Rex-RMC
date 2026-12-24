@@ -53,8 +53,11 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 
 `/mine join` opens the world selector. Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from.
 
-**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree. There are no ores in it yet.
+**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each. There are no ores in it yet.
 
+- **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
+- **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
+- The mine glows by itself, so you don't need torches.
 - `/mine join natura` goes there without the selector.
 - Only the mine can be dug or built in. The scenery is safe from hands, buckets, abilities and explosions, except in creative mode.
 - Falling off the island puts you back at the spawn, unhurt.

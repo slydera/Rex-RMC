@@ -15,28 +15,33 @@ import org.jspecify.annotations.Nullable;
  * blocks in {@code worlds/<id>.bin}, the dimension, dimension type and biome {@code rex:<id>}, its picture and its texts.
  */
 public enum MineWorld implements StringRepresentable {
-	NATURA("natura", 1, 9, 0x6CC644, new Vec3(0.5, 65.0, 104.5), 180.0F, -12.0F);
+	NATURA("natura", 1, 0x6CC644, new Vec3(0.5, 65.0, 104.5), 180.0F, -12.0F, 100_000,
+			0xBDBDBD, 0x8A8AA0, 0xD08F73, 0xE6E6E6, 0x9A6BE0, 0xF5F1E6, 0xE0504A, 0xFF5C33, 0xFFC45E);
 
 	public static final Codec<MineWorld> CODEC = StringRepresentable.fromEnum(MineWorld::values);
 
 	public final String id;
 	public final int number;
-	public final int layers;
 	/** The colour of the world in the world selector. */
 	public final int rgb;
 	public final Vec3 spawn;
 	public final float spawnYaw;
 	public final float spawnPitch;
+	/** How many blocks can be mined before the mine resets: about 10 minutes for one player with the Prism of Chaos. */
+	public final int capacity;
+	/** The colour of each layer's name, from the top. */
+	private final int[] layerColors;
 	public final ResourceKey<Level> level;
 
-	MineWorld(String id, int number, int layers, int rgb, Vec3 spawn, float spawnYaw, float spawnPitch) {
+	MineWorld(String id, int number, int rgb, Vec3 spawn, float spawnYaw, float spawnPitch, int capacity, int... layerColors) {
 		this.id = id;
 		this.number = number;
-		this.layers = layers;
 		this.rgb = rgb;
 		this.spawn = spawn;
 		this.spawnYaw = spawnYaw;
 		this.spawnPitch = spawnPitch;
+		this.capacity = capacity;
+		this.layerColors = layerColors;
 		this.level = ResourceKey.create(Registries.DIMENSION, RexMod.id(id));
 	}
 
@@ -63,6 +68,18 @@ public enum MineWorld implements StringRepresentable {
 
 	public Component displayName() {
 		return Component.translatable("world.rex." + this.id);
+	}
+
+	public int layers() {
+		return this.layerColors.length;
+	}
+
+	public Component layerName(int layer) {
+		return Component.translatable("world.rex." + this.id + ".layer." + (layer + 1));
+	}
+
+	public int layerColor(int layer) {
+		return this.layerColors[layer];
 	}
 
 	public WorldBlueprint blueprint() {

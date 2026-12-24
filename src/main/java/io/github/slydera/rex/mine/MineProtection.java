@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.player.ItemEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +33,17 @@ public final class MineProtection {
 
 			return InteractionResult.FAIL;
 		});
-		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isProtected(level, player, pos));
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+			if (isProtected(level, player, pos)) {
+				return false;
+			}
+
+			if (level instanceof ServerLevel serverLevel) {
+				EndlessRock.prepare(serverLevel, pos);
+			}
+
+			return true;
+		});
 		// "Pass", so that players can still eat or throw things while they look at the scenery
 		BlockEvents.USE_ITEM_ON.register((stack, state, level, pos, player, hand, hit) -> isProtected(level, player, pos) ? InteractionResult.PASS : null);
 		BlockEvents.USE_WITHOUT_ITEM.register((state, level, pos, player, hit) -> isProtected(level, player, pos) ? InteractionResult.PASS : null);
@@ -46,11 +57,13 @@ public final class MineProtection {
 
 	/** Whether this is scenery that whoever wants to change it may not touch. */
 	public static boolean isProtected(Level level, @Nullable Entity entity, BlockPos pos) {
-		return isScenery(level, pos) && !(entity instanceof Player player && player.isCreative());
+		return !(entity instanceof Player player && player.isCreative())
+				&& (isScenery(level, pos) || MineWorld.of(level) != null && entity instanceof Player && EndlessRock.isOutside(level, entity));
 	}
 
+	/** Outside of the mine, and all of it while it is being made new. */
 	public static boolean isScenery(Level level, BlockPos pos) {
 		MineWorld world = MineWorld.of(level);
-		return world != null && !world.blueprint().inMine(pos);
+		return world != null && (!world.blueprint().inMine(pos) || MineCapacity.isResetting(level));
 	}
 }

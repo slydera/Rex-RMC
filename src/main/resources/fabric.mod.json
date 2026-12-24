@@ -11,7 +11,7 @@
 		"main": ["io.github.slydera.rex.RexMod"],
 		"client": ["io.github.slydera.rex.client.RexClient"]
 	},
-	"mixins": ["rex.mixins.json"],
+	"mixins": ["rex.mixins.json", { "config": "rex.client.mixins.json", "environment": "client" }],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

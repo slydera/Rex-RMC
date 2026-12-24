@@ -115,10 +115,10 @@ def render(path, size):
     scene.collection.objects.link(camera)
     scene.camera = camera
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 590
+    camera.data.ortho_scale = 900
     camera.data.clip_end = 5000
-    turn, tilt = math.radians(28), math.radians(24)
-    middle = np.array((0, 0, 32.0))
+    turn, tilt = math.radians(28), math.radians(36)
+    middle = np.array((0, 0, -105.0))
     camera.location = middle + 1500 * np.array((math.sin(turn) * math.cos(tilt), -math.cos(turn) * math.cos(tilt), math.sin(tilt)))
     camera.rotation_euler = (math.pi / 2 - tilt, 0, turn)
     scene.render.engine = "CYCLES"
@@ -139,6 +139,7 @@ def crop(image):
     fade = np.clip((0.9 - np.arange(height) / height) / 0.22, 0, 1)
     blue = pixels[..., 2].astype(int) > pixels[..., 0].astype(int) + 60
     pixels[..., 3] = np.where(blue, pixels[..., 3] * fade[:, None], pixels[..., 3])
+    pixels[int(height * 0.92):, :, 3] = 0  # where the waterfall ends
     image = Image.fromarray(pixels)
     left, top, right, bottom = image.getbbox()
     side = max(right - left, bottom - top) + 8

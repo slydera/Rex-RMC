@@ -10,8 +10,8 @@ import numpy as np
 
 MIN_X = MIN_Z = -208
 SIZE = 416
-MIN_Y = -256
-HEIGHT = 576
+MIN_Y = -560
+HEIGHT = 880
 MAX_Y = MIN_Y + HEIGHT - 1
 GROUND = 64
 AIR = 0

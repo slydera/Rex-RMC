@@ -260,7 +260,7 @@ public final class WorldSelectScreen extends Screen {
 		}
 
 		graphics.fill(x, factsY - 4, x + width, factsY - 3, RexStyle.VIOLET);
-		this.fact(graphics, "layers", this.selected.layers, x, factsY + 1, width);
+		this.fact(graphics, "layers", this.selected.layers(), x, factsY + 1, width);
 		this.fact(graphics, "here", info == null ? 0 : info.players(), x, factsY + 13, width);
 
 		y = this.contentY + 37;

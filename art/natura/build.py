@@ -40,11 +40,13 @@ def export(world, path):
     for block in world.palette:
         if not exists(parse(block)[0]):
             raise ValueError(f"There is no block called {block}")
-    out = [struct.pack(">4siiii", b"REXW", 1, MIN_Y // 16, HEIGHT // 16, len(world.palette))]
+    out = [struct.pack(">4siiii", b"REXW", 2, MIN_Y // 16, HEIGHT // 16, len(world.palette))]
     for block in world.palette:
         text = ("minecraft:" + block).encode()
         out.append(struct.pack(">H", len(text)) + text)
     out.append(terrain.mine_radius(np.arange(MIN_Y, MIN_Y + HEIGHT)).astype(">f4").tobytes())
+    out.append(struct.pack(">iiii", terrain.ENDLESS_TOP, terrain.LAYER_TOP, terrain.LAYER_HEIGHT, len(terrain.LAYERS)))
+    out.append(struct.pack(f">{len(terrain.LAYERS)}i", *map(world.id, terrain.LAYERS)))
     chunks = SIZE // 16
     out.append(struct.pack(">iiii", MIN_X // 16, MIN_Z // 16, chunks, chunks))
     blobs = []

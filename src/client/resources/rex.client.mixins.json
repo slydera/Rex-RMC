@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "io.github.slydera.rex.mixin.client",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["LightmapMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

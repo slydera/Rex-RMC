@@ -32,6 +32,8 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.Strategy;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -39,7 +41,10 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.jspecify.annotations.Nullable;
 
-/** Copies the chunks of a {@link WorldBlueprint} into the game. There is nothing else: no structures, caves or animals. */
+/**
+ * Copies the chunks of a {@link WorldBlueprint} into the game, and marks where {@link EndlessRock} may add to them. There is
+ * nothing else: no structures, caves or animals.
+ */
 public final class BlueprintChunkGenerator extends ChunkGenerator {
 	public static final MapCodec<BlueprintChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			MineWorld.CODEC.fieldOf("world").forGetter(generator -> generator.world),
@@ -77,7 +82,9 @@ public final class BlueprintChunkGenerator extends ChunkGenerator {
 	private void fill(ChunkAccess chunk) {
 		WorldBlueprint blueprint = this.world.blueprint();
 		ChunkPos pos = chunk.getPos();
+		boolean[] empty = {true};
 		blueprint.read(pos.x(), pos.z(), (sectionY, blocks) -> {
+			empty[0] = false;
 			LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
 
 			for (int i = 0; i < blocks.length; i++) {
@@ -97,7 +104,33 @@ public final class BlueprintChunkGenerator extends ChunkGenerator {
 				}
 			}
 		});
+		markEndlessRock(chunk, blueprint, empty[0]);
 		Heightmap.primeHeightmaps(chunk, Set.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+	}
+
+	private static void markEndlessRock(ChunkAccess chunk, WorldBlueprint blueprint, boolean emptyChunk) {
+		LevelChunkSection[] sections = chunk.getSections();
+
+		for (int index = 0; index < sections.length; index++) {
+			LevelChunkSection section = sections[index];
+			int minY = chunk.getSectionYFromSectionIndex(index) * 16;
+
+			if (minY + 15 < blueprint.rockBottom() || minY > blueprint.rockTop()) {
+				continue;
+			}
+
+			if (section.hasOnlyAir() && minY >= blueprint.rockBottom() && minY + 15 < blueprint.rockTop()) {
+				PalettedContainer<BlockState> caveAir = new PalettedContainer<>(Blocks.CAVE_AIR.defaultBlockState(), Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY));
+				sections[index] = new LevelChunkSection(caveAir, section.getBiomes());
+				continue;
+			}
+
+			for (int i = 0; i < 4096; i++) {
+				if (section.getBlockState(i & 15, i >> 8, i >> 4 & 15).isAir()) {
+					section.setBlockState(i & 15, i >> 8, i >> 4 & 15, blueprint.generated(0, minY + (i >> 8), emptyChunk), false);
+				}
+			}
+		}
 	}
 
 	/** Connects fences, walls, panes and stairs, now that the chunks around this one have their blocks. */

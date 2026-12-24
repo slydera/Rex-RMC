@@ -43,13 +43,20 @@ RIVER = [(146, -50, 9), (150, -30, 10), (146, -8, 7), (152, 16, 6), (168, 32, 6)
 # The nine layers from the wiki, with a Minecraft block for each. The first one starts under the soil.
 LAYERS = ["stone", "smooth_basalt", "granite", "diorite", "obsidian", "calcite", "netherrack", "red_concrete", "shroomlight"]
 LAYER_TOP = 58
-LAYER_HEIGHT = 32
-BOTTOM = LAYER_TOP - LAYER_HEIGHT * len(LAYERS)  # -230
+LAYER_HEIGHT = 64
+# How the island narrows with depth: 1 is a cone, less is rounder
+TAPER = 0.6
+BOTTOM = LAYER_TOP - LAYER_HEIGHT * len(LAYERS)  # -518
 
-# The mine: how far from the middle players may dig at each height
+# The mine: a funnel under the World Tree that opens into the layers, which go on forever to all sides. Inside the island
+# their rock is here; the mod makes the rest when somebody digs there (EndlessRock.java).
 MINE_TOP = 57
 MINE_MOUTH = 17
-MINE_RADIUS = 56
+ENDLESS_TOP = 44
+# So near the middle, layers are level. Further out they are wavy, as real rock is.
+LEVEL_RADIUS = 56
+# Looks like any falling water, but the game never makes this level by itself, so the mod can tell it from the players' water
+WATERFALL = "water[level=9]"
 
 CLIFF = Mix({"deepslate": 4, "tuff": 3, "cobbled_deepslate": 2, "andesite": 1}, 5)
 
@@ -79,15 +86,14 @@ def rim():
 def island_radius(y):
     """The usual radius of the island at a height below ground: an upside-down mountain."""
     t = np.clip((np.asarray(y, float) - (BOTTOM - 8)) / (GROUND - BOTTOM + 8), 0, 1)
-    return 188 * t ** 0.78
+    return 188 * t ** TAPER
 
 
 def mine_radius(y):
-    """How far from the middle the mine reaches at a height; 0 where there is no mine."""
+    """How far from the middle players may dig at each height; 0 where there is no mine."""
     y = np.asarray(y, float)
-    radius = np.where(y > 50, MINE_MOUTH, np.minimum(MINE_RADIUS, MINE_MOUTH + (50 - y) * 3))
-    radius = np.minimum(radius, island_radius(y) - 11)
-    return np.where((y > MINE_TOP) | (y < BOTTOM + 4), 0, np.maximum(radius, 0))
+    funnel = np.where(y > 50, MINE_MOUTH, MINE_MOUTH + (50 - y) * 3)
+    return np.where((y > MINE_TOP) | (y < BOTTOM), 0, np.where(y <= ENDLESS_TOP, 1e9, funnel))
 
 
 def _segments(points):
@@ -175,7 +181,7 @@ def build(world):
     ys = np.arange(MIN_Y, MIN_Y + world.a.shape[1])
     lumps = 0.055 * noise(9, 16) + 0.05 * noise(10, 6) + 0.02 * noise(11, 2.5, 1)
     share = np.clip(R / edge + lumps * 1.6, 0, 1.2)
-    depth = (BOTTOM - 8) + (GROUND - BOTTOM + 8) * np.clip(share, 0, 1) ** (1 / 0.78)
+    depth = (BOTTOM - 8) + (GROUND - BOTTOM + 8) * np.clip(share, 0, 1) ** (1 / TAPER)
     under = np.minimum(np.floor(depth + 14 * np.maximum(0, noise(12, 4, 2) - 0.25) * -2.2), top - 5)
 
     wave = 5 * noise(13, 20) + 1.5 * noise(14, 5)
@@ -192,18 +198,16 @@ def build(world):
         solid = on_island & (y <= top) & (y >= under)
         if not solid.any():
             continue
-        # The mine's own layers are level; the rock around them is wavy, as real rock is
-        wavy = np.where(R <= inside_mine[i], 0, wave)
+        wavy = wave * smoothstep(LEVEL_RADIUS, LEVEL_RADIUS + 34, R)
         number = np.floor((LAYER_TOP + wavy - y) / LAYER_HEIGHT).astype(int)
         block = layer_ids[np.clip(number, 0, len(LAYERS) - 1)]
-        crust = (number < 0) | (y > 44 + wave) & (R > np.maximum(inside_mine[i], 24) + 2)
+        crust = (number < 0) | (y > ENDLESS_TOP) & (R > inside_mine[i])
         block = np.where(crust, world.ids(CLIFF, X // 3 + (wave * 1.3).astype(int), y // 2 + 0 * X, Z // 3), block)
         below = top - y
         block = np.where((below <= soil) & ~rocky & (y > 40), dirt, block)
         block = np.where((below == 0) & ~rocky & (y > 40), grass, block)
         block = np.where(desert & (below <= 5), np.where(below <= 2, sand, sandstone), block)
         block = np.where(beach & (below <= 3), np.where(below <= 1, sand, sandstone), block)
-        # The mine has a wall that can't be broken by anything
         world.a[:, i, :][solid] = block[solid]
 
     water = (river < 0) & on_island
@@ -215,7 +219,7 @@ def build(world):
     lip = outside & (distance_transform_edt(~(water)) <= 1)
     for x, z in zip(*np.nonzero(lip)):
         world.a[x, WATER_LEVEL - MIN_Y, z] = world.id("water[level=1]")
-        world.a[x, :WATER_LEVEL - MIN_Y, z] = world.id("water[level=8]")
+        world.a[x, :WATER_LEVEL - MIN_Y, z] = world.id(WATERFALL)
     world.river = river
     world.reserved |= river < 2
 
@@ -230,15 +234,21 @@ def _steepness(top):
 
 
 def mine_wall(world):
-    """A shell of bedrock around the mine, so that nothing can break out into the scenery."""
-    reach = MINE_RADIUS + 3
-    view, (x, y, z) = world.region(-reach, BOTTOM, -reach, reach, MINE_TOP, reach)
+    """Bedrock where the mine ends: around the funnel, above the endless layers and below them."""
+    # Above, not where the island ends, so that it can't be seen from outside
+    rock = world.a != 0
+    for low, high in ((ENDLESS_TOP + 1, ENDLESS_TOP + 2), (BOTTOM - 2, BOTTOM - 1)):
+        for y in range(low, high + 1):
+            i = y - MIN_Y
+            inner = rock[:, i, :]
+            if y > 0:
+                inner = distance_transform_edt(inner & rock[:, i - 1, :] & rock[:, i + 1, :]) > 2
+            world.a[:, i, :][inner & ((R > mine_radius(y)) | (y < BOTTOM))] = world.id("bedrock")
+    reach = MINE_MOUTH + 3 * (50 - ENDLESS_TOP) + 3
+    view, (x, y, z) = world.region(-reach, ENDLESS_TOP + 1, -reach, reach, MINE_TOP - 4, reach)
     distance = np.hypot(x, z)
-    radius = mine_radius(y)
-    above, below = mine_radius(y + 1), mine_radius(y - 1)
-    outside = distance > radius
-    shell = outside & ((distance <= radius + 1.5) & (radius > 0) | (distance <= above) | (distance <= below))
-    view[shell & (view != 0) & (y < MINE_TOP - 3)] = world.id("bedrock")
+    shell = (distance > mine_radius(y)) & ((distance <= mine_radius(y) + 1.5) | (distance <= np.where(y - 1 > ENDLESS_TOP, mine_radius(y - 1), 0)))
+    view[shell & (view != 0)] = world.id("bedrock")
 
 
 def paths(world, land):
@@ -386,7 +396,7 @@ def scenery(world):
             continue
         y = int(column[0]) + MIN_Y
         length = 2 + int(roll[i, j] * 100) % 9
-        if world.get(i + MIN_X, y, j + MIN_Z) in ("water[level=8]", "water") or y - length <= MIN_Y:
+        if world.get(i + MIN_X, y, j + MIN_Z) in (WATERFALL, "water") or y - length <= MIN_Y:
             continue
         for k in range(1, length + 1):
             berries = "true" if (k + i) % 3 == 0 else "false"

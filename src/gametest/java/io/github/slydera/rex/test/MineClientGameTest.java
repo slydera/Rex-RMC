@@ -37,7 +37,7 @@ public class MineClientGameTest implements FabricClientGameTest {
 			new View("highlands", new Vec3(60, 100, 40), new Vec3(140, 80, -40)),
 			new View("village", new Vec3(56, 92, 40), new Vec3(88, 66, 84)),
 			new View("aerial", new Vec3(-90, 200, 210), new Vec3(0, 110, 0)),
-			new View("below", new Vec3(-260, -20, 260), new Vec3(0, 0, 0)),
+			new View("below", new Vec3(-190, -170, 190), new Vec3(0, -120, 0)),
 	};
 	private static final int RENDER_DISTANCE = 18;
 
@@ -216,7 +216,7 @@ public class MineClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Until no more of them come in. How many there will be is up to the server too. */
-	private static void waitForChunks(ClientGameTestContext context, TestServerConnection connection) {
+	static void waitForChunks(ClientGameTestContext context, TestServerConnection connection) {
 		for (int before = -1, now = 0, ticks = 0; before != now && ticks < 1200; ticks += 30) {
 			before = now;
 			context.waitTicks(30);

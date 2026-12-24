@@ -28,6 +28,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -56,6 +57,7 @@ public final class MineTravel {
 	private static final int VOID_DEPTH = 6;
 	private static final int MAX_NAMES = 12;
 	private static final Style TITLE_FONT = Style.EMPTY.withFont(new FontDescription.Resource(RexMod.id("backpack")));
+	private static final int RESET_COLOR = 0xB79BFF;
 	/** Players who still see the loading screen and get their welcome after it. */
 	private static final Map<UUID, MineWorld> ARRIVING = new HashMap<>();
 
@@ -125,6 +127,15 @@ public final class MineTravel {
 		return player.isAlive() && !player.isRemoved() && !player.hasDisconnected() && !player.isChangingDimension();
 	}
 
+	/** Takes a player who is in a mine world to its spawn. */
+	static void toSpawn(ServerPlayer player) {
+		MineWorld world = MineWorld.of(player.level());
+
+		if (world != null && canTravel(player)) {
+			toSpawn(player, player.level(), world);
+		}
+	}
+
 	private static void toSpawn(ServerPlayer player, ServerLevel level, MineWorld world) {
 		player.setAttached(BLUEPRINT, world.blueprint().id());
 		travel(player, new TeleportTransition(level, world.spawn, Vec3.ZERO, world.spawnYaw, world.spawnPitch, TeleportTransition.DO_NOTHING));
@@ -171,10 +182,18 @@ public final class MineTravel {
 	}
 
 	private static void welcome(ServerPlayer player, MineWorld world) {
+		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb, SoundEvents.AMETHYST_BLOCK_CHIME);
+	}
+
+	static void announceReset(ServerPlayer player) {
+		title(player, Component.translatable("title.rex.mine.reset"), Component.translatable("title.rex.mine.reset.subtitle"), RESET_COLOR, SoundEvents.BEACON_POWER_SELECT);
+	}
+
+	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor, SoundEvent sound) {
 		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
-		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty().withStyle(TITLE_FONT.withColor(world.rgb)).append(world.displayName())));
-		player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.rex.mine.world", world.number).withStyle(TITLE_FONT)));
-		player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.PLAYERS,
+		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty().withStyle(TITLE_FONT.withColor(subtitleColor)).append(subtitle)));
+		player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(TITLE_FONT)));
+		player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
 				player.getX(), player.getY(), player.getZ(), 1.0F, 0.8F, player.getRandom().nextLong()));
 	}
 

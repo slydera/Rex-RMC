@@ -16,6 +16,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The file, all numbers big-endian: the letters REXW; the format version; the lowest section and the number of sections;
  * the palette's size and its block states as text; for each height, how far the mine reaches from the middle, as floats;
- * the lowest chunk x and z and the number of chunks along both; the compressed size of each chunk, z by z for each x; then
+ * the height below which the layers go on forever to all sides; the top of the first layer, the height of each, the number
+ * of layers and the palette index of each one's rock; the lowest chunk x and z and the number of chunks along both; the compressed size of each chunk, z by z for each x; then
  * the chunks. An unpacked chunk has, for each section from the bottom up, a 0 if it is empty, or a 1 and its 4096 palette
  * indices as shorts, x by x for each z of each y.
  */
@@ -35,8 +37,10 @@ public final class WorldBlueprint {
 		void read(int sectionY, short[] blocks);
 	}
 
-	private static final int FORMAT = 1;
+	private static final int FORMAT = 2;
 	private static final int SECTION_BLOCKS = 16 * 16 * 16;
+	/** Thickness of the bedrock above and below the endless layers. */
+	private static final int BEDROCK = 2;
 	private static final Map<MineWorld, WorldBlueprint> LOADED = new EnumMap<>(MineWorld.class);
 
 	private final String id;
@@ -44,6 +48,10 @@ public final class WorldBlueprint {
 	private final int sections;
 	private final BlockState[] palette;
 	private final float[] mineRadius;
+	private final int endlessTop;
+	private final int layerTop;
+	private final int layerHeight;
+	private final BlockState[] layers;
 	private final int minChunkX;
 	private final int minChunkZ;
 	private final int chunksX;
@@ -76,6 +84,15 @@ public final class WorldBlueprint {
 
 		for (int i = 0; i < this.mineRadius.length; i++) {
 			this.mineRadius[i] = in.readFloat();
+		}
+
+		this.endlessTop = in.readInt();
+		this.layerTop = in.readInt();
+		this.layerHeight = in.readInt();
+		this.layers = new BlockState[in.readInt()];
+
+		for (int i = 0; i < this.layers.length; i++) {
+			this.layers[i] = this.palette[in.readInt()];
 		}
 
 		this.minChunkX = in.readInt();
@@ -129,6 +146,45 @@ public final class WorldBlueprint {
 		double x = pos.getX();
 		double z = pos.getZ();
 		return x * x + z * z <= (double) this.mineRadius[y] * this.mineRadius[y];
+	}
+
+	/** Where the first layer starts. Players above it are at the surface. */
+	public int layerTop() {
+		return this.layerTop;
+	}
+
+	/** The layer at this height, counted from 0. */
+	public int layer(int y) {
+		return Math.clamp((this.layerTop - y) / this.layerHeight, 0, this.layers.length - 1);
+	}
+
+	/** The highest and the lowest block that {@link #rock} knows. */
+	public int rockTop() {
+		return this.endlessTop + BEDROCK;
+	}
+
+	public int rockBottom() {
+		return this.layerTop - this.layerHeight * this.layers.length - BEDROCK;
+	}
+
+	/** What fills the world at this height, however far out: the rock of the layer, or bedrock above and below them all. */
+	public BlockState rock(int y) {
+		return y > this.endlessTop || y < this.rockBottom() + BEDROCK ? Blocks.BEDROCK.defaultBlockState() : this.layers[this.layer(y)];
+	}
+
+	/**
+	 * What a new chunk gets here. Air is cave air where {@link EndlessRock} can make rock.
+	 *
+	 * @param index      in the palette
+	 * @param emptyChunk whether the blueprint has nothing at all in this chunk
+	 */
+	BlockState generated(int index, int y, boolean emptyChunk) {
+		if (index != 0 || y < this.rockBottom() || y > this.rockTop()) {
+			return this.palette[index];
+		}
+
+		// Without a shade, the rock made below an open sky would throw a shadow hundreds of blocks deep each time
+		return emptyChunk && y == this.rockTop() ? MineBlocks.SHADE.defaultBlockState() : Blocks.CAVE_AIR.defaultBlockState();
 	}
 
 	public int paletteSize() {

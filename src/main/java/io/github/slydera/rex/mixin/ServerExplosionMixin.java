@@ -3,6 +3,7 @@ package io.github.slydera.rex.mixin;
 import java.util.List;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +23,8 @@ abstract class ServerExplosionMixin {
 	@ModifyReturnValue(method = "calculateExplodedPositions", at = @At("RETURN"))
 	private List<BlockPos> rex$spareScenery(List<BlockPos> positions) {
 		positions.removeIf(pos -> MineProtection.isScenery(this.level, pos));
+		// What is still there after that leaves a hole, which needs walls
+		positions.stream().filter(pos -> !this.level.getBlockState(pos).isAir()).toList().forEach(pos -> EndlessRock.prepare(this.level, pos));
 		return positions;
 	}
 }
