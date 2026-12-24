@@ -24,6 +24,8 @@ fabricApi {
 // ./gradlew runClientGameTest -PclientTest=MineClientGameTest runs only that one
 loom.runs.named('clientGameTest') {
 	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
+	// -Pores=aesthetium,magma for OreEffectClientGameTest
+	property 'rex.ores', project.findProperty('ores') ?: ''
 }
 
 dependencies {

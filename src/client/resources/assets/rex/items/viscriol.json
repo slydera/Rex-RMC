@@ -1,0 +1,19 @@
+{
+	"model": {
+		"type": "minecraft:select",
+		"property": "minecraft:display_context",
+		"cases": [
+			{
+				"when": "gui",
+				"model": {
+					"type": "minecraft:model",
+					"model": "rex:item/ore/viscriol"
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "rex:block/ore/viscriol"
+		}
+	}
+}

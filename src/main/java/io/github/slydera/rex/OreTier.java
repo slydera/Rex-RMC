@@ -1,6 +1,8 @@
 package io.github.slydera.rex;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -10,7 +12,7 @@ import net.minecraft.world.item.Item;
  */
 public enum OreTier {
 	LAYER("layer", 0x8F8F8F),
-	/** Everything without a tag. */
+	/** Also everything without a tag. */
 	COMMON("common", 0xC1C1C1),
 	UNCOMMON("uncommon", 0xFF2626),
 	RARE("rare", 0xFF8001),
@@ -38,6 +40,16 @@ public enum OreTier {
 		this.id = id;
 		this.rgb = rgb;
 		this.tag = TagKey.create(Registries.ITEM, RexMod.id("tier/" + id));
+	}
+
+	public MutableComponent displayName() {
+		return Component.translatable("gui.rex.backpack.tier." + this.id);
+	}
+
+	/** Whether a tag names the item. The others are common too, but have nothing to do with ores. */
+	@SuppressWarnings("deprecation")
+	public static boolean isListed(Item item) {
+		return of(item) != COMMON || item.builtInRegistryHolder().is(COMMON.tag);
 	}
 
 	/** The rarest tier that lists the item. */

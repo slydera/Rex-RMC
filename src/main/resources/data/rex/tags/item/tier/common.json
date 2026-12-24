@@ -1,3 +1,36 @@
 {
-	"values": []
+	"values": [
+		"#rex:ores/common",
+		"minecraft:coal_ore",
+		"minecraft:deepslate_coal_ore",
+		"minecraft:coal",
+		"minecraft:coal_block",
+		"minecraft:copper_ore",
+		"minecraft:deepslate_copper_ore",
+		"minecraft:raw_copper",
+		"minecraft:copper_ingot",
+		"minecraft:raw_copper_block",
+		"minecraft:copper_block",
+		"minecraft:iron_ore",
+		"minecraft:deepslate_iron_ore",
+		"minecraft:raw_iron",
+		"minecraft:iron_ingot",
+		"minecraft:raw_iron_block",
+		"minecraft:iron_block",
+		"minecraft:nether_quartz_ore",
+		"minecraft:quartz",
+		"minecraft:quartz_block",
+		"minecraft:gold_ore",
+		"minecraft:deepslate_gold_ore",
+		"minecraft:raw_gold",
+		"minecraft:gold_ingot",
+		"minecraft:gold_nugget",
+		"minecraft:raw_gold_block",
+		"minecraft:gold_block",
+		"minecraft:nether_gold_ore",
+		"minecraft:emerald_ore",
+		"minecraft:deepslate_emerald_ore",
+		"minecraft:emerald",
+		"minecraft:emerald_block"
+	]
 }

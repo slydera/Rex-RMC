@@ -1,6 +1,6 @@
 {
 	"values": [
-		"minecraft:obsidian",
+		"#rex:ores/mythic",
 		"minecraft:crying_obsidian",
 		"minecraft:sculk",
 		"minecraft:sculk_catalyst",

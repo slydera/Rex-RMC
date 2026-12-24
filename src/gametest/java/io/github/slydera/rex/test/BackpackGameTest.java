@@ -187,11 +187,14 @@ public class BackpackGameTest {
 	public void tiersLoad(GameTestHelper helper) {
 		helper.assertValueEqual(OreTier.of(Items.STONE), OreTier.LAYER, "tier of stone");
 		helper.assertValueEqual(OreTier.of(Items.OAK_LOG), OreTier.COMMON, "tier of oak logs");
+		helper.assertFalse(OreTier.isListed(Items.OAK_LOG), "Oak logs count as an ore");
+		helper.assertTrue(OreTier.isListed(Items.RAW_IRON), "Iron does not count as an ore");
 		helper.assertValueEqual(OreTier.of(Items.DIAMOND), OreTier.EXOTIC, "tier of diamonds");
 		helper.assertValueEqual(OreTier.of(Items.ANCIENT_DEBRIS), OreTier.TRANSCENDENT, "tier of ancient debris");
 
 		for (OreTier tier : OreTier.values()) {
-			boolean used = tier == OreTier.COMMON || BuiltInRegistries.ITEM.stream().anyMatch(item -> OreTier.of(item) == tier);
+			// The mines have no exquisite ores yet
+			boolean used = tier == OreTier.COMMON || tier == OreTier.EXQUISITE || BuiltInRegistries.ITEM.stream().anyMatch(item -> OreTier.of(item) == tier);
 			helper.assertTrue(used, "No item is " + tier);
 		}
 

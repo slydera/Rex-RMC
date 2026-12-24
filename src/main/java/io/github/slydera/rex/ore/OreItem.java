@@ -1,0 +1,31 @@
+package io.github.slydera.rex.ore;
+
+import java.util.function.Consumer;
+
+import io.github.slydera.rex.OreTier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.block.Block;
+
+/** An ore in the inventory, which tells how rare it is. */
+final class OreItem extends BlockItem {
+	private final OreTier tier;
+	private final int rarity;
+
+	OreItem(Block block, OreTier tier, int rarity, Properties properties) {
+		super(block, properties);
+		this.tier = tier;
+		this.rarity = rarity;
+	}
+
+	@Override
+	@SuppressWarnings("deprecation")
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+		builder.accept(this.tier.displayName().withColor(this.tier.rgb));
+		builder.accept(Ores.chance(this.rarity).withStyle(ChatFormatting.GRAY));
+	}
+}

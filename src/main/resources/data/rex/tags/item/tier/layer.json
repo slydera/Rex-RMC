@@ -51,6 +51,9 @@
 		"minecraft:end_stone",
 		"minecraft:sulfur",
 		"minecraft:cinnabar",
-		"minecraft:sulfur_spike"
+		"minecraft:sulfur_spike",
+		"minecraft:obsidian",
+		"minecraft:red_concrete",
+		"minecraft:shroomlight"
 	]
 }
