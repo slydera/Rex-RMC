@@ -3,7 +3,7 @@
 	"id": "rex",
 	"version": "${version}",
 	"name": "Rex Reincarnated in Minecraft",
-	"description": "A Minecraft take on the Roblox mining game REx: Reincarnated. Adds the Prism of Chaos.",
+	"description": "A Minecraft take on the Roblox mining game REx: Reincarnated. Adds the Prism of Chaos and a backpack for everything you mine.",
 	"authors": ["slydera"],
 	"contact": {"sources": "https://github.com/slydera/Rex-RMC"},
 	"environment": "*",

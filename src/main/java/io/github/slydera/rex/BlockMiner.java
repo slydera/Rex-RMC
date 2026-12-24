@@ -33,7 +33,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** Breaks blocks on behalf of abilities, and applies luck and delivery to the drops of everything the pickaxe mines. */
+/** Breaks blocks on behalf of abilities, and delivers what players mine, with luck for the pickaxe. */
 public final class BlockMiner {
 	private static final int BREAK_EFFECT = 2001;
 
@@ -51,7 +51,7 @@ public final class BlockMiner {
 	};
 
 	/** A block whose loot, rolled by vanilla code in this tick, belongs to the player. */
-	private record VanillaDrops(ServerPlayer player, BlockPos pos, long gameTime, double luck) {
+	private record VanillaDrops(ServerPlayer player, BlockPos pos, long gameTime, double luck, boolean byPickaxe) {
 	}
 
 	private static @Nullable VanillaDrops vanillaDrops;
@@ -64,6 +64,21 @@ public final class BlockMiner {
 
 	static void init() {
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> takeVanillaDrops(context, drops));
+		// Tall plants roll their loot before the block is gone, other blocks after it
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+			if (player instanceof ServerPlayer serverPlayer && !mining) {
+				vanillaDrops = new VanillaDrops(serverPlayer, pos.immutable(), level.getGameTime(), 1.0, AbilityManager.holdsPickaxe(serverPlayer));
+			}
+
+			return true;
+		});
+		// Again, as an extra block from Chaotization may have come between. Other tools only fill the backpack:
+		// they give no luck, and what does not fit drops at the block.
+		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
+			if (player instanceof ServerPlayer serverPlayer && !mining && !AbilityManager.holdsPickaxe(serverPlayer)) {
+				vanillaDrops = new VanillaDrops(serverPlayer, pos.immutable(), level.getGameTime(), 1.0, false);
+			}
+		});
 	}
 
 	/** True while an ability breaks a block, so that its break events don't roll for abilities again. */
@@ -121,6 +136,7 @@ public final class BlockMiner {
 			Hooks hooks = HOOKS.get(block.getClass());
 
 			if (hooks.willDestroy()) {
+				expectVanillaDrops(player, pos, luck);
 				state = block.playerWillDestroy(level, pos, state, player);
 			} else {
 				if (breakEffects++ < PrismConfig.MAX_BREAK_EFFECTS_PER_TICK) {
@@ -171,7 +187,7 @@ public final class BlockMiner {
 
 	/** Announces that vanilla code is about to roll the loot of a block that the pickaxe broke. */
 	static void expectVanillaDrops(ServerPlayer player, BlockPos pos, double luck) {
-		vanillaDrops = new VanillaDrops(player, pos.immutable(), player.level().getGameTime(), luck);
+		vanillaDrops = new VanillaDrops(player, pos.immutable(), player.level().getGameTime(), luck, true);
 	}
 
 	private static void takeVanillaDrops(LootContext context, List<ItemStack> drops) {
@@ -188,6 +204,12 @@ public final class BlockMiner {
 		if (state == null || origin == null || context.getOptional(LootContextParams.THIS_ENTITY) != expected.player()
 				|| level != expected.player().level() || level.getGameTime() != expected.gameTime()
 				|| !BlockPos.containing(origin).equals(expected.pos()) || !level.getGameRules().get(GameRules.BLOCK_DROPS)) {
+			return;
+		}
+
+		if (!expected.byPickaxe()) {
+			Backpack backpack = Backpack.get(expected.player());
+			drops.removeIf(drop -> backpack.collect(expected.player(), drop));
 			return;
 		}
 
@@ -257,6 +279,10 @@ public final class BlockMiner {
 		boolean canCarry = player.isAlive() && !player.hasDisconnected();
 
 		for (ItemStack stack : stacks) {
+			if (canCarry) {
+				Backpack.get(player).collect(player, stack);
+			}
+
 			while (!stack.isEmpty()) {
 				ItemStack part = stack.split(stack.getMaxStackSize());
 

@@ -5,7 +5,7 @@
 	"name": "Rex game tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["io.github.slydera.rex.test.PrismGameTest"],
-		"fabric-client-gametest": ["io.github.slydera.rex.test.PrismClientGameTest"]
+		"fabric-gametest": ["io.github.slydera.rex.test.PrismGameTest", "io.github.slydera.rex.test.BackpackGameTest"],
+		"fabric-client-gametest": ["io.github.slydera.rex.test.BackpackClientGameTest", "io.github.slydera.rex.test.PrismClientGameTest"]
 	}
 }
