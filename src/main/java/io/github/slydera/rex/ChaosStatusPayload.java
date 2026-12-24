@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * Tells a player's client what to show in the charge circle.
  *
- * @param charge      blocks mined by abilities so far
+ * @param charge      blocks mined by hand and by abilities so far
  * @param requirement charge needed for Chaotization
  * @param chaosTicks  ticks of Chaotization left, or 0; the client counts down between updates
  * @param chaosLength how long the running Chaotization lasts in all

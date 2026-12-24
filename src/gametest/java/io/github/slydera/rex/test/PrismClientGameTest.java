@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 
 import io.github.slydera.rex.Chaotization;
+import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.PrismVisuals;
 
@@ -203,7 +204,7 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		wall(context, server);
 
 		// An empty hand has no circle and no key
-		setState(server, PrismState.INITIAL.withCharge(PrismState.INITIAL.requirement()));
+		setState(server, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT_MAX));
 		context.getInput().pressKey(chaotizeKey());
 		context.waitTicks(5);
 		assertThat(!state(server).chaotized(), "The key does nothing with an empty hand");
@@ -217,7 +218,7 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		screenshot(context, "circle_0");
 
-		setState(server, PrismState.INITIAL.withCharge(3_412));
+		setState(server, PrismState.INITIAL.withTarget(24_680).withCharge(8_638));
 		context.waitTicks(25);
 		screenshot(context, "circle_35");
 
@@ -240,7 +241,7 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		}
 
 		server.runCommand("scoreboard objectives remove blocks");
-		setState(server, new PrismState(12_345, 5_000, 0, 0, 0));
+		setState(server, new PrismState(28_345, 30_000, 5_000, 0, 0, 0));
 		context.waitTicks(25);
 		screenshot(context, "circle_wide");
 

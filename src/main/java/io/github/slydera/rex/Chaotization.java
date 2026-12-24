@@ -17,7 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
-/** The charge that ability blocks build up, and what the Chaotize key does with it. */
+/** The charge that mined blocks build up, and what the Chaotize key does with it. */
 public final class Chaotization {
 	/** The client's key mapping; the server only names it in messages. */
 	public static final String KEY = "key.rex.chaotize";

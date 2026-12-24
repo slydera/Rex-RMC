@@ -1,7 +1,11 @@
 package io.github.slydera.rex.test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
@@ -107,6 +111,41 @@ public class PrismGameTest {
 	}
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
+	public void burstOrbsFlyStraight(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		Vec3 center = Vec3.atCenterOf(helper.absolutePos(MIDDLE));
+		Map<Integer, List<Vec3>> paths = new HashMap<>();
+		ActiveEffect burst = Ability.PRISM_BURST.start(player, helper.absolutePos(MIDDLE));
+		helper.onEachTick(() -> {
+			for (Display.ItemDisplay display : displays(helper, player)) {
+				if (display.position().distanceTo(center) > 0.01) {
+					paths.computeIfAbsent(display.getId(), id -> new ArrayList<>()).add(display.position());
+				}
+			}
+		});
+		helper.succeedWhen(() -> {
+			assertEnded(helper, player, List.of(burst));
+			helper.assertValueEqual(paths.size(), PrismConfig.BURST_ORBS, "orbs");
+			double farthest = 0.0;
+
+			for (List<Vec3> path : paths.values()) {
+				Vec3 direction = path.getFirst().subtract(center).normalize();
+				helper.assertTrue(path.size() <= PrismConfig.BURST_ORB_TICKS, "An orb flew for " + path.size() + " ticks");
+
+				for (Vec3 pos : path) {
+					double distance = pos.distanceTo(center);
+					farthest = Math.max(farthest, distance);
+					helper.assertTrue(pos.distanceTo(center.add(direction.scale(distance))) < 0.01, "An orb left its line");
+				}
+			}
+
+			log("burst mined " + burst.minedBlocks() + ", orbs flew " + paths.values().stream().map(List::size).toList() + " ticks, farthest " + farthest);
+			leave(player);
+		});
+	}
+
+	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void pyramidSparesChestAndBedrock(GameTestHelper helper) {
 		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
@@ -193,6 +232,9 @@ public class PrismGameTest {
 			helper.assertTrue(player.gameMode.destroyBlock(ore), "The ore did not break");
 		}
 
+		// Counted at once, before any ability has run
+		helper.assertValueEqual(PrismState.get(player).charge(), 10, "charge");
+
 		helper.runAfterDelay(2, () -> {
 			helper.assertValueEqual(Backpack.get(player).count(Items.RAW_IRON), 20L, "raw iron in the backpack");
 			helper.assertValueEqual(player.getInventory().countItem(Items.RAW_IRON), 0, "raw iron in the inventory");
@@ -246,11 +288,12 @@ public class PrismGameTest {
 		ServerPlayer player = player(helper);
 		Vec3 start = player.position();
 		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+		int target = PrismState.get(player).requirement();
 		Chaotization.use(player);
 		int requirement = PrismState.get(player).requirement();
 		log("early use raised the requirement to " + requirement);
 		helper.assertValueInBetween(
-				PrismConfig.CHAOS_REQUIREMENT + PrismConfig.CHAOS_PENALTY_MIN, requirement, PrismConfig.CHAOS_REQUIREMENT + PrismConfig.CHAOS_PENALTY_MAX, "requirement"
+				target + PrismConfig.CHAOS_PENALTY_MIN, requirement, target + PrismConfig.CHAOS_PENALTY_MAX, "requirement"
 		);
 		helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0.0, "The trapped player can walk");
 		helper.runAfterDelay(20, () -> {
@@ -271,12 +314,42 @@ public class PrismGameTest {
 		});
 	}
 
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void everyChargeNeedsItsOwnNumberOfBlocks(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		Set<Integer> requirements = new HashSet<>();
+		int lowest = Integer.MAX_VALUE;
+		int highest = 0;
+
+		for (int i = 0; i < 200; i++) {
+			int requirement = PrismState.get(player).requirement();
+			helper.assertValueInBetween(PrismConfig.CHAOS_REQUIREMENT_MIN, requirement, PrismConfig.CHAOS_REQUIREMENT_MAX, "requirement");
+			helper.assertValueEqual(PrismState.get(player).requirement(), requirement, "requirement of the same charge");
+			requirements.add(requirement);
+			lowest = Math.min(lowest, requirement);
+			highest = Math.max(highest, requirement);
+
+			// One block short is not enough
+			PrismState.set(player, PrismState.get(player).withCharge(requirement - 1));
+			helper.assertFalse(PrismState.get(player).ready(), "Ready too early");
+			PrismState.set(player, PrismState.get(player).withCharge(requirement));
+			Chaotization.use(player);
+			helper.assertTrue(PrismState.get(player).chaotized(), "Not chaotized with a full charge");
+			PrismState.set(player, PrismState.get(player).withChaosTicks(0));
+		}
+
+		log("200 charges needed " + lowest + " to " + highest + " blocks, " + requirements.size() + " different numbers");
+		helper.assertTrue(requirements.size() > 150 && lowest < 12_000 && highest > 28_000, "The requirements are not spread out");
+		leave(player);
+		helper.succeed();
+	}
+
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void chargedUseChaotizes(GameTestHelper helper) {
 		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
 		double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
-		PrismState.set(player, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT));
+		PrismState.set(player, PrismState.INITIAL.withCharge(PrismConfig.CHAOS_REQUIREMENT_MAX));
 		Chaotization.use(player);
 		PrismState state = PrismState.get(player);
 		helper.assertValueEqual(state.charge(), 0, "charge");

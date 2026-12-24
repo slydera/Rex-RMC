@@ -28,6 +28,7 @@ public final class AbilityManager {
 	static void init() {
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer serverPlayer && !BlockMiner.isMining() && holdsPickaxe(serverPlayer)) {
+				Chaotization.charge(serverPlayer);
 				rollAbilities(serverPlayer, pos);
 				chaosExtraBlock(serverPlayer, pos, serverPlayer.getMainHandItem());
 			}

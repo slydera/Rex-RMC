@@ -19,10 +19,10 @@ It breaks any breakable block in one hit and doubles ore drops. Each block you m
 |---|---|---|---|
 | Light Refraction | 1 in 16 | x2.25 | A ray that bounces up to 7 times, mining what it hits |
 | Color Shotgun | 1 in 85 | x2 | Seven glass shards; every 14th time, one thick beam (x2.5) |
-| Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly for up to 4.5 seconds within about 8 blocks |
+| Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly in straight lines for up to 2.5 seconds, up to about 12 blocks far |
 | Pyramidical Rupture | 1 in 135 | x2 | Mines out a pyramid 7 blocks high and 13 wide |
 
-Luck multiplies ore drops. Blocks mined by abilities charge **Chaotization**: the circle on the right of the screen shows how far along it is. At 10,000 blocks, press **X** (changeable in Controls) for 60 to 90 seconds of speed and a 50% chance of an extra block each time you mine one. Press too early and the prism traps you, and the next charge costs more.
+Luck multiplies ore drops. Every block mined with the pickaxe, by hand or by an ability, charges **Chaotization**: the circle on the right of the screen shows how far along it is. Each charge needs a random number of blocks from 10,000 to 30,000. When it is full, press **X** (changeable in Controls) for 60 to 90 seconds of speed and a 50% chance of an extra block each time you mine one. Press too early and the prism traps you, and the next charge costs more.
 
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 

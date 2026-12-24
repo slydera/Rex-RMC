@@ -9,15 +9,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaterniond;
-import org.joml.Vector3d;
 
-/** A prism that shoots out orbs, which wander along curves and mine what they touch. */
+/** A prism that shoots out orbs, which fly in straight lines and mine what they touch. */
 public final class PrismBurst extends ActiveEffect {
 	private static final float PRISM_SIZE = 1.6F;
 	private static final float ORB_SIZE = 1.2F;
-	private static final int TURN_TICKS = 12;
-	private static final double MAX_TURN_DEGREES = 14.0;
 
 	private static final class Orb {
 		private Display.ItemDisplay display;
@@ -27,8 +23,6 @@ public final class PrismBurst extends ActiveEffect {
 		private int age;
 		private Vec3 pos;
 		private Vec3 direction;
-		private Vec3 turnAxis;
-		private double turnRadians;
 	}
 
 	private final Vec3 center;
@@ -93,29 +87,17 @@ public final class PrismBurst extends ActiveEffect {
 			return false;
 		}
 
-		if (orb.age % TURN_TICKS == 0) {
-			orb.turnAxis = randomDirection(this.random);
-			orb.turnRadians = Math.toRadians(this.random.nextDouble() * MAX_TURN_DEGREES);
-		}
-
-		orb.direction = rotate(orb.direction, orb.turnAxis, orb.turnRadians);
-		Vec3 home = this.center.subtract(orb.pos);
-
-		if (home.length() > PrismConfig.ORB_LEASH) {
-			orb.direction = this.turnTowards(orb.direction, home.normalize());
-		}
-
 		Vec3 next = orb.pos.add(orb.direction.scale(PrismConfig.ORB_SPEED));
 
 		// Stay out of chunks that aren't loaded
-		if (BlockMiner.isReady(this.level, BlockPos.containing(next))) {
-			orb.pos = next;
-			orb.display.setPos(next);
-			this.mineAround(next, PrismConfig.ORB_RADIUS, orb.luck);
-		} else {
-			orb.direction = orb.direction.reverse();
+		if (!BlockMiner.isReady(this.level, BlockPos.containing(next))) {
+			this.remove(orb.display);
+			return false;
 		}
 
+		orb.pos = next;
+		orb.display.setPos(next);
+		this.mineAround(next, PrismConfig.ORB_RADIUS, orb.luck);
 		int left = orb.life - orb.age;
 
 		if (left == 5) {
@@ -128,28 +110,6 @@ public final class PrismBurst extends ActiveEffect {
 
 		orb.age++;
 		return true;
-	}
-
-	private Vec3 turnTowards(Vec3 direction, Vec3 target) {
-		double limit = Math.toRadians(PrismConfig.ORB_RETURN_DEGREES);
-
-		if (Math.acos(Math.clamp(direction.dot(target), -1.0, 1.0)) <= limit) {
-			return target;
-		}
-
-		Vec3 axis = direction.cross(target);
-
-		// An orb that flies straight away can turn either way
-		while (axis.lengthSqr() < 1.0E-6) {
-			axis = direction.cross(randomDirection(this.random));
-		}
-
-		return rotate(direction, axis.normalize(), limit);
-	}
-
-	private static Vec3 rotate(Vec3 direction, Vec3 axis, double radians) {
-		Vector3d turned = new Quaterniond().rotationAxis(radians, axis.x, axis.y, axis.z).transform(new Vector3d(direction.x, direction.y, direction.z));
-		return new Vec3(turned.x, turned.y, turned.z).normalize();
 	}
 
 	private static Vec3 randomDirection(RandomSource random) {
