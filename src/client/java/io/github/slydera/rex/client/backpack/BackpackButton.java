@@ -1,5 +1,6 @@
 package io.github.slydera.rex.client.backpack;
 
+import io.github.slydera.rex.client.ui.RexStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -43,8 +44,8 @@ final class BackpackButton extends AbstractButton {
 	@Override
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		boolean lit = this.isHoveredOrFocused();
-		BackpackStyle.box(graphics, this.getX(), this.getY(), this.width, this.height,
-				lit ? BackpackStyle.WHITE : BackpackStyle.VIOLET_BRIGHT, BackpackStyle.VIOLET, BackpackStyle.PANEL_BOTTOM);
+		RexStyle.box(graphics, this.getX(), this.getY(), this.width, this.height,
+				lit ? RexStyle.WHITE : RexStyle.VIOLET_BRIGHT, RexStyle.VIOLET, RexStyle.PANEL_BOTTOM);
 		BackpackStyle.icon(graphics, this.getX() + 2, this.getY() + 2);
 	}
 

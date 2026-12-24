@@ -47,6 +47,21 @@ Tools, renamed items and other things that don't stack as plain items stay out. 
 
 The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main/resources/data/rex/tags/item/tier). The tier names and colours are from the REx wiki; which Minecraft item is in which tier was picked for this mod. The textures come from [`art/build_backpack_gui.py`](art/build_backpack_gui.py). The font is Montserrat, under the [SIL Open Font License](src/client/resources/assets/rex/font/montserrat_license.txt).
 
+## The mines
+
+![The world selector](docs/worlds.png)
+
+`/mine join` opens the world selector. Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from.
+
+**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree. There are no ores in it yet.
+
+- `/mine join natura` goes there without the selector.
+- Only the mine can be dug or built in. The scenery is safe from hands, buckets, abilities and explosions, except in creative mode.
+- Falling off the island puts you back at the spawn, unhurt.
+- The islands also appear in worlds that you made before you had the mod.
+
+The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
+
 ## Trying it out
 
 Operators can use `/rex ability refraction|shotgun|prism_beam|burst|pyramid` and `/rex charge`.
@@ -57,7 +72,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability and the backpack, and saves screenshots in `build/run/clientGameTest/screenshots`.
+- `./gradlew runClientGameTest` plays through every ability, the backpack and the mines, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 
 ## The 3D model
 

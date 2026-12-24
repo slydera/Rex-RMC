@@ -1,0 +1,78 @@
+package io.github.slydera.rex.mine;
+
+import java.util.List;
+
+import io.github.slydera.rex.RexMod;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/** What client and server tell each other about the mine worlds. Worlds go by their id, as the other side may not know them. */
+public final class MinePayloads {
+	private static final int MAX_ID = 64;
+
+	private MinePayloads() {
+	}
+
+	/**
+	 * @param players how many players are there
+	 * @param names   the names of the first few
+	 */
+	public record WorldInfo(String world, int players, List<String> names) {
+		private static final StreamCodec<RegistryFriendlyByteBuf, WorldInfo> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(MAX_ID), WorldInfo::world, ByteBufCodecs.VAR_INT, WorldInfo::players,
+				ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), WorldInfo::names, WorldInfo::new);
+	}
+
+	/**
+	 * To the client: the worlds to choose from.
+	 *
+	 * @param open    whether to open the world selector, or only to update it if it is open
+	 * @param current the world that the player is in, or an empty text
+	 */
+	public record Worlds(boolean open, String current, List<WorldInfo> worlds) implements CustomPacketPayload {
+		public static final Type<Worlds> TYPE = new Type<>(RexMod.id("mine_worlds"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Worlds> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, Worlds::open, ByteBufCodecs.stringUtf8(MAX_ID), Worlds::current,
+				WorldInfo.CODEC.apply(ByteBufCodecs.list()), Worlds::worlds, Worlds::new);
+
+		@Override
+		public Type<Worlds> type() {
+			return TYPE;
+		}
+	}
+
+	/** To the server: asks for {@link Worlds} again, while the world selector is open. */
+	public record Refresh() implements CustomPacketPayload {
+		public static final Type<Refresh> TYPE = new Type<>(RexMod.id("mine_refresh"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Refresh> CODEC = StreamCodec.unit(new Refresh());
+
+		@Override
+		public Type<Refresh> type() {
+			return TYPE;
+		}
+	}
+
+	/** To the server: take me to this world. */
+	public record Join(String world) implements CustomPacketPayload {
+		public static final Type<Join> TYPE = new Type<>(RexMod.id("mine_join"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Join> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(MAX_ID), Join::world, Join::new);
+
+		@Override
+		public Type<Join> type() {
+			return TYPE;
+		}
+	}
+
+	/** To the server: take me back to where I came from. */
+	public record Leave() implements CustomPacketPayload {
+		public static final Type<Leave> TYPE = new Type<>(RexMod.id("mine_leave"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Leave> CODEC = StreamCodec.unit(new Leave());
+
+		@Override
+		public Type<Leave> type() {
+			return TYPE;
+		}
+	}
+}

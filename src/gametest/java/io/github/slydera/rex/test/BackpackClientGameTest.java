@@ -25,6 +25,10 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (ClientTests.skips(this)) {
+			return;
+		}
+
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 			TestServerContext server = singleplayer.getServer();
 			server.runCommand("gamerule minecraft:send_command_feedback false");
