@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -181,6 +182,7 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		gallery(context, singleplayer, server);
 
 		tunnel(context, server);
+		reach(context, server);
 
 		wall(context, server);
 		context.getInput().holdKeyFor(options -> options.keyAttack, 60);
@@ -210,6 +212,31 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		screenshot(context, "tunnel");
 		context.getInput().holdKeyFor(options -> options.keyUp, 30);
 		assertThat(server.computeOnServer(minecraft -> player(minecraft).getZ()) > 6.3, "The player can walk through after mining one block");
+	}
+
+	/** The wall is 8 blocks from the player's eyes: too far for an empty hand, but not for the pickaxe. */
+	private static void reach(ClientGameTestContext context, TestServerContext server) {
+		wall(context, server);
+		server.runCommand("clear @a");
+		server.runCommand("tp @a 0.5 %d -3.0 0 0".formatted(FLOOR + 1));
+		context.waitTicks(20);
+		assertThat(context.computeOnClient(client -> client.hitResult.getType()) == HitResult.Type.MISS, "An empty hand doesn't reach the wall");
+		server.runCommand("item replace entity @a hotbar.0 with rex:prism_of_chaos");
+		context.waitTicks(20);
+		screenshot(context, "reach");
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(3);
+		assertThat(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(new BlockPos(0, FLOOR + 2, 5)).isAir()), "The pickaxe mines from 8 blocks away");
+
+		// Looking over a small wall in front of the player
+		server.runCommand("fill -1 %d -2 1 %d -2 minecraft:stone".formatted(FLOOR + 1, FLOOR + 1));
+		server.runCommand("setblock 0 %d 5 minecraft:stone".formatted(FLOOR + 2));
+		context.waitTicks(5);
+		screenshot(context, "way_blocked");
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(3);
+		screenshot(context, "way_cleared");
+		assertThat(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(new BlockPos(0, FLOOR + 1, -2)).isAir()), "The way in front of the player is clear");
 	}
 
 	/** The charge circle in each of its states, and the key that goes with it. */

@@ -9,6 +9,8 @@ public final class PrismConfig {
 	// Pickaxe
 	/** GUESS. High enough to break obsidian at once. */
 	public static final float MINING_SPEED = 2000.0F;
+	/** BALANCE. Added to the distance at which blocks can be reached, as a share of it: 1 doubles it. */
+	public static final double REACH_BONUS = 1.0;
 	/** WIKI. Applies to every block mined, on top of the ability luck. */
 	public static final double PICKAXE_LUCK = 2.0;
 	/**
