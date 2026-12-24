@@ -19,6 +19,7 @@ public class RexMod implements ModInitializer {
 		PrismState.init();
 		BlockMiner.init();
 		AbilityManager.init();
+		Chaotization.init();
 		RexCommand.init();
 	}
 }

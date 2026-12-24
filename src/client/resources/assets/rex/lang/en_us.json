@@ -2,10 +2,11 @@
 	"item.rex.prism_of_chaos": "Prism of Chaos",
 	"item.rex.prism_effect": "Prism Effect",
 	"item.rex.prism_of_chaos.desc": "Refracts light into glass shards, orbs, energy beams and pyramids.",
-	"item.rex.prism_of_chaos.use": "Right-click when charged: Chaotize (sneak if your other hand is full)",
-	"message.rex.charge": "Chaotization: %s / %s",
-	"message.rex.ready": "Chaotization ready! Right-click to unleash",
-	"message.rex.chaotized": "CHAOTIZED: %ss",
+	"item.rex.prism_of_chaos.use": "Press %s when charged: Chaotize",
+	"hud.rex.ready": "READY",
+	"key.category.rex.rex": "Rex Reincarnated",
+	"key.rex.chaotize": "Chaotize",
+	"message.rex.ready": "Chaotization ready! Press %s to unleash",
 	"message.rex.trapped": "The prism traps you! Not enough blocks mined.",
 	"message.rex.shattered": "The prism shatters. Next Chaotization needs %s blocks"
 }

@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -61,7 +60,7 @@ final class RexCommand {
 		ServerPlayer player = source.getPlayerOrException();
 		PrismState state = PrismState.get(player);
 		PrismState.set(player, state.withCharge(state.requirement()));
-		player.sendOverlayMessage(Component.translatable("message.rex.ready"));
+		Chaotization.announceReady(player);
 		return 1;
 	}
 }

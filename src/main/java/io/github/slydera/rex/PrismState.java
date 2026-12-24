@@ -10,18 +10,20 @@ import net.minecraft.server.level.ServerPlayer;
  * What the pickaxe remembers about a player. Saved with the player and kept on death.
  *
  * @param charge      blocks mined by abilities since the last Chaotization
- * @param requirement charge needed for Chaotization
+ * @param penalty     extra charge needed for the next Chaotization, from trying too early
  * @param shotguns    Color Shotgun activations so far
  * @param chaosTicks  ticks of Chaotization left; only counts down while the player is online
+ * @param chaosLength how long the running Chaotization lasts in all
  */
-public record PrismState(int charge, int requirement, int shotguns, int chaosTicks) {
-	public static final PrismState INITIAL = new PrismState(0, PrismConfig.CHAOS_REQUIREMENT, 0, 0);
+public record PrismState(int charge, int penalty, int shotguns, int chaosTicks, int chaosLength) {
+	public static final PrismState INITIAL = new PrismState(0, 0, 0, 0, 0);
 
 	private static final Codec<PrismState> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.optionalFieldOf("charge", 0).forGetter(PrismState::charge),
-			Codec.INT.optionalFieldOf("requirement", PrismConfig.CHAOS_REQUIREMENT).forGetter(PrismState::requirement),
+			Codec.INT.optionalFieldOf("penalty", 0).forGetter(PrismState::penalty),
 			Codec.INT.optionalFieldOf("shotguns", 0).forGetter(PrismState::shotguns),
-			Codec.INT.optionalFieldOf("chaos_ticks", 0).forGetter(PrismState::chaosTicks)
+			Codec.INT.optionalFieldOf("chaos_ticks", 0).forGetter(PrismState::chaosTicks),
+			Codec.INT.optionalFieldOf("chaos_length", PrismConfig.CHAOS_TICKS_MAX).forGetter(PrismState::chaosLength)
 	).apply(i, PrismState::new));
 
 	private static final AttachmentType<PrismState> TYPE = AttachmentRegistry.create(
@@ -39,8 +41,13 @@ public record PrismState(int charge, int requirement, int shotguns, int chaosTic
 		player.setAttached(TYPE, state);
 	}
 
+	/** Charge needed for Chaotization. */
+	public int requirement() {
+		return PrismConfig.CHAOS_REQUIREMENT + this.penalty;
+	}
+
 	public boolean ready() {
-		return this.charge >= this.requirement;
+		return this.charge >= this.requirement();
 	}
 
 	public boolean chaotized() {
@@ -48,18 +55,23 @@ public record PrismState(int charge, int requirement, int shotguns, int chaosTic
 	}
 
 	public PrismState withCharge(int value) {
-		return new PrismState(value, this.requirement, this.shotguns, this.chaosTicks);
+		return new PrismState(value, this.penalty, this.shotguns, this.chaosTicks, this.chaosLength);
 	}
 
-	public PrismState withRequirement(int value) {
-		return new PrismState(this.charge, value, this.shotguns, this.chaosTicks);
+	public PrismState withPenalty(int value) {
+		return new PrismState(this.charge, value, this.shotguns, this.chaosTicks, this.chaosLength);
 	}
 
 	public PrismState withShotguns(int value) {
-		return new PrismState(this.charge, this.requirement, value, this.chaosTicks);
+		return new PrismState(this.charge, this.penalty, value, this.chaosTicks, this.chaosLength);
 	}
 
 	public PrismState withChaosTicks(int value) {
-		return new PrismState(this.charge, this.requirement, this.shotguns, value);
+		return new PrismState(this.charge, this.penalty, this.shotguns, value, this.chaosLength);
+	}
+
+	/** Uses up the charge and the penalty and starts a Chaotization of this many ticks. */
+	public PrismState chaotize(int ticks) {
+		return new PrismState(0, 0, this.shotguns, ticks, ticks);
 	}
 }

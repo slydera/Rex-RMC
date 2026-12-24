@@ -19,14 +19,14 @@ It breaks any breakable block in one hit and doubles ore drops. Each block you m
 |---|---|---|---|
 | Light Refraction | 1 in 16 | x2.25 | A ray that bounces up to 7 times, mining what it hits |
 | Color Shotgun | 1 in 85 | x2 | Seven glass shards; every 14th time, one thick beam (x2.5) |
-| Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs |
-| Pyramidical Rupture | 1 in 135 | x2 | Mines out a large pyramid |
+| Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly for up to 4.5 seconds within about 8 blocks |
+| Pyramidical Rupture | 1 in 135 | x2 | Mines out a pyramid 7 blocks high and 13 wide |
 
 Luck multiplies ore drops. Blocks mined by abilities charge **Chaotization**: right-click when it is full for 90 seconds of speed and a 50% chance of an extra block. Click too early and the prism traps you, and the next charge costs more. If your other hand holds something, sneak while you right-click.
 
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
-All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki or guessed.
+All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance.
 
 ## Trying it out
 

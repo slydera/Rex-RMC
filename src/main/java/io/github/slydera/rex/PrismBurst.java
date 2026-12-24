@@ -98,13 +98,11 @@ public final class PrismBurst extends ActiveEffect {
 			orb.turnRadians = Math.toRadians(this.random.nextDouble() * MAX_TURN_DEGREES);
 		}
 
-		Vector3d turned = new Quaterniond().rotationAxis(orb.turnRadians, orb.turnAxis.x, orb.turnAxis.y, orb.turnAxis.z)
-				.transform(new Vector3d(orb.direction.x, orb.direction.y, orb.direction.z));
-		orb.direction = new Vec3(turned.x, turned.y, turned.z).normalize();
+		orb.direction = rotate(orb.direction, orb.turnAxis, orb.turnRadians);
 		Vec3 home = this.center.subtract(orb.pos);
 
 		if (home.length() > PrismConfig.ORB_LEASH) {
-			orb.direction = orb.direction.add(home.normalize().scale(0.2)).normalize();
+			orb.direction = this.turnTowards(orb.direction, home.normalize());
 		}
 
 		Vec3 next = orb.pos.add(orb.direction.scale(PrismConfig.ORB_SPEED));
@@ -130,6 +128,28 @@ public final class PrismBurst extends ActiveEffect {
 
 		orb.age++;
 		return true;
+	}
+
+	private Vec3 turnTowards(Vec3 direction, Vec3 target) {
+		double limit = Math.toRadians(PrismConfig.ORB_RETURN_DEGREES);
+
+		if (Math.acos(Math.clamp(direction.dot(target), -1.0, 1.0)) <= limit) {
+			return target;
+		}
+
+		Vec3 axis = direction.cross(target);
+
+		// An orb that flies straight away can turn either way
+		while (axis.lengthSqr() < 1.0E-6) {
+			axis = direction.cross(randomDirection(this.random));
+		}
+
+		return rotate(direction, axis.normalize(), limit);
+	}
+
+	private static Vec3 rotate(Vec3 direction, Vec3 axis, double radians) {
+		Vector3d turned = new Quaterniond().rotationAxis(radians, axis.x, axis.y, axis.z).transform(new Vector3d(direction.x, direction.y, direction.z));
+		return new Vec3(turned.x, turned.y, turned.z).normalize();
 	}
 
 	private static Vec3 randomDirection(RandomSource random) {
