@@ -180,6 +180,8 @@ public class PrismClientGameTest implements FabricClientGameTest {
 
 		gallery(context, singleplayer, server);
 
+		tunnel(context, server);
+
 		wall(context, server);
 		context.getInput().holdKeyFor(options -> options.keyAttack, 60);
 		screenshot(context, "mining_survival");
@@ -193,6 +195,21 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		screenshot(context, "chaotized");
 		camera(context, CameraType.FIRST_PERSON);
+	}
+
+	/** One block mined at eye level opens a way through the wall. */
+	private static void tunnel(ClientGameTestContext context, TestServerContext server) {
+		wall(context, server);
+		server.runCommand("fill -12 %d 6 12 %d 12 minecraft:air".formatted(FLOOR + 1, FLOOR + 9));
+		server.runCommand("gamemode survival @a");
+		server.runCommand("clear @a");
+		server.runCommand("item replace entity @a hotbar.0 with rex:prism_of_chaos");
+		context.waitTicks(20);
+		context.getInput().pressKey(options -> options.keyAttack);
+		context.waitTicks(3);
+		screenshot(context, "tunnel");
+		context.getInput().holdKeyFor(options -> options.keyUp, 30);
+		assertThat(server.computeOnServer(minecraft -> player(minecraft).getZ()) > 6.3, "The player can walk through after mining one block");
 	}
 
 	/** The charge circle in each of its states, and the key that goes with it. */

@@ -17,6 +17,7 @@ public class RexMod implements ModInitializer {
 	public void onInitialize() {
 		RexItems.init();
 		PrismState.init();
+		TunnelMining.init();
 		BlockMiner.init();
 		AbilityManager.init();
 		Chaotization.init();

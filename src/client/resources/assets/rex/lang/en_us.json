@@ -6,6 +6,8 @@
 	"hud.rex.ready": "READY",
 	"key.category.rex.rex": "Rex Reincarnated",
 	"key.rex.chaotize": "Chaotize",
+	"commands.rex.tunnel.on": "Tunnel mining is on: the Prism of Chaos also mines the block below",
+	"commands.rex.tunnel.off": "Tunnel mining is off: the Prism of Chaos mines one block at a time",
 	"message.rex.ready": "Chaotization ready! Press %s to unleash",
 	"message.rex.trapped": "The prism traps you! Not enough blocks mined.",
 	"message.rex.shattered": "The prism shatters. Next Chaotization needs %s blocks",

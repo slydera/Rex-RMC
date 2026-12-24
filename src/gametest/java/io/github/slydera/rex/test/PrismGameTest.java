@@ -20,6 +20,7 @@ import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.PrismVisuals;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.TunnelMining;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -241,6 +242,77 @@ public class PrismGameTest {
 			leave(player);
 			helper.succeed();
 		});
+	}
+
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void tunnelMiningTakesTheBlockBelow(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos feet = player.blockPosition();
+		player.setOnGround(true);
+
+		// Eye level: the block at the feet goes too, the floor stays
+		BlockPos front = feet.offset(0, 1, 1);
+		helper.assertTrue(player.gameMode.destroyBlock(front), "Block was not broken");
+		helper.assertTrue(level.getBlockState(front).isAir() && level.getBlockState(front.below()).isAir(), "There is no way through");
+		helper.assertTrue(level.getBlockState(front.below(2)).is(Blocks.STONE), "The floor is gone");
+		helper.assertValueEqual(PrismState.get(player).charge(), 2, "charge");
+
+		// Feet level: no hole in the floor, also in a jump
+		BlockPos side = feet.offset(1, 0, 0);
+		player.gameMode.destroyBlock(side);
+		helper.assertTrue(level.getBlockState(side.below()).is(Blocks.STONE), "The floor beside the player is gone");
+		player.setOnGround(false);
+		player.setPos(player.position().add(0.0, 1.2, 0.0));
+		BlockPos jumped = feet.offset(-1, 1, 0);
+		player.gameMode.destroyBlock(jumped);
+		helper.assertTrue(level.getBlockState(jumped.below()).isAir(), "Jumping stops the block below from being mined");
+		helper.assertTrue(level.getBlockState(jumped.below(2)).is(Blocks.STONE), "Jumping digs into the floor");
+
+		// Blocks with contents are spared
+		BlockPos overChest = feet.offset(0, 1, -1);
+		level.setBlockAndUpdate(overChest.below(), Blocks.CHEST.defaultBlockState());
+		player.gameMode.destroyBlock(overChest);
+		helper.assertTrue(level.getBlockState(overChest.below()).is(Blocks.CHEST), "The chest is gone");
+
+		// Off, by the command that every player may use
+		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex tunnel off");
+		helper.assertFalse(TunnelMining.isEnabled(player), "The command did not turn it off");
+		BlockPos single = feet.offset(1, 1, 1);
+		player.gameMode.destroyBlock(single);
+		helper.assertTrue(level.getBlockState(single.below()).is(Blocks.STONE), "The block below goes when turned off");
+		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex tunnel");
+		helper.assertTrue(TunnelMining.isEnabled(player), "The command did not turn it on");
+		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex charge");
+		helper.assertFalse(PrismState.get(player).ready(), "A player without permission can charge");
+		leave(player);
+		helper.succeed();
+	}
+
+	/** The same rate as without the block below: 100 for 8,500 blocks, not 200. */
+	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
+	public void tunnelMiningDoesNotTriggerMoreAbilities(GameTestHelper helper) {
+		fill(helper, Blocks.AIR);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = player.blockPosition().offset(1, 1, 0);
+		int mined = 8500;
+
+		for (int i = 0; i < mined; i++) {
+			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+			level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+			player.gameMode.destroyBlock(pos);
+			helper.assertTrue(level.getBlockState(pos.below()).isAir(), "The block below was not mined");
+			AbilityManager.endAll(player);
+		}
+
+		int shotguns = PrismState.get(player).shotguns();
+		log(mined + " blocks with the one below triggered " + shotguns + " shotguns, 100 expected");
+		// Five standard deviations
+		helper.assertValueInBetween(50, shotguns, 150, "shotguns");
+		leave(player);
+		helper.succeed();
 	}
 
 	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)

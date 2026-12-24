@@ -6,20 +6,24 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Operator commands to try things without waiting for luck: {@code /rex ability <name>} and {@code /rex charge}. */
+/**
+ * {@code /rex tunnel [on|off]} for everyone, and operator commands to try things without waiting for luck:
+ * {@code /rex ability <name>} and {@code /rex charge}.
+ */
 final class RexCommand {
 	private RexCommand() {
 	}
 
 	static void init() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
-			LiteralArgumentBuilder<CommandSourceStack> ability = Commands.literal("ability");
+			LiteralArgumentBuilder<CommandSourceStack> ability = Commands.literal("ability").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 
 			for (Ability value : Ability.values()) {
 				ability.then(Commands.literal(value.id).executes(context -> {
@@ -36,9 +40,12 @@ final class RexCommand {
 			}));
 
 			dispatcher.register(Commands.literal("rex")
-					.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 					.then(ability)
-					.then(Commands.literal("charge").executes(context -> charge(context.getSource()))));
+					.then(Commands.literal("charge").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(context -> charge(context.getSource())))
+					.then(Commands.literal("tunnel")
+							.executes(context -> tunnel(context.getSource(), !TunnelMining.isEnabled(context.getSource().getPlayerOrException())))
+							.then(Commands.literal("on").executes(context -> tunnel(context.getSource(), true)))
+							.then(Commands.literal("off").executes(context -> tunnel(context.getSource(), false)))));
 		});
 	}
 
@@ -54,6 +61,12 @@ final class RexCommand {
 		}
 
 		return BlockPos.containing(eye.add(player.getLookAngle().scale(3.0)));
+	}
+
+	private static int tunnel(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
+		TunnelMining.setEnabled(source.getPlayerOrException(), enabled);
+		source.sendSuccess(() -> Component.translatable(enabled ? "commands.rex.tunnel.on" : "commands.rex.tunnel.off"), false);
+		return 1;
 	}
 
 	private static int charge(CommandSourceStack source) throws CommandSyntaxException {
