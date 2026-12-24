@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe and a **backpack** for everything you mine.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, and a **mine** with 121 ores of the game.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -13,7 +13,7 @@ A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx
 
 Get it from the Tools tab, with `/give @s rex:prism_of_chaos`, or by crafting it: a netherite pickaxe in the centre, a nether star above, an echo shard below, prismarine crystals at the sides and amethyst shards in the corners.
 
-It breaks any breakable block in one hit, from twice as far away as other tools, and doubles ore drops. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
+It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
 
 Each block you mine can also set off:
 
@@ -24,7 +24,7 @@ Each block you mine can also set off:
 | Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly in straight lines for up to 2.5 seconds, up to about 12 blocks far |
 | Pyramidical Rupture | 1 in 135 | x2 | Mines out a pyramid 7 blocks high and 13 wide |
 
-Luck multiplies ore drops. Every block mined with the pickaxe, by hand or by an ability, charges **Chaotization**: the circle on the right of the screen shows how far along it is. Each charge needs a random number of blocks from 10,000 to 30,000. When it is full, press **X** (changeable in Controls) for 60 to 90 seconds of speed and a 50% chance of an extra block each time you mine one. Press too early and the prism traps you, and the next charge costs more.
+The pickaxe's own luck of 2 multiplies with that of the ability. In the mines it makes [ores](#the-ores) more likely, everywhere else it multiplies ore drops. Every block mined with the pickaxe, by hand or by an ability, charges **Chaotization**: the circle on the right of the screen shows how far along it is. Each charge needs a random number of blocks from 10,000 to 30,000. When it is full, press **X** (changeable in Controls) for 60 to 90 seconds of speed and a 50% chance of an extra block each time you mine one. Press too early and the prism traps you, and the next charge costs more.
 
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
@@ -53,7 +53,7 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 
 `/mine join` opens the world selector. Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from.
 
-**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each. There are no ores in it yet.
+**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each, with [ores](#the-ores) in all of them.
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
 - **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
@@ -67,6 +67,33 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 
 The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py), and its picture of the island is rendered in Blender by [`art/natura/island_picture.py`](art/natura/island_picture.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
 
+## The ores
+
+![Some of the ores](docs/ores.png)
+
+The mine has every ore of REx's World 1 up to the Mythic tier: 121 of them, each in the layers where the [wiki](https://rex-reincarnated.fandom.com/wiki/World_1) has it and as rare as there. Copper, iron, coal, gold, emerald and quartz are Minecraft's blocks. The other 115 are new ones, modelled after their pictures on the wiki, and those that are spheres in REx are spheres here too. They are in a creative tab of their own, and the item shows its tier and rarity.
+
+| Tier | Ores | 1 in |
+|---|---|---|
+| Common | 24 | 25 to 750 |
+| Uncommon | 23 | 1,000 to 8,500 |
+| Rare | 20 | 10,500 to 28,200 |
+| Master | 22 | 40,320 to 89,000 |
+| Surreal | 17 | 95,500 to 355,555 |
+| Mythic | 15 | 500,000 to 900,100 |
+
+Exotic and higher tiers are not in yet. The rock of the layers itself has the tier Layer.
+
+**How a block is rolled**
+
+- Nothing is hidden in the rock beforehand. A block is rolled once, at the moment when you uncover it by mining the block next to it, or when an ability reaches it. So X-ray doesn't help.
+- One random number decides between all ores of the layer and plain rock. Each ore has its own share of it, exactly as large as its rarity says. The numbers come from a strong generator that starts from random noise of the computer, not from the world's seed.
+- **Luck** multiplies the chances, for Common ores by 3 at most, so that they don't cover everything. Other tools than the Prism of Chaos have a luck of 1.
+- **Protection from droughts:** from Uncommon up, each player has a counter for every ore. As long as an ore isn't overdue, its chance stays the same, a bit below the listed one (82%). Once you have been without it for longer than its rarity says, the chance climbs with every block until you find it, and then starts again. Both make up for each other: on average you still find it as often as the wiki says, but endless bad luck can't happen. In 99 of 100 cases it takes no more than about 3 times the listed number of blocks, instead of 4.6 times with plain luck.
+- You get a message and a sound when you find a Master ore or better. From Surreal on, everyone in the mine hears of it.
+
+The ores are listed in [`ores.json`](src/main/resources/ores.json). [`art/ores`](art/ores) has the scripts that model them in Blender and says how to add more.
+
 ## Trying it out
 
 Operators can use `/rex ability refraction|shotgun|prism_beam|burst|pyramid` and `/rex charge`.
@@ -77,7 +104,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack and the mines, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines and the ores, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 
 ## The 3D model
 

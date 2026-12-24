@@ -39,7 +39,7 @@ public final class BackpackScreen extends Screen {
 		ALL, ORES, BLOCKS, ITEMS;
 
 		private boolean matches(Item item, OreTier tier) {
-			boolean ore = tier.compareTo(OreTier.COMMON) > 0;
+			boolean ore = tier.compareTo(OreTier.COMMON) > 0 || tier == OreTier.COMMON && OreTier.isListed(item);
 			return switch (this) {
 				case ALL -> true;
 				case ORES -> ore;

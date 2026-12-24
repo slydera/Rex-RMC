@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"": {
+			"model": "rex:block/ore/quenselite"
+		}
+	}
+}

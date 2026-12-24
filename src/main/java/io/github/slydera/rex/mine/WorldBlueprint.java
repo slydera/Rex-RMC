@@ -158,6 +158,17 @@ public final class WorldBlueprint {
 		return Math.clamp((this.layerTop - y) / this.layerHeight, 0, this.layers.length - 1);
 	}
 
+	/** The layer that is made of this rock, or -1. Where layers meet, this and not the height tells which one it is. */
+	public int layerOf(BlockState state) {
+		for (int i = 0; i < this.layers.length; i++) {
+			if (this.layers[i] == state) {
+				return i;
+			}
+		}
+
+		return -1;
+	}
+
 	/** The highest and the lowest block that {@link #rock} knows. */
 	public int rockTop() {
 		return this.endlessTop + BEDROCK;

@@ -112,7 +112,7 @@ public final class Backpack {
 
 	/** Whether "Store all" may take it: blocks and ore materials, but not food, arrows and the like. */
 	public static boolean isMaterial(ItemStack stack) {
-		return accepts(stack) && !stack.has(DataComponents.FOOD) && (stack.getItem() instanceof BlockItem || OreTier.of(stack.getItem()) != OreTier.COMMON);
+		return accepts(stack) && !stack.has(DataComponents.FOOD) && (stack.getItem() instanceof BlockItem || OreTier.isListed(stack.getItem()));
 	}
 
 	public long count(Item item) {

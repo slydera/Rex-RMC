@@ -14,6 +14,8 @@ import io.github.slydera.rex.mine.MineSaves;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
+import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.ore.Ores;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -202,14 +204,14 @@ public class MineGameTest {
 
 				for (int i = 1; i <= 24; i++) {
 					player.snapTo(Vec3.atBottomCenterOf(pos.east(i - 1)), -90.0F, 0.0F);
-					helper.assertTrue(level.getBlockState(pos.east(i)) == rock, "No rock " + i + " blocks along layer " + layer + " but " + level.getBlockState(pos.east(i)) + (EndlessRock.isMissing(level, pos.east(i)) ? " (not made)" : " (mined)"));
+					helper.assertTrue(isRockOrOre(level, pos.east(i), layer), "No rock " + i + " blocks along layer " + layer + " but " + level.getBlockState(pos.east(i)) + (EndlessRock.isMissing(level, pos.east(i)) ? " (not made)" : " (mined)"));
 					helper.assertTrue(player.gameMode.destroyBlock(pos.east(i)), "Could not dig on in layer " + layer);
 					level.removeBlock(pos.east(i).above(), false);
 				}
 
 				for (int i = 0; i <= 24; i++) {
 					for (Direction side : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.DOWN}) {
-						helper.assertTrue(level.getBlockState(pos.east(i).relative(side)) == rock, "A hole beside the tunnel in layer " + layer);
+						helper.assertTrue(isRockOrOre(level, pos.east(i).relative(side), layer), "A hole beside the tunnel in layer " + layer);
 					}
 				}
 
@@ -266,6 +268,7 @@ public class MineGameTest {
 			digger.snapTo(Vec3.atBottomCenterOf(inside));
 			helper.assertTrue(digger.gameMode.destroyBlock(inside.above()), "Could not dig");
 			level.setBlockAndUpdate(inside, Blocks.CHEST.defaultBlockState());
+			OreRolls.reveal(digger, inside.south(), Ores.ALL.getLast(), 0);
 			level.setBlockAndUpdate(inside.north(), Blocks.WATER.defaultBlockState());
 			EndlessRock.prepare(level, outside);
 			// Everything in one section, which then has only air
@@ -391,6 +394,12 @@ public class MineGameTest {
 	private static void finish(GameTestHelper helper, ServerPlayer player) {
 		PrismGameTest.leave(player);
 		helper.succeed();
+	}
+
+	/** What digging uncovers is rock, or one of the ores of its layer. */
+	static boolean isRockOrOre(ServerLevel level, BlockPos pos, int layer) {
+		BlockState state = level.getBlockState(pos);
+		return WORLD.blueprint().layerOf(state) == layer || OreRolls.tables(WORLD).get(layer).ores.stream().anyMatch(ore -> ore.state(layer) == state);
 	}
 
 	/** The top of the ground in the mine. */

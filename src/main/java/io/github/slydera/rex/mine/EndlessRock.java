@@ -68,6 +68,22 @@ public final class EndlessRock {
 		return isUnmade(blockAt(level.getChunkAt(pos), pos));
 	}
 
+	/** Whether one can see through this block to those beside it. Not where there is rock to make, or no chunk yet. */
+	public static boolean isOpen(ServerLevel level, BlockPos pos) {
+		if (!level.isInWorldBounds(pos)) {
+			return false;
+		}
+
+		LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+
+		if (chunk == null) {
+			return false;
+		}
+
+		BlockState state = blockAt(chunk, pos);
+		return !isUnmade(state) && (state.isAir() || !state.getFluidState().isEmpty() || state.getCollisionShape(level, pos).isEmpty());
+	}
+
 	/** Makes the missing rock in a ball, or in a cube if it is small. */
 	private static void fill(ServerLevel level, WorldBlueprint blueprint, BlockPos middle, int reach) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

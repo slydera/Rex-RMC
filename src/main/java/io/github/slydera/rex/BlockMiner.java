@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.slydera.rex.mine.EndlessRock;
+import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.ore.OreRolls;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -57,6 +59,7 @@ public final class BlockMiner {
 
 	private static @Nullable VanillaDrops vanillaDrops;
 	private static boolean mining;
+	private static double miningLuck;
 	private static int breakEffects;
 	private static final Map<ServerPlayer, List<ItemStack>> PENDING = new HashMap<>();
 
@@ -85,6 +88,11 @@ public final class BlockMiner {
 	/** True while an ability breaks a block, so that its break events don't roll for abilities again. */
 	public static boolean isMining() {
 		return mining;
+	}
+
+	/** The luck of whatever is mining, with the pickaxe's own. */
+	public static double miningLuck() {
+		return miningLuck;
 	}
 
 	/** Whether the chunk is there right now, so that reading it can't make the server wait for world generation. */
@@ -134,6 +142,8 @@ public final class BlockMiner {
 			return false;
 		}
 
+		miningLuck = PrismConfig.PICKAXE_LUCK * luck;
+		OreRolls.beforeMining(player, pos, miningLuck);
 		BlockState state = level.getBlockState(pos);
 		mining = true;
 
@@ -187,7 +197,7 @@ public final class BlockMiner {
 	private static void dropLoot(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool, double luck) {
 		if (level.getGameRules().get(GameRules.BLOCK_DROPS)) {
 			for (ItemStack drop : Block.getDrops(state, level, pos, null, player, tool)) {
-				collect(player, applyLuck(state, drop, luck, level.getRandom()));
+				collect(player, luckyDrop(level, state, drop, luck));
 			}
 		}
 
@@ -225,10 +235,15 @@ public final class BlockMiner {
 		}
 
 		for (ItemStack drop : drops) {
-			collect(expected.player(), applyLuck(state, drop, expected.luck(), level.getRandom()));
+			collect(expected.player(), luckyDrop(level, state, drop, expected.luck()));
 		}
 
 		drops.clear();
+	}
+
+	/** In the mines luck helps to find ores instead, and one block is one ore. */
+	private static ItemStack luckyDrop(ServerLevel level, BlockState state, ItemStack drop, double luck) {
+		return MineWorld.of(level) == null ? applyLuck(state, drop, luck, level.getRandom()) : drop;
 	}
 
 	/** Multiplies ore drops by the total luck. The fractional part is an extra item by chance. */
