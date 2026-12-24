@@ -108,29 +108,34 @@ public final class OreRolls {
 		return true;
 	}
 
-	/** From Master on the finder hears about it, from Surreal on everybody in the mine. */
+	/**
+	 * A Master ore only chimes, as the Prism of Chaos finds several a minute. A Surreal one also tells the finder in the
+	 * chat, and a Mythic one everybody in the mine.
+	 */
 	private static void announce(ServerPlayer finder, Ore ore) {
 		if (ore.tier().compareTo(OreTier.MASTER) < 0) {
 			return;
 		}
 
-		Component name = ore.block().getName().withColor(ore.tier().rgb);
-		Component line = Component.translatable("message.rex.ore.found", name, Ores.chance(ore.rarity()));
-		boolean rare = ore.tier().compareTo(OreTier.SURREAL) >= 0;
+		for (ServerPlayer player : ore.tier().compareTo(OreTier.MYTHIC) >= 0 ? finder.level().players() : List.of(finder)) {
+			if (ore.tier() != OreTier.MASTER) {
+				Component name = ore.block().getName().withColor(ore.tier().rgb);
+				Component chance = Ores.chance(ore.rarity());
+				player.sendSystemMessage(player == finder ? Component.translatable("message.rex.ore.found", name, chance)
+						: Component.translatable("message.rex.ore.found_by", finder.getDisplayName(), name, chance));
+			}
 
-		for (ServerPlayer player : rare ? finder.level().players() : List.of(finder)) {
-			player.sendSystemMessage(player == finder ? line : Component.translatable("message.rex.ore.found_by", finder.getDisplayName(), name, Ores.chance(ore.rarity())));
 			sound(player, ore.tier());
 		}
 	}
 
 	private static void sound(ServerPlayer player, OreTier tier) {
 		SoundEvent sound = switch (tier) {
-			case MASTER -> SoundEvents.PLAYER_LEVELUP;
+			case MASTER -> SoundEvents.AMETHYST_BLOCK_CHIME;
 			case SURREAL -> SoundEvents.TOTEM_USE;
 			default -> SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
 		};
 		player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
-				player.getX(), player.getY(), player.getZ(), tier == OreTier.SURREAL ? 0.5F : 0.8F, tier == OreTier.MASTER ? 1.4F : 1.0F, player.getRandom().nextLong()));
+				player.getX(), player.getY(), player.getZ(), tier == OreTier.SURREAL ? 0.5F : 0.8F, 1.0F, player.getRandom().nextLong()));
 	}
 }
