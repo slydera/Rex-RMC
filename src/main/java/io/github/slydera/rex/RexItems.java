@@ -10,11 +10,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 public final class RexItems {
 	public static final PrismOfChaosItem PRISM_OF_CHAOS = register("prism_of_chaos", PrismOfChaosItem::new,
@@ -22,6 +26,11 @@ public final class RexItems {
 					.stacksTo(1)
 					.rarity(Rarity.EPIC)
 					.fireResistant()
+					.attributes(ItemAttributeModifiers.builder().add(
+							Attributes.BLOCK_INTERACTION_RANGE,
+							new AttributeModifier(RexMod.id("prism_reach"), PrismConfig.REACH_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
+							EquipmentSlotGroup.MAINHAND
+					).build())
 					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
 

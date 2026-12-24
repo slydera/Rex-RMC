@@ -25,6 +25,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -290,25 +291,62 @@ public class PrismGameTest {
 		helper.succeed();
 	}
 
-	/** The same rate as without the block below: 100 for 8,500 blocks, not 200. */
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void tunnelMiningClearsTheWayInFront(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos feet = player.blockPosition();
+		player.setOnGround(true);
+		BlockPos far = feet.offset(0, 3, 8);
+
+		// Straight on and slightly to the side, in all four directions
+		for (Direction direction : Direction.Plane.HORIZONTAL) {
+			for (float turn : new float[] {0.0F, 30.0F, -30.0F}) {
+				BlockPos front = feet.relative(direction);
+				level.setBlockAndUpdate(far, Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(front, Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(front.above(), Blocks.STONE.defaultBlockState());
+				player.setYRot(direction.toYRot() + turn);
+				player.gameMode.destroyBlock(far);
+				helper.assertTrue(level.getBlockState(front).isAir() && level.getBlockState(front.above()).isAir(), "The way " + direction + " is blocked");
+				helper.assertTrue(level.getBlockState(front.below()).is(Blocks.STONE) && level.getBlockState(front.above(2)).is(Blocks.STONE), "Too much is gone");
+				helper.assertTrue(level.getBlockState(front.relative(direction)).is(Blocks.STONE), "The way is more than one block long");
+			}
+		}
+
+		// With nothing in front, only the mined block and the one below it go
+		level.setBlockAndUpdate(far, Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(far.below(), Blocks.STONE.defaultBlockState());
+		int before = stoneLeft(helper);
+		player.gameMode.destroyBlock(far);
+		helper.assertValueEqual(before - stoneLeft(helper), 2, "blocks gone");
+		leave(player);
+		helper.succeed();
+	}
+
+	/** The same rate as without the extra blocks: 100 for 8,500 blocks, not 400. */
 	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
 	public void tunnelMiningDoesNotTriggerMoreAbilities(GameTestHelper helper) {
 		fill(helper, Blocks.AIR);
 		ServerPlayer player = player(helper);
 		ServerLevel level = helper.getLevel();
 		BlockPos pos = player.blockPosition().offset(1, 1, 0);
+		BlockPos front = player.blockPosition().offset(0, 0, 1);
 		int mined = 8500;
 
 		for (int i = 0; i < mined; i++) {
 			level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
 			level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+			level.setBlock(front, Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
+			level.setBlock(front.above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_NONE);
 			player.gameMode.destroyBlock(pos);
-			helper.assertTrue(level.getBlockState(pos.below()).isAir(), "The block below was not mined");
+			helper.assertTrue(level.getBlockState(pos.below()).isAir() && level.getBlockState(front.above()).isAir(), "The extra blocks were not mined");
 			AbilityManager.endAll(player);
 		}
 
 		int shotguns = PrismState.get(player).shotguns();
-		log(mined + " blocks with the one below triggered " + shotguns + " shotguns, 100 expected");
+		log(mined + " blocks with three extra each triggered " + shotguns + " shotguns, 100 expected");
 		// Five standard deviations
 		helper.assertValueInBetween(50, shotguns, 150, "shotguns");
 		leave(player);
@@ -468,6 +506,7 @@ public class PrismGameTest {
 		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
 		PrismState.set(player, PrismState.INITIAL.withChaosTicks(1000));
+		TunnelMining.setEnabled(player, false);
 		int before = stoneLeft(helper);
 		int mined = 0;
 
