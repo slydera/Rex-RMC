@@ -30,6 +30,10 @@ final class MineHud {
 	private static final float NEARLY_FULL = 0.9F;
 	private static final int WARNING = 0xFFFF5A4A;
 
+	/** How long the night vision label stays after the key was pressed. */
+	private static final long LABEL_MILLIS = 1800;
+	private static final float LABEL_FADE_MILLIS = 300.0F;
+
 	private static MinePayloads.@Nullable Status status;
 	private static float shown;
 	private static long lastFrame;
@@ -86,6 +90,33 @@ final class MineHud {
 		graphics.fill(left, barY, end, barY + 1, ARGB.srgbLerp(0.4F, accent, RexStyle.WHITE));
 
 		depth(graphics, font, world, client.player.getBlockY(), left, right);
+
+		if (!client.player.isSpectator()) {
+			nightVision(graphics, font);
+		}
+	}
+
+	/** Whether it is on now, in a small box below the panel. Only for a moment, so that it is not in the way. */
+	private static void nightVision(GuiGraphicsExtractor graphics, Font font) {
+		float opacity = Mth.clamp((LABEL_MILLIS - NightVision.sinceSwitched()) / LABEL_FADE_MILLIS, 0.0F, 1.0F);
+
+		if (opacity <= 0.02F) {
+			return;
+		}
+
+		boolean on = NightVision.isOn();
+		int accent = ARGB.color(opacity, on ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET);
+		Component key = RexStyle.styled(NightVision.KEY.getTranslatedKeyMessage());
+		Component text = RexStyle.translated(on ? "mine.night_vision.on" : "mine.night_vision.off");
+		float scale = 0.75F;
+		int keyWidth = Math.round(font.width(key) * scale) + 6;
+		int width = keyWidth + Math.round(font.width(text) * scale) + 9;
+		int x = (graphics.guiWidth() - width) / 2;
+		int y = TOP + HEIGHT + 2;
+		RexStyle.box(graphics, x, y, width, 13, accent, ARGB.color(opacity * 0.85F, RexStyle.PANEL_TOP), ARGB.color(opacity * 0.85F, RexStyle.PANEL_BOTTOM));
+		graphics.fill(x + 2, y + 2, x + 2 + keyWidth, y + 11, accent);
+		RexStyle.small(graphics, font, key, x + 5, y + 3.2F, scale, ARGB.color(opacity, RexStyle.WHITE));
+		RexStyle.small(graphics, font, text, x + keyWidth + 5, y + 3.2F, scale, ARGB.color(opacity, on ? RexStyle.WHITE : RexStyle.MUTED));
 	}
 
 	private static void depth(GuiGraphicsExtractor graphics, Font font, MineWorld world, int y, int left, int right) {
