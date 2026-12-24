@@ -181,8 +181,8 @@ public class MineGameTest {
 		WorldBlueprint blueprint = WORLD.blueprint();
 		ServerPlayer player = join(helper);
 		ServerLevel level = player.level();
-		// Far outside of the island, where nothing was ever dug
-		BlockPos start = new BlockPos(3000, blueprint.layerTop() - 4 * 64 - 20, 40);
+		// Far outside of the island, where nothing was ever dug, also not by this test in an earlier run
+		BlockPos start = new BlockPos(3000 + 64 * level.getRandom().nextInt(10_000), blueprint.layerTop() - 4 * 64 - 20, 40);
 		player.setNoGravity(true);
 		player.snapTo(Vec3.atBottomCenterOf(start), -90.0F, 0.0F);
 
@@ -202,7 +202,7 @@ public class MineGameTest {
 
 				for (int i = 1; i <= 24; i++) {
 					player.snapTo(Vec3.atBottomCenterOf(pos.east(i - 1)), -90.0F, 0.0F);
-					helper.assertTrue(level.getBlockState(pos.east(i)) == rock, "No rock " + i + " blocks along layer " + layer);
+					helper.assertTrue(level.getBlockState(pos.east(i)) == rock, "No rock " + i + " blocks along layer " + layer + " but " + level.getBlockState(pos.east(i)) + (EndlessRock.isMissing(level, pos.east(i)) ? " (not made)" : " (mined)"));
 					helper.assertTrue(player.gameMode.destroyBlock(pos.east(i)), "Could not dig on in layer " + layer);
 					level.removeBlock(pos.east(i).above(), false);
 				}
