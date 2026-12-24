@@ -1,0 +1,14 @@
+{
+	"values": [
+		"minecraft:redstone_ore",
+		"minecraft:deepslate_redstone_ore",
+		"minecraft:redstone",
+		"minecraft:redstone_block",
+		"minecraft:lapis_ore",
+		"minecraft:deepslate_lapis_ore",
+		"minecraft:lapis_lazuli",
+		"minecraft:lapis_block",
+		"minecraft:glowstone",
+		"minecraft:glowstone_dust"
+	]
+}

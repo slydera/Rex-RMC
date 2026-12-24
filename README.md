@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. The first piece is the **Prism of Chaos**.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe and a **backpack** for everything you mine.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -22,11 +22,28 @@ It breaks any breakable block in one hit and doubles ore drops. Each block you m
 | Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly for up to 4.5 seconds within about 8 blocks |
 | Pyramidical Rupture | 1 in 135 | x2 | Mines out a pyramid 7 blocks high and 13 wide |
 
-Luck multiplies ore drops. Blocks mined by abilities charge **Chaotization**: right-click when it is full for 90 seconds of speed and a 50% chance of an extra block. Click too early and the prism traps you, and the next charge costs more. If your other hand holds something, sneak while you right-click.
+Luck multiplies ore drops. Blocks mined by abilities charge **Chaotization**: the circle on the right of the screen shows how far along it is. At 10,000 blocks, press **X** (changeable in Controls) for 60 to 90 seconds of speed and a 50% chance of an extra block each time you mine one. Press too early and the prism traps you, and the next charge costs more.
 
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
 All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance.
+
+## The backpack
+
+![The backpack](docs/backpack.png)
+
+Everything you mine, with any tool, goes into your backpack instead of your inventory. It has no limit, stays with you when you die and is sorted by the rarity tiers of REx. What you just mined shows up at the left edge of the screen.
+
+Open it with **V** (change it under Controls) or with the button next to the recipe book in your inventory.
+
+- **Take:** pick a row and use the buttons, right-click a row for one, or Shift-click it for a stack.
+- **Store:** click a slot of your inventory, Shift-click it for everything of that kind, or press *Store all* for all blocks and ore materials outside the hotbar.
+- **Find:** search by name or tier, filter by kind, and sort by rarity, amount, name or most recent.
+- **Auto-collect** switches the whole thing off, and mined blocks go to your inventory again.
+
+Tools, renamed items and other things that don't stack as plain items stay out. So do blocks that break on their own, such as the rest of a cactus.
+
+The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main/resources/data/rex/tags/item/tier). The tier names and colours are from the REx wiki; which Minecraft item is in which tier was picked for this mod. The textures come from [`art/build_backpack_gui.py`](art/build_backpack_gui.py). The font is Montserrat, under the [SIL Open Font License](src/client/resources/assets/rex/font/montserrat_license.txt).
 
 ## Trying it out
 
@@ -38,7 +55,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability and saves screenshots in `build/run/clientGameTest/screenshots`.
+- `./gradlew runClientGameTest` plays through every ability and the backpack, and saves screenshots in `build/run/clientGameTest/screenshots`.
 
 ## The 3D model
 

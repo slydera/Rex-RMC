@@ -1,5 +1,6 @@
 package io.github.slydera.rex.client;
 
+import io.github.slydera.rex.client.backpack.BackpackClient;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -16,6 +17,7 @@ public class RexClient implements ClientModInitializer {
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("prism_meshes"), new PrismMeshes());
 		ChaotizeKey.init();
 		ChargeCircle.init();
+		BackpackClient.init();
 	}
 
 	static Identifier id(String path) {

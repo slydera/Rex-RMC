@@ -8,6 +8,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.slydera.rex.Ability;
 import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.ActiveEffect;
+import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.PrismConfig;
@@ -193,7 +194,8 @@ public class PrismGameTest {
 		}
 
 		helper.runAfterDelay(2, () -> {
-			helper.assertValueEqual(countInventory(player, Items.RAW_IRON), 20, "raw iron in the inventory");
+			helper.assertValueEqual(Backpack.get(player).count(Items.RAW_IRON), 20L, "raw iron in the backpack");
+			helper.assertValueEqual(player.getInventory().countItem(Items.RAW_IRON), 0, "raw iron in the inventory");
 			leave(player);
 			helper.succeed();
 		});
@@ -433,7 +435,7 @@ public class PrismGameTest {
 	}
 
 	/** A connected survival player in a two block high gap, holding the pickaxe and looking along +Z at the middle. */
-	private static ServerPlayer player(GameTestHelper helper) {
+	static ServerPlayer player(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "prism-tester"), false);
 		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
@@ -449,7 +451,7 @@ public class PrismGameTest {
 		return player;
 	}
 
-	private static void leave(ServerPlayer player) {
+	static void leave(ServerPlayer player) {
 		if (!player.isRemoved()) {
 			player.level().getServer().getPlayerList().remove(player);
 		}
@@ -458,11 +460,7 @@ public class PrismGameTest {
 	private static int count(GameTestHelper helper, ServerPlayer player, Item item) {
 		int dropped = helper.getLevel().getEntities(EntityTypes.ITEM, area(helper).inflate(24.0), entity -> entity.getItem().is(item)).stream()
 				.map(ItemEntity::getItem).mapToInt(ItemStack::getCount).sum();
-		return dropped + countInventory(player, item);
-	}
-
-	private static int countInventory(ServerPlayer player, Item item) {
-		return player.getInventory().countItem(item);
+		return dropped + player.getInventory().countItem(item) + (int) Backpack.get(player).count(item);
 	}
 
 	private static void log(String message) {
