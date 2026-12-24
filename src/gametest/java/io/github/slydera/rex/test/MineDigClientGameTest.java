@@ -1,6 +1,8 @@
 package io.github.slydera.rex.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.client.mine.NightVision;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -41,6 +43,7 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
 			MineClientGameTest.waitForChunks(context, singleplayer.getConnection());
 			context.takeScreenshot("dig_surface");
+			blockNames(context, server);
 
 			layers(context, server);
 			server.runOnServer(minecraft -> {
@@ -51,6 +54,7 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 			});
 			server.runCommand("execute in rex:natura run tp @a %d.5 %d %d.5 -90 0".formatted(START.getX(), START.getY(), START.getZ()));
 			context.waitTicks(40);
+			pressNightVision(context, true);
 			dig(context, server);
 
 			server.runOnServer(minecraft -> MineCapacity.setFilled(minecraft.getLevel(WORLD.level), WORLD, 0.94));
@@ -88,7 +92,41 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 			check(server.computeOnServer(minecraft -> minecraft.getLevel(WORLD.level).getBlockState(START).is(Blocks.OBSIDIAN)), "The tunnel is still there");
 			context.waitTicks(20);
 			context.takeScreenshot("dig_after_reset");
+			check(context.computeOnClient(c -> NightVision.isOn()), "The reset switched night vision off");
+			context.runOnClient(c -> c.player.connection.sendCommand("mine leave"));
+			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == null && c.gui.screen() == null, 600);
+			context.waitTicks(10);
+			check(!context.computeOnClient(c -> NightVision.isOn()), "Night vision stayed on after leaving");
+			context.runOnClient(c -> c.player.setXRot(60.0F));
+			context.waitTicks(20);
+			context.takeScreenshot("dig_left");
 		}
+	}
+
+	/** The box with the block's name, also when the game's own texts are above the hotbar. */
+	private static void blockNames(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(c -> c.player.setXRot(70.0F));
+		context.waitTicks(60);
+		context.takeScreenshot("dig_name");
+		context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+		context.waitTicks(10);
+		context.takeScreenshot("dig_name_item");
+		context.getInput().holdKeyFor(options -> options.keyAttack, 2);
+		context.waitTicks(10);
+		context.takeScreenshot("dig_name_message");
+		context.runOnClient(c -> c.player.setXRot(0.0F));
+		context.waitTicks(80);
+		pressNightVision(context, true);
+		context.takeScreenshot("dig_surface_night_vision");
+		pressNightVision(context, false);
+	}
+
+	private static void pressNightVision(ClientGameTestContext context, boolean on) {
+		context.getInput().pressKey(InputConstants.KEY_N);
+		context.waitTicks(5);
+		check(context.computeOnClient(c -> NightVision.isOn()) == on, "Night vision is not " + (on ? "on" : "off"));
 	}
 
 	/** A small room on the border between each layer and the next. */
@@ -101,6 +139,9 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 			server.runCommand("execute in rex:natura run tp @a -4 %d -4 -45 10".formatted(y));
 			context.waitTicks(30);
 			context.takeScreenshot("dig_layer_" + (layer + 1));
+			pressNightVision(context, true);
+			context.takeScreenshot("dig_layer_" + (layer + 1) + "_night_vision");
+			pressNightVision(context, false);
 		}
 
 		server.runCommand("gamemode survival @a");

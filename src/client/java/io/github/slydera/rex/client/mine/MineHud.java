@@ -86,6 +86,26 @@ final class MineHud {
 		graphics.fill(left, barY, end, barY + 1, ARGB.srgbLerp(0.4F, accent, RexStyle.WHITE));
 
 		depth(graphics, font, world, client.player.getBlockY(), left, right);
+
+		if (!client.player.isSpectator()) {
+			nightVision(graphics, font);
+		}
+	}
+
+	/** The key and whether it is on, in a small box below the panel. */
+	private static void nightVision(GuiGraphicsExtractor graphics, Font font) {
+		boolean on = NightVision.isOn();
+		Component key = RexStyle.styled(NightVision.KEY.getTranslatedKeyMessage());
+		Component text = RexStyle.translated(on ? "mine.night_vision.on" : "mine.night_vision.off");
+		float scale = 0.75F;
+		int keyWidth = Math.round(font.width(key) * scale) + 6;
+		int width = keyWidth + Math.round(font.width(text) * scale) + 9;
+		int x = (graphics.guiWidth() - width) / 2;
+		int y = TOP + HEIGHT + 2;
+		RexStyle.box(graphics, x, y, width, 13, on ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET, fade(RexStyle.PANEL_TOP), fade(RexStyle.PANEL_BOTTOM));
+		graphics.fill(x + 2, y + 2, x + 2 + keyWidth, y + 11, on ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET);
+		RexStyle.small(graphics, font, key, x + 5, y + 3.2F, scale, RexStyle.WHITE);
+		RexStyle.small(graphics, font, text, x + keyWidth + 5, y + 3.2F, scale, on ? RexStyle.WHITE : RexStyle.MUTED);
 	}
 
 	private static void depth(GuiGraphicsExtractor graphics, Font font, MineWorld world, int y, int left, int right) {

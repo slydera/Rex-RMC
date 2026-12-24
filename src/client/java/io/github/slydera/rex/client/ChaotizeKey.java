@@ -15,9 +15,11 @@ import io.github.slydera.rex.ChaotizePayload;
 import io.github.slydera.rex.RexItems;
 
 /** The key that sets off Chaotization. */
-final class ChaotizeKey {
+public final class ChaotizeKey {
+	/** All keys of the mod are in this one. */
+	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(RexClient.id("rex"));
 	static final KeyMapping MAPPING = new KeyMapping(
-			Chaotization.KEY, InputConstants.Type.KEYBOARD, InputConstants.KEY_X, KeyMapping.Category.register(RexClient.id("rex"))
+			Chaotization.KEY, InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY
 	);
 	private static boolean wasDown;
 	/** Pressed in creative mode, where it may still become the vanilla shortcut that loads or saves a hotbar. */

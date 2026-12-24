@@ -47,6 +47,10 @@ Tools, renamed items and other things that don't stack as plain items stay out. 
 
 The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main/resources/data/rex/tags/item/tier). The tier names and colours are from the REx wiki; which Minecraft item is in which tier was picked for this mod. The textures come from [`art/build_backpack_gui.py`](art/build_backpack_gui.py). The font is Montserrat, under the [SIL Open Font License](src/client/resources/assets/rex/font/montserrat_license.txt).
 
+## Block names
+
+A box above the hotbar shows the name of the block under your crosshair, in the colour of its rarity. It works in every world.
+
 ## The mines
 
 ![The world selector](docs/worlds.png)
@@ -57,7 +61,8 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
 - **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
-- The mine glows by itself, so you don't need torches.
+- The mine glows by itself, so you don't need torches. Press **N** (changeable in Controls) for night vision, which stays on until you leave the world.
+- You don't get hungry there, you always have at least 4 of the 10 drumsticks, and falls don't hurt.
 - `/mine join natura` goes there without the selector.
 - Only the mine can be dug or built in. The scenery is safe from hands, buckets, abilities and explosions, except in creative mode.
 - Falling off the island puts you back at the spawn, unhurt.

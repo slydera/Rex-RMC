@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -290,6 +291,35 @@ public class MineGameTest {
 				finish(helper, digger);
 			});
 		});
+	}
+
+	@GameTest
+	public void nobodyStarvesOrBreaksTheirLegs(GameTestHelper helper) {
+		ServerPlayer player = PrismGameTest.player(helper);
+		FoodData food = player.getFoodData();
+		helper.assertTrue(player.causeFallDamage(8.0, 1.0F, player.damageSources().fall()), "No fall damage outside of the mine");
+		food.setFoodLevel(3);
+		food.tick(player);
+		helper.assertValueEqual(food.getFoodLevel(), 3, "food outside of the mine");
+
+		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
+		player.hasChangedDimension();
+		player.setHealth(player.getMaxHealth());
+		helper.assertFalse(player.causeFallDamage(200.0, 1.0F, player.damageSources().fall()), "Fall damage in the mine");
+		helper.assertValueEqual(player.getHealth(), player.getMaxHealth(), "health after the fall");
+		food.tick(player);
+		helper.assertTrue(food.getFoodLevel() > 6, "Only " + food.getFoodLevel() + " food in the mine");
+
+		food.setFoodLevel(15);
+		food.setSaturation(0.0F);
+
+		for (int i = 0; i < 200; i++) {
+			food.addExhaustion(4.0F);
+			food.tick(player);
+		}
+
+		helper.assertValueEqual(food.getFoodLevel(), 15, "food after hard work");
+		finish(helper, player);
 	}
 
 	@GameTest

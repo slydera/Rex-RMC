@@ -18,6 +18,7 @@ public class RexClient implements ClientModInitializer {
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("prism_meshes"), new PrismMeshes());
 		ChaotizeKey.init();
 		ChargeCircle.init();
+		BlockName.init();
 		BackpackClient.init();
 		MineClient.init();
 	}
