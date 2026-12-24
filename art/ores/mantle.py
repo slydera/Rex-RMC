@@ -14,195 +14,192 @@ def daylight(n):
     return (np.abs(n) @ (0.66, 1.0, 0.82))[..., None]
 
 
-def path_tube(points, radii, segments=8):
-    """A tube through points, open at both ends."""
-    points, verts = np.asarray(points, float), []
-    ahead = np.gradient(points, axis=0)
-    for at, d, r in zip(points, ahead, radii):
-        a = np.cross(d, (0.3, 0.2, 1.0))
-        a /= np.linalg.norm(a)
-        b = np.cross(d / np.linalg.norm(d), a)
-        verts += [at + r * (np.cos(t) * a + np.sin(t) * b) for t in np.arange(segments) * 2 * np.pi / segments]
-    faces = [(k * segments + i, k * segments + (i + 1) % segments, (k + 1) * segments + (i + 1) % segments, (k + 1) * segments + i)
-             for k in range(len(points) - 1) for i in range(segments)]
-    return Mesh(verts, faces)
+def pixel(s, size=16):
+    """Column and row of the pixel of a face."""
+    return np.moveaxis(np.clip(s.uv * size, 0, size - 0.01).astype(int), -1, 0)
+
+
+def border(s):
+    """0 in the middle of a face, 1 at its edges."""
+    return 2 * np.max(np.abs(s.uv - 0.5), -1)
+
+
+def stamp(s, drawing, x, y):
+    """Where a drawing of rows of # has a pixel, if its top left corner is at x, y."""
+    column, row = pixel(s)
+    mask = np.array([[c == "#" for c in line] for line in drawing])
+    inside = (column >= x) & (column < x + mask.shape[1]) & (row >= y) & (row < y + mask.shape[0])
+    return inside & mask[np.clip(row - y, 0, mask.shape[0] - 1), np.clip(column - x, 0, mask.shape[1] - 1)]
 
 
 @ore("molybdenum")
 def molybdenum(o):
     def paint(s):
-        p = warp(s.p, 0.14, 5, seed=14)
-        shard = fbm(p, (10, 5, 10), octaves=2, seed=21)
-        facet = cells(p, (9, 5, 9), seed=2)[2]
-        metal = smooth(shard + 0.7 * (facet - 0.5), 0.58, 0.68)
-        return mix(ramp(facet, (0, "#070a12"), (1, "#1a2740")), ramp(facet, (0, "#2f4d78"), (0.6, "#5a86ba"), (1, "#a9cdf0")), metal)
+        p = warp(s.p, 0.1, 4, seed=14) @ np.array(((1, 0.35, 0), (-0.35, 1, 0.35), (0, -0.35, 1)))
+        _, edge, shade = cells(p, (6, 3, 6), seed=9)
+        color = ramp(shade, (0, "#0a0f1e"), (0.35, "#16233f"), (0.6, "#2c4a78"), (0.8, "#6188b4"), (1, "#b4d4ee"))
+        return mix("#05070d", color, smooth(edge, 0.0, 0.14))
     o.cube(paint)
     o.sound = "metal"
 
 
 @ore("holmium")
 def holmium(o):
+    # The middles of the curls on each side, in pixels
+    curls = [((3.5, 4), (12, 3), (8, 11), (15, 13), (0, 14)), ((4, 11), (10, 5), (15, 14), (1, 1)), ((12, 11), (5, 4), (2, 14), (15, 2))]
+
     def paint(s):
-        p = warp(warp(s.p, 0.28, 3.5, seed=1), 0.1, 8, seed=9)
-        curl = ridges(p, (6, 9, 7), octaves=2, seed=5)
-        body = ramp(fbm(p, 5, seed=3), (0.1, "#1f3550"), (0.9, "#477299"))
-        body = mix(body, "#16263b", 0.7 * smooth(ridges(p, 5, octaves=2, seed=15), 0.6, 0.9))
-        return mix(body, "#a4cfef", 0.85 * smooth(curl, 0.62, 0.9))
-    o.cube(paint, size=64)
+        x, y = np.moveaxis(s.uv * 16, -1, 0)
+        far = np.stack([np.hypot(x - a, (y - b) * 0.85) for a, b in curls[side(s)]])
+        turn = np.stack([np.arctan2(y - b, x - a) for a, b in curls[side(s)]])
+        r, angle = (np.take_along_axis(v, far.argmin(0)[None], 0)[0] for v in (far, turn))
+        curl = 0.5 + 0.5 * np.sin(r * 1.75 + angle)
+        color = ramp(curl * (0.65 + 0.5 * noise(s.p, 3, seed=2)), (0, "#15263c"), (0.45, "#264261"), (0.75, "#3f6b90"), (1, "#86b8d6"))
+        return mix(color, "#6fb0d8", 0.35 * np.abs(s.n[..., 1]))
+    o.cube(paint, crisp=0.3)
     o.sound = "metal"
+
+
+HEXAGONS = (["..#..", ".#.#.", "#...#", "#...#", ".#.#.", "..#.."], [".##.", "#..#", "#..#", ".##."])
 
 
 @ore("andalusite")
 def andalusite(o):
-    spots = [[(0.2, 0.22, 0.1), (0.62, 0.14, 0.06), (0.5, 0.48, 0.07), (0.83, 0.42, 0.11), (0.16, 0.66, 0.06), (0.4, 0.82, 0.1), (0.8, 0.8, 0.06)],
-             [(0.28, 0.16, 0.06), (0.74, 0.22, 0.11), (0.16, 0.46, 0.1), (0.5, 0.5, 0.06), (0.8, 0.6, 0.07), (0.3, 0.8, 0.07), (0.66, 0.86, 0.09)],
-             [(0.2, 0.18, 0.07), (0.56, 0.26, 0.1), (0.85, 0.16, 0.06), (0.24, 0.52, 0.1), (0.62, 0.6, 0.06), (0.84, 0.74, 0.1), (0.3, 0.86, 0.06)]]
+    places = [((1, 1, 0), (10, 3, 0), (6, 9, 1), (1, 11, 1), (11, 10, 0)), ((2, 2, 1), (9, 1, 0), (3, 8, 0), (11, 9, 1)), ((9, 1, 1), (2, 3, 0), (9, 7, 0), (4, 11, 1))]
 
     def paint(s):
-        thread = ridges(warp(s.p, 0.12, 5, seed=3), (7, 7, 7), seed=5)
-        color = ramp(thread, (0.3, "#1a0c11"), (0.6, "#3e161c"), (0.95, "#96403a")) * daylight(s.n)
-        for u, v, r in spots[side(s)]:
-            x, y = np.abs(s.uv[..., 0] - u), np.abs(s.uv[..., 1] - v)
-            off = np.abs(np.maximum(x, x * 0.5 + y * 0.866) - r)
-            color = mix(color, "#8c2412", 0.6 * smooth(off, 0.05, 0.01))
-            color = mix(color, "#ff6e38", smooth(off, 0.022, 0.012))
+        thread = ridges(warp(s.p, 0.12, 3, seed=3), 4, octaves=1, seed=5)
+        color = ramp(thread, (0.3, "#1c0b12"), (0.7, "#3a1420"), (0.95, "#6e2a34")) * daylight(s.n)
+        for x, y, kind in places[side(s)]:
+            color = mix(color, ("#ff5a26", "#d8401c")[kind], stamp(s, HEXAGONS[kind], x, y))
         return color
-    o.cube(paint, size=64, glow=True)
+    o.cube(paint, glow=True, crisp=0.2)
+    o.swarm("hexagon", ["#ff6a2a", "#ff4418"], "#ff2a08", count=4, size=(0.06, 0.13), life=(1.6, 2.8), motion="still", p=(0.3, 0.9))
+    o.light = 3
 
 
 @ore("cuspidine")
 def cuspidine(o):
     def paint(s):
-        p = warp(s.p, 0.1, 5, seed=2)
-        edge = cells(p, 4, seed=7)[1]
-        color = ramp(fbm(s.p, 8, seed=1), (0.1, "#18211f"), (0.6, "#36443f"), (1, "#66705c"))
-        return mix(color, "#c9bb88", smooth(edge, 0.14, 0.01) * (0.3 + 0.7 * smooth(noise(s.p, 4, seed=5), 0.3, 0.7)))
-    o.cube(paint)
+        p = warp(s.p, 0.08, 4, seed=2)
+        edge = cells(p, 2.3, seed=11)[1]
+        color = ramp(fbm(s.p, 5, octaves=2, seed=1), (0.15, "#141d1c"), (0.5, "#25332f"), (0.95, "#43514a"))
+        return mix(color, "#9c9468", smooth(edge, 0.075, 0.03))
+    o.cube(paint, crisp=0.2)
     rng = np.random.default_rng(5)
     chips = Mesh([], [])
-    for look in fan(6 * 9):
+    for look in fan(6 * 6):
         axis = np.argmax(np.abs(look))
-        at = rng.uniform(0.05, 0.95, 3)
+        at = rng.uniform(0.08, 0.92, 3)
         at[axis] = 1.006 if look[axis] > 0 else -0.006
-        w, turn = rng.uniform(0.012, 0.03), rng.uniform(0, 90)
+        w, turn = rng.uniform(0.018, 0.036), rng.uniform(0, 90)
         cube = box(*(at - w), *(at + w)).turn("xyz"[axis], turn, at)
         face = cube.faces[(0, 2, 4)[axis] + (look[axis] > 0)]
         flat = cube.verts[list(face)]
         flat[:, axis] = at[axis]
         chips += Mesh(flat, [(0, 1, 2, 3)])
     o.flat(chips, "#fffbe8", glow=True)
-    o.particles("square", ["#fffbe8", "#e8dcb0"], size=(0.015, 0.035), count=4, life=(30, 50), motion="drift", speed=0.012)
+    o.swarm("smoke", "#9a9068", "#4a5048", count=2, size=(0.4, 0.55), life=(3, 5), motion="rise", speed=0.08, p=(0.1, 0.9), strength=0.55, spin=8)
+    o.swarm("square", ["#fff6d8", "#ffe9a8"], "#d8b860", count=4, size=(0.06, 0.12), life=(1, 2), motion="drift", speed=0.05, spin=40, p=(0.8, 0.9))
+    o.sides("glitter", "#fff4c8", "#d8c070", p=(0.4, 0.8), strength=0.7)
 
 
 @ore("ancient_bronze")
 def ancient_bronze(o):
+    triangles = [((4, 0), (12, 8)), ((8, 4), (0, 4)), ((4, 8), (8, 12))]
+
     def paint(s):
-        across = np.stack([3 * s.uv[..., 0] + 2 * s.uv[..., 1], 3 * s.uv[..., 0] - 2 * s.uv[..., 1]], -1) + 0.17 * side(s)
-        scratch = np.maximum(noise(across @ ((1, 1), (1, -1)) @ ((1, 0, 0), (0, 1, 0)), (2.5, 14, 1), seed=3), fbm(s.p, 9, seed=4))
-        color = ramp(scratch, (0.35, "#96500c"), (0.65, "#cf7c14"), (0.95, "#f7b02e"))
-        tile = np.concatenate([np.floor(across), np.zeros(across.shape[:-1] + (1,)) + side(s)], -1)
-        inside = across % 1
-        bright = (noise(tile + 0.5, 1, seed=12) > 0.6) & (inside.sum(-1) < 0.8)
-        color = mix(color, "#dcc584", 0.85 * bright)
-        line = np.min(np.abs((across + 0.5) % 1 - 0.5), -1)
-        thin = np.min(np.abs((across @ ((1, 0.4), (0.5, -1)) + 0.3) % 1 - 0.5), -1)
-        return mix(mix(color, "#f5b836", 0.6 * smooth(thin, 0.05, 0.02)), "#ffd451", smooth(line, 0.07, 0.03))
-    o.cube(paint, size=64)
-    o.particles("glow", ["#ffa51e", "#ffc040", "#7fd6a0"], size=(0.06, 0.16), count=3, life=(30, 50), motion="drift", speed=0.008)
+        x, y = pixel(s)
+        k = side(s)
+        scratch = noise(np.stack([x + y, (x - y) / 5, 0 * x + 7 * k], -1), 0.8, seed=3)
+        color = ramp(scratch, (0.2, "#8a430a"), (0.5, "#b8650e"), (0.85, "#e08c1a"))
+        for a, b in triangles[k]:
+            u, v = (x - a) % 16, (y - b) % 16
+            color = np.where(((v < 4) & (np.abs(u - 4) < 4 - v))[..., None], ramp(v, (0, "#f6e6ae"), (3, "#c0ab6a")), color)
+        return mix(color, "#ffd23e", ((x + y) % 8 == 4) | ((x - y) % 8 == 4))
+    o.cube(paint, crisp=0.2)
+    o.swarm("smoke", "#ffb020", "#c05a04", count=3, size=(0.4, 0.6), life=(2.5, 4), motion="drift", speed=0.06, p=(0.0, 0.7), strength=0.7, spin=10)
+    o.sides("sheen", "#fff0a0", "#ff9a10", p=(0.5, 0.7), strength=0.8)
+    o.swarm("glow", ["#40e080", "#80f060"], "#18a050", count=3, size=(0.12, 0.2), life=(2, 3.5), motion="drift", speed=0.12, p=(0.8, 0.3))
+    o.light = 3
     o.sound = "metal"
-
-
-def bolt(rng, at, ahead, steps):
-    """A crooked line that keeps going one way."""
-    points = [np.array(at)]
-    for _ in range(steps):
-        points.append(np.clip(points[-1] + np.array(ahead) + rng.uniform(-0.07, 0.07, 2), 0.05, 0.95))
-    return list(zip(points[:-1], points[1:]))
 
 
 @ore("galvanite")
 def galvanite(o):
-    shades = np.random.default_rng(3).random((3, 10, 10, 2))
-    squares = [[(1, 1), (6, 2), (3, 5), (8, 7), (5, 8), (2, 8)], [(2, 2), (7, 1), (5, 4), (8, 5), (1, 6), (4, 8)], [(1, 3), (4, 1), (8, 2), (6, 5), (2, 7), (7, 8)]]
+    shades = np.random.default_rng(3).random((3, 4, 4, 2))
+    bright = [((0, 1), (2, 2), (3, 0)), ((1, 0), (3, 1), (2, 3)), ((1, 1), (0, 3), (3, 2))]
 
     def paint(s):
-        q = np.clip(s.uv * 10, 0, 9.999)
-        i, j = np.moveaxis(q.astype(int), -1, 0)
-        u, v = np.moveaxis(q % 1, -1, 0)
-        half = (u + np.where((i + j) % 2, v, 1 - v) > 1).astype(int)
-        color = ramp(0.65 * shades[side(s), j, i, half] + 0.35 * half, (0, "#34351d"), (0.6, "#52542f"), (1, "#6d7042"))
-        for a, b in squares[side(s)]:
-            color = np.where(((i == a) & (j == b))[..., None], mix("#96976c", "#e2e0b4", u + v > 1), color)
+        x, y = pixel(s)
+        k, i, j, u, v = side(s), x // 4, y // 4, x % 4, y % 4
+        half = np.where((i + j) % 2, u > v, u + v > 3).astype(int)
+        color = ramp(0.5 * shades[k, j, i, half] + 0.5 * half, (0, "#23240f"), (0.5, "#3c3e1c"), (1, "#5c602c"))
+        color = mix(color, ("#1c343a", "#4a7078")[k == 1], 0.7 * (k == 1))
+        for a, b in bright[k]:
+            here = (i == a) & (j == b)
+            color = np.where(here[..., None], np.where(half[..., None] == 1, rgb("#e8e6ac"), rgb("#8e8e58")), color)
         return color
-    o.cube(paint, size=64)
-
-    rng = np.random.default_rng(12)
-    bolts = [bolt(rng, (0.3, 0.1), (0.05, 0.08), 6) + bolt(rng, (0.5, 0.42), (0.1, 0.03), 3),
-             bolt(rng, (0.9, 0.55), (-0.09, 0.03), 5) + bolt(rng, (0.6, 0.62), (-0.03, 0.09), 3)]
-
-    def lightning(s):
-        k = int(round(s.t * 8))
-        near = np.full(s.uv.shape[:-1], 9.0)
-        for a, b in bolts[k // 4]:
-            along = np.clip((s.uv - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            near = np.minimum(near, np.linalg.norm(s.uv - a - along[..., None] * (b - a), axis=-1))
-        return alpha(mix("#e8e070", "#ffffff", smooth(near, 0.03, 0.008)), smooth(near, 0.035, 0.008) * (1, 0.6, 1, 0)[k % 4])
-    o.cube(lightning, -0.012, 1.012, size=48, frames=8, frametime=4, glow=True, share="all")
-    o.particles("spark", "#fff6b0", size=(0.02, 0.04), count=3, life=(10, 20), motion="out", speed=0.02)
+    o.cube(paint, crisp=0)
+    o.flare("glow", "#ffe020", "#a08800", size=1.1, p=(0.0, 1.0), strength=0.35)
+    o.bolts("#fffbd0", "#ffd820", count=4, reach=(0.55, 0.85), width=0.16, p=(0.6, 0.75))
+    o.swarm("square", ["#f4f0a0", "#c8c860"], "#ffe030", count=5, size=(0.09, 0.14), life=(0.6, 1.4), motion="still", p=(0.4, 0.9), strength=0.8)
+    o.light = 4
     o.sound = "metal"
 
 
 @ore("plutonium")
 def plutonium(o):
     def core(s):
-        cloud = fbm(s.p + loop(s.t, 0.08), 3.5, seed=2)
-        rim = np.max(np.abs(s.uv - 0.5), -1)
-        color = ramp(cloud, (0.2, "#ff6238"), (0.6, "#ff8a62"), (0.95, "#ffd2ac"))
-        return mix(color, "#ff2a1a", 0.9 * smooth(rim, 0.43, 0.5)) * (0.4 + 0.6 * daylight(s.n))
-    o.cube(core, frames=12, frametime=4, glow=True)
-
-    def plasma(s):
-        line = ridges(warp(s.p + loop(s.t, 0.1), 0.12, 6, seed=3), 5, octaves=2, seed=8)
-        rim = 2 * np.max(np.abs(s.uv - 0.5), -1)
-        strength = smooth(rim, 0.6, 0.75) * smooth(rim + 0.3 * noise(s.p, 6, seed=4), 1.12, 0.88)
-        return alpha(mix("#d81008", "#ff6a50", smooth(line, 0.8, 1)), strength * smooth(line, 0.5, 0.85))
-    o.cube(plasma, -0.16, 1.16, size=64, frames=12, frametime=3, glow=True, share="all", inside=True)
-    o.particles("glow", "#ff1a10", size=(1.0, 1.15), count=2, life=(50, 70), motion="still", area="center")
-    o.particles("wisp", ["#ff2a18", "#c00c08"], size=(0.1, 0.2), count=5, life=(25, 45), motion="rise", speed=0.008, spin=3)
-    o.light = 7
+        cloud = fbm(s.p, 3.5, octaves=2, seed=2)
+        color = ramp(cloud, (0.25, "#f05a38"), (0.55, "#ff8660"), (0.9, "#ffc8a4"))
+        return mix(color, "#e8180c", border(s) > 0.87) * (0.35 + 0.65 * daylight(s.n))
+    o.cube(core, glow=True)
+    o.flare("smoke", "#c01008", "#3a0202", size=1.25, p=(0.45, 1.0), strength=0.8, spin=9)
+    o.flare("aura", "#ff3a20", "#e80a04", size=1.35, p=(0.5, 1.0), pulse=0.1)
+    o.flare("glow", "#ff1a08", "#d00400", size=1.4, p=(0.0, 0.8), strength=0.35, pulse=0.6)
+    o.bolts("#ff4a30", "#d80a04", count=8, reach=(0.55, 1.1), width=0.2, p=(0.7, 0.8), strength=0.75)
+    o.disc("orbit", "#ffd0b8", "#ff3010", size=0.92, tilt=(50, 24), turn=40, p=(0.3, 0.4))
+    o.light = 10
 
 
 @ore("pyrite")
 def pyrite(o):
     def matrix(s):
-        color = ramp(fbm(s.p, 4, seed=3), (0.1, "#94922e"), (0.5, "#bdb948"), (0.9, "#e2de84"))
-        return mix(color, "#efecbe", 0.8 * smooth(np.max(np.abs(s.uv - 0.5), -1), 0.43, 0.49)) * daylight(s.n)
+        color = ramp(fbm(s.p, 4, octaves=2, seed=3), (0.15, "#7c7a24"), (0.5, "#a8a43a"), (0.9, "#cfca62"))
+        return mix(color, "#e8e4a0", border(s) > 0.87) * daylight(s.n)
     o.cube(matrix, glow=True)
 
-    def crystal(s):
-        light = 0.62 + 0.38 * smooth(s.n @ np.array((0.3, 0.85, 0.42)), -0.6, 0.9)
-        return ramp(fbm(s.p, 5, seed=5), (0, "#efd80c"), (0.6, "#fff22c"), (1, "#fffcaa")) * light[..., None]
-    cubes = []
-    for center, size, axis, degrees in (
-            ((0.42, 0.89, 0.4), 0.5, (1, 0.6, 0.3), 24), ((0.8, 0.96, 0.7), 0.24, (0.3, 1, 0.8), 40), ((0.2, 0.96, 0.82), 0.2, (1, 0, 0.6), 35),
-            ((0.3, 0.6, 0.88), 0.48, (0.3, 0.4, 1), 28), ((0.78, 0.3, 0.95), 0.34, (1, 0.5, 0.7), 34), ((0.24, 0.16, 0.97), 0.24, (0.2, 1, 0.4), 42),
-            ((0.88, 0.55, 0.38), 0.5, (1, 0.3, 0.4), 26), ((0.96, 0.8, 0.82), 0.24, (0.4, 1, 0.2), 38), ((0.97, 0.17, 0.74), 0.24, (1, 0.6, 0), 30),
-            ((0.08, 0.6, 0.6), 0.48, (1, 0.2, 0.5), 30), ((0.05, 0.24, 0.24), 0.28, (0.6, 1, 0.2), 36),
-            ((0.4, 0.4, 0.08), 0.48, (0.5, 0.2, 1), 24), ((0.78, 0.76, 0.05), 0.28, (1, 0.7, 0.2), 38), ((0.55, 0.08, 0.5), 0.48, (0.4, 1, 0.5), 30)):
-        half = np.full(3, size / 2)
-        cubes.append(box(*(center - half), *(center + half)).turn(axis, degrees, center))
-    o.mesh(join(*cubes), crystal, size=128, glow=True)
-    o.particles("glow", "#ffc61a", size=(1.0, 1.15), count=2, life=(50, 70), motion="still", area="center")
-    o.particles("star4", ["#fffbd0", "#ffe860"], size=(0.08, 0.16), count=6, life=(20, 40), motion="drift", speed=0.004)
-    o.light = 6
+    crystals = [(np.array(center), size / 2, axis, degrees) for center, size, axis, degrees in (
+        ((0.42, 0.89, 0.4), 0.5, (1, 0.6, 0.3), 24), ((0.8, 0.96, 0.7), 0.24, (0.3, 1, 0.8), 40), ((0.2, 0.96, 0.82), 0.2, (1, 0, 0.6), 35),
+        ((0.3, 0.6, 0.88), 0.48, (0.3, 0.4, 1), 28), ((0.78, 0.3, 0.95), 0.34, (1, 0.5, 0.7), 34), ((0.24, 0.16, 0.97), 0.24, (0.2, 1, 0.4), 42),
+        ((0.88, 0.55, 0.38), 0.5, (1, 0.3, 0.4), 26), ((0.96, 0.8, 0.82), 0.24, (0.4, 1, 0.2), 38), ((0.97, 0.17, 0.74), 0.24, (1, 0.6, 0), 30),
+        ((0.08, 0.6, 0.6), 0.48, (1, 0.2, 0.5), 30), ((0.05, 0.24, 0.24), 0.28, (0.6, 1, 0.2), 36),
+        ((0.4, 0.4, 0.08), 0.48, (0.5, 0.2, 1), 24), ((0.78, 0.76, 0.05), 0.28, (1, 0.7, 0.2), 38), ((0.55, 0.08, 0.5), 0.48, (0.4, 1, 0.5), 30))]
+
+    def gold(s):
+        edge = np.zeros(s.p.shape[:-1], bool)
+        for center, half, axis, degrees in crystals:
+            axes = Mesh(np.eye(3), []).turn(axis, degrees, (0, 0, 0)).verts
+            off = np.sort(half - np.abs((s.p - center) @ axes.T), -1)
+            edge |= (np.abs(off[..., 0]) < 0.004) & (off[..., 1] < 0.035)
+        light = s.n @ np.array((0.3, 0.85, 0.42))
+        color = ramp(light, (-0.7, "#8a6204"), (-0.1, "#c89a08"), (0.35, "#eccb14"), (0.9, "#fff23c"))
+        return mix(color, "#fffcb8", 0.75 * edge)
+    o.mesh(join(*(box(*(c - h), *(c + h)).turn(axis, degrees, c) for c, h, axis, degrees in crystals)), gold, size=128, glow=True, crisp=0)
+    o.flare("glow", "#ffb400", "#ff8a00", size=1.45, p=(0.0, 0.3), strength=0.6)
+    o.flare("aura", "#ffc020", "#ff8c00", size=1.2, p=(0.7, 0.15), strength=0.7)
+    o.swarm("star", "#fffbd0", "#ffd020", count=5, size=(0.25, 0.45), life=(0.8, 1.8), motion="still", p=(0.4, 1.0))
+    o.swarm("square", ["#ffc81a", "#e09a10"], "#ff9a00", count=5, size=(0.05, 0.12), life=(2, 3.5), motion="drift", speed=0.14, spin=50, p=(0.5, 0.5))
+    o.light = 9
     o.sound = "metal"
 
 
 @ore("antimony")
 def antimony(o):
     def metal(s):
-        n = fbm(warp(s.p, 0.14, 6, seed=1), (9, 7, 9), seed=3)
-        color = ramp(n, (0.1, "#485f86"), (0.45, "#7b95ba"), (0.7, "#a5bcd8"), (0.95, "#eef5fd"))
+        n = fbm(warp(s.p, 0.14, 4, seed=1), (5, 4, 5), octaves=2, seed=3)
+        color = ramp(n, (0.15, "#3e5580"), (0.45, "#6583b0"), (0.7, "#93aed0"), (0.95, "#d6e6f6"))
         return mix(color, "#ffffff", 0.45 * s.n[..., 1])
     o.cube(metal)
 
@@ -214,12 +211,15 @@ def antimony(o):
     columns = join(*(corner.turn("y", 45 + 90 * k, (0, 0, 0)).move(x, 0, z) for k, (x, z) in enumerate(((1, 1), (1, 0), (0, 0), (0, 1)))))
 
     def crystal(s):
-        color = ramp(s.p[..., 1], (0.1, "#7d9ac2"), (0.7, "#b4cae2"), (1.3, "#ecf6ff"))
+        color = ramp(s.p[..., 1], (0.1, "#4a70ac"), (0.7, "#90b6e2"), (1.2, "#f0f8ff"))
         return mix(color, "#ffffff", smooth(s.n[..., 1], 0.8, 0.95))
-    o.mesh(columns, crystal, size=128, shade=0.45, near=unit_cube())
-    o.particles("star4", ["#ffffff", "#cfe4ff"], size=(0.05, 0.12), count=5, life=(20, 40), motion="drift", speed=0.004)
-    o.particles("smoke", ["#aab4c4", "#7c8798"], size=(0.15, 0.3), count=2, life=(40, 70), motion="drift", speed=0.006)
-    o.light = 3
+    o.mesh(columns, crystal, size=128, shade=0.55, near=unit_cube())
+    o.flare("smoke", "#7e9cc8", "#24385c", size=1.35, at=(0, 0.1, 0), p=(0.25, 0.9), strength=0.6, spin=-5)
+    o.flare("glow", "#4a86ff", "#2850d0", size=1.3, at=(0, 0.35, 0), p=(0.0, 0.3), strength=0.5)
+    o.sides("sheen", "#e8f4ff", "#6aa0ff", p=(0.4, 0.6), strength=0.8)
+    o.swarm("star", "#ffffff", "#7ab4ff", count=6, size=(0.14, 0.28), life=(1, 2.2), motion="still", p=(0.5, 1.0))
+    o.swarm("smoke", ["#b8cce8", "#8aa4cc"], "#2c4470", count=4, size=(0.25, 0.45), life=(2.5, 4.5), motion="rise", speed=0.16, area="top", p=(0.05, 1.0), strength=0.7, spin=15)
+    o.light = 5
     o.sound = "amethyst"
 
 
@@ -227,35 +227,40 @@ def antimony(o):
 def glaucodot(o):
     def stone(s):
         p = warp(s.p, 0.1, 6, seed=2) @ np.array(((1, 0.5, 0), (-0.5, 1, 0.5), (0, -0.5, 1)))
-        n = fbm(p, (12, 6, 12), octaves=3, seed=4) + 0.18 * s.n[..., 1]
-        return ramp(n, (0.2, "#1c2632"), (0.42, "#50637a"), (0.65, "#8ea4bb"), (0.95, "#ecf3fa"))
+        n = fbm(p, (8, 4, 8), octaves=2, seed=4) + 0.15 * s.n[..., 1]
+        return ramp(n, (0.2, "#1a2636"), (0.42, "#43586f"), (0.65, "#7d97b2"), (0.95, "#e6f0fa"))
 
     def chunk(s):
-        n = fbm(s.p, 11, seed=7)
-        return ramp(n, (0.15, "#262d38"), (0.5, "#5f6a7a"), (0.9, "#c3ccd6"))
+        return ramp(fbm(s.p, 7, octaves=2, seed=7), (0.15, "#20262f"), (0.5, "#555f6e"), (0.9, "#b4c0cc"))
     o.cube(stone)
     lumps = (((0.98, 0.98, 0.26), 0.25), ((0.74, 1.04, 0.2), 0.17), ((0.68, 0.0, 0.98), 0.25), ((0.94, 0.04, 0.84), 0.22), ((0.03, 0.72, 0.96), 0.17),
              ((0.0, 0.3, 0.1), 0.27), ((0.22, 0.14, 0.0), 0.2), ((0.55, 0.92, 0.0), 0.16))
     rocks = join(*(rock(center, size, i + 1, rough=0.22) for i, (center, size) in enumerate(lumps)))
-    o.mesh(rocks, chunk, size=128, shade=0.75, near=unit_cube())
-    o.particles("smoke", ["#7d8a99", "#4d5866"], size=(0.15, 0.3), count=2, life=(40, 70), motion="drift", speed=0.006)
-    o.particles("spark", "#dfeaf5", size=(0.012, 0.025), count=5, life=(30, 60), motion="drift", speed=0.008)
+    o.mesh(rocks, chunk, size=64, shade=0.75, near=unit_cube())
+    o.flare("smoke", "#4a5a70", "#0c1118", size=1.3, p=(0.75, 0.8), strength=0.7, spin=4)
+    o.sides("glitter", "#e0f0ff", "#6ab0ff", p=(0.8, 0.5))
+    o.sides("sheen", "#c0dcff", "#4a80c0", p=(0.7, 0.4), strength=0.5)
+    o.swarm("smoke", ["#5a6a80", "#38465a"], "#10161f", count=4, size=(0.25, 0.4), life=(3, 5), motion="orbit", speed=0.25, p=(0.5, 0.9), strength=0.7)
+    o.swarm("spark", ["#e8f4ff", "#9ac8ff"], "#4a90e0", count=9, size=(0.025, 0.05), life=(2, 4), motion="orbit", speed=0.35, p=(0.3, 0.3))
     o.sound = "deepslate"
 
 
 @ore("solid_bromine")
 def solid_bromine(o):
+    def rim(s, size):
+        """How many pixels it is to the closest edge of a piece of glass, and whether it lies on a slanted shine."""
+        x, y = np.array(pixel(s, size)) % 16
+        return np.min((x, 15 - x, y, 15 - y), 0), np.isin(x + y, (9, 10, 11, 14))
+
     def outer(s):
-        rim = np.max(np.abs(s.uv * 3 % 1 - 0.5), -1)
-        r = np.linalg.norm(s.uv - 0.5, axis=-1)
-        edge = smooth(rim, 0.4, 0.43)
-        color = mix(mix("#96441a", "#ffb43c", smooth(r, 0.42, 0.05)), "#ffb68c", edge) * (0.4 + 0.6 * daylight(s.n))
-        return alpha(color, (0.46 - 0.24 * smooth(r, 0.32, 0.08) + 0.5 * edge) * smooth(rim, 0.475, 0.455))
-    o.cube(outer, 0.005, 0.995, size=64, glow=True)
+        edge, shine = rim(s, 48)
+        color = mix(mix("#7a3218", "#b45a34", shine), "#e8875a", edge == 1)
+        color = mix(color, "#d88a78", 0.45 * np.abs(s.n[..., 1])) * (0.4 + 0.6 * daylight(s.n))
+        return alpha(color, np.choose(np.minimum(edge, 2), (0, 0.85, 0.6)))
 
     def inner(s):
-        edge = smooth(np.max(np.abs(s.uv - 0.5), -1), 0.42, 0.46)
-        return alpha(mix("#b4561f", "#e8823e", edge), 0.03 + 0.35 * edge)
+        edge, _ = rim(s, 16)
+        return alpha(mix("#a04a1a", "#f08a40", edge < 1), np.where(edge < 1, 0.35, 0.08))
     panes = Mesh([], [])
     for k in range(27):
         cell = np.array((k // 9, k // 3 % 3, k % 3))
@@ -264,16 +269,15 @@ def solid_bromine(o):
             face = Mesh(cube.verts[list(f)], [(0, 1, 2, 3)])
             if (cell != 1).any() and np.abs(face.verts.mean(0) - 0.5).max() < 0.48:
                 panes += face
+    o.mesh(orb(radius=0.13, segments=12, rings=8), lambda s: ramp(noise(s.p, 12, seed=2), (0.2, "#ffb820"), (0.8, "#ffee80")), size=32, glow=True)
     o.picture(panes, inner, size=16, glow=True)
-
-    def sun(s):
-        return alpha(ramp(fbm(s.p + loop(s.t, 0.05), 8, seed=2), (0.2, "#ffdc48"), (0.6, "#fff08a"), (1, "#ffffff")), 0.98)
-    o.mesh(orb(radius=0.13, segments=14, rings=8), sun, size=32, frames=12, glow=True)
-    o.flat(orb(radius=0.18, segments=12, rings=8), (*rgb("#fff07a"), 0.5), glow=True)
-    o.flat(orb(radius=0.25, segments=12, rings=7), (*rgb("#ffd040"), 0.3), glow=True)
-    o.particles("glow", "#ffc82e", size=(0.45, 0.55), count=2, life=(40, 60), motion="still", area="center")
-    o.particles("glow", ["#ffc84a", "#ff9a2a"], size=(0.06, 0.14), count=6, life=(40, 60), motion="drift", speed=0.004, area="inside")
-    o.light = 9
+    o.cube(outer, 0.005, 0.995, size=48, glow=True, crisp=0)
+    o.flare("glow", "#ff9a20", "#e05004", size=1.15, p=(0.0, 0.3), strength=0.7)
+    o.flare("smoke", "#ffa830", "#a03c04", size=0.7, p=(0.0, 0.8), spin=14)
+    o.flare("rays", "#ffc040", "#ff8010", size=0.95, p=(0.1, 0.3), spin=-6, strength=0.7)
+    o.flare("glow", "#ffd428", "#ff9a08", size=0.6, p=(1.0, 0.2), pulse=0.5)
+    o.swarm("glow", ["#ffb830", "#ff9a20", "#ffd050"], "#ff7a08", count=14, size=(0.14, 0.28), life=(2.5, 4.5), motion="drift", speed=0.06, area="inside", p=(0.8, 0.4))
+    o.light = 12
     o.sound = "glass"
 
 
@@ -300,99 +304,71 @@ def rusticog(o):
         slab(0.2, 0.33, 1.12, 4, 0.22).turn("y", 18), slab(0.0, 0.13, 0.94, 5, 0.08).turn("y", -4))
 
     def rust(s):
-        n = fbm(warp(s.p, 0.08, 6, seed=1), 6, seed=3)
-        color = ramp(n, (0.15, "#8a2a12"), (0.4, "#d25626"), (0.62, "#f58446"), (0.9, "#ffbe84"))
-        return mix(color, "#561b0e", 0.75 * smooth(fbm(s.p, 9, seed=9), 0.6, 0.72))
-    o.mesh(slabs, rust, size=128, shade=0.3)
-
-    def heat(s):
-        return ramp(fbm(s.p + loop(s.t, 0.1), 5, seed=6), (0.2, "#e0200a"), (0.6, "#ff4a18"), (0.95, "#ffae4a"))
-    o.cube(heat, (0.09, 0.04, 0.09), (0.91, 0.95, 0.91), frames=12, frametime=4, glow=True, share="all")
-    o.particles("smoke", ["#ff4a14", "#d42a08", "#8a1a06"], size=(0.2, 0.4), count=7, life=(40, 70), motion="rise", speed=0.008)
-    o.particles("glow", "#ff3208", size=(1.0, 1.15), count=2, life=(50, 70), motion="still", area="center")
-    o.particles("spark", ["#ff8a3c", "#ff4a14"], size=(0.015, 0.035), count=6, life=(30, 60), motion="rise", speed=0.015)
-    o.light = 10
+        n = fbm(warp(s.p, 0.08, 5, seed=1), 5, octaves=2, seed=3)
+        color = ramp(n, (0.15, "#b8482a"), (0.4, "#e07c4c"), (0.62, "#fcab78"), (0.9, "#ffdcb4"))
+        return mix(color, "#7a2214", 0.9 * smooth(fbm(s.p, 6, octaves=2, seed=9), 0.57, 0.64))
+    o.mesh(slabs, rust, size=96, shade=0.4)
+    o.flat(box(0.09, 0.04, 0.09, 0.91, 0.95, 0.91), "#c01c06", glow=True)
+    o.sides("plasma", "#ffb040", "#ff2a04", half=0.42, p=(0.5, 0.0))
+    o.flare("smoke", "#4a0c02", "#140201", size=1.5, at=(0, 0.25, 0), p=(0.7, 0.8), strength=0.6, spin=5)
+    o.flare("glow", "#ff3a08", "#c01002", size=1.6, at=(0, 0.2, 0), p=(0.0, 0.6), strength=0.4)
+    o.flare("aura", "#ff6a18", "#e01c02", size=1.3, p=(0.55, 1.0))
+    o.swarm("smoke", ["#ff5a14", "#e02c06"], "#7a0c02", count=6, size=(0.35, 0.65), life=(1.8, 3.2), motion="rise", speed=0.3, area="top", p=(0.0, 1.0), spin=25)
+    o.swarm("flame", ["#ffa030", "#ff7a18"], "#e01c02", count=4, size=(0.35, 0.65), life=(1.2, 2.4), motion="rise", speed=0.1, area="top", p=(0.2, 0.8))
+    o.swarm("spark", ["#ffb050", "#ff6a20"], "#ff2a04", count=10, size=(0.04, 0.08), life=(1.5, 3), motion="rise", speed=0.4, p=(0.4, 0.4))
+    o.light = 13
     o.sound = "netherite"
-
-
-def globe(o, center, radius, segments, rings, paint, size=64, frames=12, frametime=4):
-    """A glowing sphere with evenly sized pixels. Its picture goes around twice, so s.n and what is painted repeat after half a turn."""
-    grid = (np.arange(size) + 0.5) / size
-    uv = np.stack(np.meshgrid(grid, grid), -1)
-
-    def out(u, v):
-        return np.stack([np.sin(np.pi * v) * np.cos(np.pi * u), np.cos(np.pi * v), -np.sin(np.pi * v) * np.sin(np.pi * u)], -1)
-    n = out(uv[..., 0], uv[..., 1])
-    texture = o._texture([paint(Surface(center + radius * n, n, uv, k / frames)) for k in range(frames)], frametime)
-    quads = []
-    for i in range(segments):
-        for k in range(rings):
-            u, v = np.array((i, i, i + 1, i + 1)) * 2 / segments, np.array((k, k + 1, k + 1, k)) / rings
-            quads.append(np.column_stack([center + radius * out(u, v), u - (i * 2 // segments), v]))
-    o._part(texture, True, quads, [None] * len(quads))
-
-
-def arcs(n, t, count, seed, width, low=0.0, high=0.45):
-    """Fine circles around a globe that sway with time. n is the direction from its middle, 1 is on a line.
-    low and high: how far from the middle the circles cut, so 0 makes great circles and 0.8 small ones."""
-    rng = np.random.default_rng(seed)
-    total = np.zeros(n.shape[:-1])
-    for axis, at in zip(rng.normal(size=(count, 3)), rng.uniform(low, high, count)):
-        for half_turn in (n, n * (-1, 1, -1)):
-            off = np.abs(half_turn @ (axis / np.linalg.norm(axis)) - at - 0.12 * np.sin(2 * np.pi * (t + at)))
-            fade = smooth(noise(half_turn, 1.5, seed + int(100 * abs(at))), 0.25, 0.6)
-            total = np.maximum(total, smooth(off, width, width * 0.3) * fade)
-    return total
 
 
 @ore("vanadinite")
 def vanadinite(o):
     def glass(s):
-        rim = np.max(np.abs(s.uv - 0.5), -1)
-        edge = smooth(rim, 0.46, 0.485)
-        return alpha(mix("#c00a0c", "#ff2a24", edge) * daylight(s.n), 0.34 + 0.35 * edge)
-    o.cube(glass, glow=True, inside=True)
-
-    def lightning(s):
-        line = arcs(s.n, s.t, 6, 3, 0.07)
-        return alpha(mix("#d40a0a", "#ff6654", line), 0.14 + 0.86 * line)
-    globe(o, 0.5, 0.4, 16, 10, lightning)
-    o.mesh(orb(radius=0.1, segments=12, rings=8), lambda s: alpha(mix("#ff2a1c", "#ff8a6c", noise(s.p, 14)), 0.98), size=32, glow=True)
-    for radius, thick, x, z in ((0.455, 0.035, 72, 18), (0.44, 0.02, 15, 20)):
-        o.flat(ring(radius=radius, thickness=thick, height=0.02, segments=24).turn("x", x).turn("z", z), "#ff3a30", glow=True)
-    o.flat(join(*(spike((0.5, 0.5, 0.5), 0.5 + (0.17 + 0.07 * (i % 3)) * d, 0.026, 3) for i, d in enumerate(fan(16)))), "#ff4030", glow=True)
-    o.particles("glow", "#ff0c0c", size=(1.0, 1.15), count=1, life=(50, 70), motion="still", area="center")
-    o.particles("streak", ["#ff1c14", "#ff4a3a"], size=(0.12, 0.25), count=6, life=(15, 30), motion="out", speed=0.03)
-    o.particles("square", ["#ff1a14", "#a80a0a"], size=(0.03, 0.07), count=4, life=(30, 60), motion="out", speed=0.01, spin=3)
-    o.light = 12
+        x, y = pixel(s)
+        edge = np.min((x, 15 - x, y, 15 - y), 0)
+        color = mix(mix("#c0060a", "#8a0206", np.clip(edge / 5, 0, 1)), "#ff3428", edge == 0) * daylight(s.n)
+        return alpha(color, np.where(edge == 0, 0.85, np.where(edge < 3, 0.5, 0.34)))
+    o.mesh(orb(radius=0.1, segments=12, rings=8), lambda s: mix("#ff2a1c", "#ff8a6c", noise(s.p, 14)), size=32, glow=True)
+    # After what is inside, which it would hide otherwise. A little smaller than the block, so that its far sides don't flicker with the rock behind them
+    o.cube(glass, 0.003, 0.997, glow=True, inside=True)
+    o.flare("smoke", "#7a0204", "#1c0002", size=1.35, p=(0.5, 0.8), strength=0.7, spin=6)
+    o.flare("rays", "#ff1410", "#a00004", size=1.6, p=(0.35, 0.7), pulse=0.15)
+    o.flare("orb", "#b00206", "#ff2018", size=0.56, p=(1.0, 0.25))
+    o.disc("ring", "#ff2a1c", "#ff5a3c", size=0.5, tilt=(74, 22), turn=30, p=(0.8, 0.7), hide=0)
+    o.disc("orbit", "#ff8a6a", "#ff1408", size=0.8, tilt=(28, -20), turn=-35, p=(0.5, 0.3), hide=0)
+    o.flare("star", "#ff9a7a", "#ff1008", size=0.7, p=(0.8, 0.0), pulse=0.5)
+    o.bolts("#ff5a40", "#ff0c08", count=3, reach=(0.35, 1.0), width=0.2, p=(0.5, 0.5), strength=0.8)
+    o.swarm("spark", ["#ff4a34", "#ff1c14"], "#ff0804", count=12, size=(0.05, 0.09), life=(0.7, 1.4), motion="out", speed=0.9, area="center", p=(0.4, 1.0), stretch=5)
+    o.swarm("square", ["#d80a0c", "#ff241c"], "#ff0804", count=8, size=(0.04, 0.1), life=(2, 3.5), motion="out", speed=0.18, spin=50, p=(0.5, 0.6))
+    o.light = 14
     o.sound = "glass"
 
 
 @ore("alternium")
 def alternium(o):
-    def crystal(s):
-        x, y = np.moveaxis(s.uv - 0.5, -1, 0)
-        r, angle = 2 * np.hypot(x, y), np.arctan2(y, x)
-        shift = 0.9 * wave(s.t, -0.25)
-        star = smooth(r * (1.35 - 0.55 * np.cos(4 * angle) - 0.2 * np.sin(8 * angle + 2 * np.pi * s.t)), 0.95, 0.25)
-        color = mix(mix("#b81eff", "#4438ff", shift), mix("#7408f8", "#2014f4", shift), smooth(r, 0.4, 1.3))
-        color = mix(color, mix("#dc30ff", "#7a78ff", shift), 0.85 * star)
-        return mix(color, mix("#ffa8ff", "#d4dcff", shift), 0.8 * smooth(r, 0.45, 0)) * (0.55 + 0.45 * daylight(s.n))
-    o.cube(crystal, frames=16, frametime=5, glow=True)
+    points = np.concatenate([0.48 * np.concatenate([np.eye(3), -np.eye(3)]), 0.42 / 3 ** 0.5 * np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])])
 
-    def ray(s):
-        u, v = 2 * np.abs(s.uv[..., 0] - 0.5), 1 - s.uv[..., 1]
-        inside = np.clip(1 - u / np.maximum(1 - 0.75 * v, 1e-3), 0, 1)
-        return alpha(mix("#7038ff", "#2a14ff", v), smooth(inside, 0, 0.8) * smooth(v, 0, 0.25) * (1 - v) ** 0.8 * (0.65 + 0.35 * wave(s.t)))
-    rng = np.random.default_rng(6)
-    rays = []
-    for d in fan(90):
-        near = 0.5 / np.abs(d).max()
-        rays.append(aim(rng.uniform(0.22, 0.45), near + 0.01, near + rng.uniform(0.22, 0.38), d, rng.uniform(0, 180)))
-    o.picture(join(*rays), ray, frames=8, frametime=5, glow=True)
-    o.particles("glow", "#3a14ff", size=(1.15, 1.3), count=2, life=(50, 70), motion="still", area="center")
-    o.particles("glow", ["#a00a60", "#6a0a90"], size=(1.6, 1.9), count=1, life=(50, 70), motion="still", area="center")
-    o.particles("star4", ["#ff8cff", "#8a7cff"], size=(0.06, 0.14), count=4, life=(20, 40), motion="out", speed=0.012)
+    def star(s):
+        light = 0.5 + 0.5 * s.n @ np.array((0.3, 0.85, 0.42)) - 0.5 * np.linalg.norm(s.p - 0.5, axis=-1)
+        return ramp(light, (0, "#8a08d8"), (0.3, "#d020f8"), (0.55, "#ff58ff"), (0.8, "#ffc0ff"))
+    o.mesh(join(*(spike((0.5, 0.5, 0.5), 0.5 + d, 0.17, 4) for d in points)), star, size=64, glow=True)
+
+    def shell(s):
+        x, y = pixel(s)
+        edge = np.min((x, 15 - x, y, 15 - y), 0)
+        color = mix("#5010f0", mix("#8a18f8", "#a838ff", (x + y) % 11 < 3), edge > 1)
+        return alpha(mix(color, "#5a48ff", edge == 0) * (0.5 + 0.5 * daylight(s.n)), np.where(edge == 0, 1, np.where(edge == 1, 0.85, 0.67)))
+    o.cube(shell, glow=True, share="all", crisp=0)
+    o.flare("smoke", "#8a0a50", "#200020", size=1.6, p=(0.6, 0.4), strength=0.75, spin=4)
+    o.flare("glow", "#3a10ff", "#2404e0", size=1.6, p=(0.0, 0.2), pulse=0.2)
+    o.flare("rays", "#5a30ff", "#2a08ff", size=1.6, p=(0.42, 0.75), spin=4)
+    o.flare("rays", "#8a30ff", "#3008ff", size=1.35, p=(0.45, 0.4), spin=-7, pulse=0.4)
+    o.flare("aura", "#7a40ff", "#3a08ff", size=1.1, p=(0.4, 0.4), strength=0.8)
+    o.flare("star", "#ff80ff", "#d010ff", size=0.75, p=(0.6, 0.0), pulse=0.5, strength=0.7)
+    o.sides("glitter", "#ff80ff", "#7a60ff", p=(0.1, 0.5), strength=0.6)
+    o.disc("orbit", "#ff90ff", "#6a20ff", size=1.15, tilt=(24, -16), turn=16, p=(0.6, 0.4))
+    o.disc("orbit", "#a0a0ff", "#3a10ff", size=1.0, tilt=(70, 30), turn=-22, p=(0.7, 0.2))
+    o.swarm("star", ["#ff9aff", "#b0a0ff"], "#6a20ff", count=8, size=(0.16, 0.32), life=(1, 2.2), motion="out", speed=0.25, p=(0.4, 1.0))
+    o.swarm("spark", ["#c890ff", "#ff70ff"], "#4a10ff", count=14, size=(0.03, 0.06), life=(1.5, 3), motion="orbit", speed=0.7, p=(0.4, 0.5))
     o.light = 15
     o.sound = "amethyst"
 
@@ -405,68 +381,25 @@ def fan(count):
     return np.stack([r * np.cos(a), y, r * np.sin(a)], -1)
 
 
-def aim(width, near, far, direction, roll):
-    """A panel that starts at a distance from the middle of the block and points away from it."""
-    mesh = panel(width, far - near, (0.5, 0.5 + (near + far) / 2, 0.5)).turn("y", roll)
-    axis = np.cross((0, 1, 0), direction)
-    return mesh.turn(axis, np.degrees(np.arccos(np.clip(direction[1], -1, 1))))
-
-
-def comet(o, start, ahead, radii, segments, paint, size=64, frames=8):
-    """A tube with its texture wrapped around it once: u goes around and v from the start to the end."""
-    mesh = path_tube(start + np.asarray(ahead) * np.linspace(0, 1, len(radii))[:, None], radii, segments)
-    grid = (np.arange(size) + 0.5) / size
-    uv = np.stack(np.meshgrid(grid, grid), -1)
-    texture = o._texture([paint(Surface(None, None, uv, k / frames)) for k in range(frames)], 4)
-    quads = []
-    for i, face in enumerate(mesh.faces):
-        k, j = divmod(i, segments)
-        corners = np.array(((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1)), float) / (segments, len(radii) - 1)
-        quads.append(np.concatenate([mesh.verts[list(face)], corners], 1))
-    quads += [q[::-1] for q in quads]
-    o._part(texture, True, quads, [None] * len(quads))
-
-
 @ore("viverra")
 def viverra(o):
-    ball, tail = np.array((0.56, 0.42, 0.5)), np.array((-0.82, 0.88, -0.04))
+    # The tail lies in a plane that leans a little, so that it isn't only a line from any side of the block
+    ball, lean = np.array((0.08, -0.08, 0.0)), np.radians((72, 45))
+    tail = np.array((-np.sin(lean[0]) * np.sin(lean[1]), np.sin(lean[0]) * np.cos(lean[1]), -np.cos(lean[0])))
 
     def shell(s):
-        gold = arcs(s.n, s.t, 7, 21, 0.04, 0.35, 0.8)
-        turned = np.maximum(fbm(s.n + loop(s.t, 0.15), 1.6, octaves=2, seed=5), fbm(s.n * (-1, 1, -1) + loop(s.t, 0.15), 1.6, octaves=2, seed=5))
-        cloud = 0.45 * smooth(turned, 0.7, 0.9)
-        color = mix("#140e09", ramp(np.maximum(gold, cloud), (0.2, "#a8650f"), (1, "#ffcb58")), smooth(gold, 0.1, 0.5) + cloud)
-        return alpha(color, np.maximum(0.3 + cloud, smooth(gold, 0.1, 0.6)))
-    globe(o, ball, 0.4, 16, 12, shell)
-
-    def eye(s):
-        d = (s.p - ball) / 0.2
-        n = fbm(d * 0.6 + loop(s.t, 0.2), 3, seed=8)
-        color = ramp(n, (0.25, "#c26a0c"), (0.5, "#ffb42e"), (0.8, "#ffe48c"))
-        # A dark hole towards each side a player may look from
-        for hole in ((1, 0.6, 1), (1, 0.6, -1), (-1, 0.6, 1), (-1, 0.6, -1), (0, -1, 0)):
-            color = mix(color, "#070402", smooth(d @ (hole / np.linalg.norm(hole)) + 0.12 * (n - 0.5), 0.8, 0.93))
-        return color
-    o.mesh(orb(ball, 0.2, 14, 10), eye, size=48, frames=12, frametime=4, glow=True)
-
-    def strands(seed, thin):
-        def paint(s):
-            angle, along = 2 * np.pi * (s.uv[..., 0] + 0.12 * np.sin(4 * s.uv[..., 1] + seed)), s.uv[..., 1]
-            flow = 0.35 * np.sin(2 * np.pi * (s.t + along))
-            streak = fbm(np.stack([2.2 * np.cos(angle), 2.2 * np.sin(angle), 0.9 * along + 0.2 * flow], -1) + loop(s.t, 0.1), 1.5, octaves=3, seed=seed)
-            gold = smooth(streak, 0.5, 0.66)
-            body = smooth(np.abs(streak - 0.47), 0.0, 0.1)
-            color = mix("#130d08", ramp(streak, (0.5, "#93560f"), (0.7, "#f0a632"), (0.9, "#ffd87a")), gold)
-            ragged = noise(np.stack([np.cos(angle), np.sin(angle), 0 * angle], -1), 3, seed)
-            return alpha(color, thin * (0.25 + 0.75 * body) * smooth(along + 0.35 * ragged, 1.12, 0.6) * smooth(along + 0.2 * ragged, 0.04, 0.24))
-        return paint
-    t = np.linspace(0, 1, 7)
-    comet(o, ball + 0.13 * tail, 0.88 * tail, 0.375 * (1 - 0.8 * t ** 0.9), 10, strands(3, 0.85))
-    comet(o, ball + 0.2 * tail, 0.72 * tail, 0.24 * (1 - 0.85 * t), 8, strands(13, 1.0), size=32)
-    for radius, x, z, color in ((0.48, 70, 25, "#c98a24"), (0.45, 25, -30, "#1a1410")):
-        o.flat(ring(ball, radius, 0.01, 0.01, 24).turn("x", x, ball).turn("z", z, ball), color, glow=True)
-    o.particles("smoke", ["#15100c", "#2a2018"], size=(0.15, 0.3), count=4, life=(40, 70), motion="drift", speed=0.008)
-    o.particles("wisp", ["#e0a030", "#1a120a"], size=(0.08, 0.15), count=3, life=(30, 50), motion="orbit", speed=0.04)
-    o.particles("spark", ["#ffc850", "#1a120a"], size=(0.015, 0.035), count=5, life=(30, 60), motion="drift", speed=0.01)
-    o.light = 8
+        return ramp(ridges(s.p, 3, octaves=1, seed=4), (0.5, "#0c0805"), (0.8, "#2a1a0a"), (0.95, "#a06414"))
+    o.mesh(orb(ball + 0.5, 0.38, 20, 12), shell, size=64, glow=True)
+    o.flare("smoke", "#1a120c", "#040302", size=1.4, p=(1.0, 0.7), spin=5)
+    o.swarm("smoke", ["#1a120a", "#5a380c"], "#040302", count=10, size=(0.25, 0.45), life=(2, 4), motion="drift", speed=0.2, p=(1.0, 1.0), spin=20)
+    o.flare("smoke", "#4a2c08", "#050302", size=0.65, at=ball + 0.7 * tail, p=(1.0, 0.9))
+    for look, hot, cold, p in (("flame", "#2a1808", "#040201", (1.0, 1.0)), ("beam", "#f09a20", "#7a3e04", (0.7, 0.35)), ("flame", "#ffb838", "#5a3006", (0.3, 1.0))):
+        o.disc(look, hot, cold, size=0.88, at=ball + 1.2 * tail, tilt=np.degrees(lean), p=p, hide=0)
+    o.flare("orb", "#3a2004", "#e09418", size=0.55, at=ball, p=(1.0, 0.95))
+    o.flare("smoke", "#ffc030", "#d07a0c", size=0.38, at=ball, p=(1.0, 1.0), spin=-15, pulse=0.4)
+    o.flare("smoke", "#e8961c", "#0a0502", size=0.4, at=ball + 0.5 * tail, p=(1.0, 1.0), spin=12)
+    o.flare("smoke", "#050301", "#000000", size=0.23, at=ball, p=(1.0, 1.0), spin=30)
+    o.disc("orbit", "#ffd060", "#a06008", size=0.9, at=ball, tilt=(50, -25), turn=-20, p=(0.5, 0.3), hide=0)
+    o.swarm("spark", ["#ffc850", "#ffa020"], "#a05008", count=16, size=(0.03, 0.06), life=(1.5, 3), motion="orbit", speed=0.6, p=(0.4, 0.5))
+    o.light = 11
     o.sound = "netherite"

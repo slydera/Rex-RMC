@@ -73,6 +73,8 @@ The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`
 
 The mine has every ore of REx's World 1 up to the Mythic tier: 121 of them, each in the layers where the [wiki](https://rex-reincarnated.fandom.com/wiki/World_1) has it and as rare as there. Copper, iron, coal, gold, emerald and quartz are Minecraft's blocks. The other 115 are new ones, modelled after their pictures on the wiki, and those that are spheres in REx are spheres here too. They are in a creative tab of their own, and the item shows its tier and rarity.
 
+Rare ones glow, burn, spark and swirl like in REx. These effects are drawn live with a shader, for the ores within 40 blocks that you can see. Minecraft's own **Particles** setting thins out the sparks, and on *Minimal* only the glow and the rings are left.
+
 | Tier | Ores | 1 in |
 |---|---|---|
 | Common | 24 | 25 to 750 |

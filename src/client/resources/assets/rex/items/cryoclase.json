@@ -1,6 +1,19 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "rex:block/ore/cryoclase"
+		"type": "minecraft:select",
+		"property": "minecraft:display_context",
+		"cases": [
+			{
+				"when": "gui",
+				"model": {
+					"type": "minecraft:model",
+					"model": "rex:item/ore/cryoclase"
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "rex:block/ore/cryoclase"
+		}
 	}
 }

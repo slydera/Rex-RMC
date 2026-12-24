@@ -1,6 +1,19 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "rex:block/ore/seraphrite"
+		"type": "minecraft:select",
+		"property": "minecraft:display_context",
+		"cases": [
+			{
+				"when": "gui",
+				"model": {
+					"type": "minecraft:model",
+					"model": "rex:item/ore/seraphrite"
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "rex:block/ore/seraphrite"
+		}
 	}
 }

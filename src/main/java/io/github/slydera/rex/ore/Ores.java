@@ -14,10 +14,8 @@ import com.google.gson.Gson;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -51,8 +49,6 @@ public final class Ores {
 	private static final Map<String, SoundType> SOUNDS = Map.of("stone", SoundType.STONE, "metal", SoundType.METAL, "glass", SoundType.GLASS,
 			"amethyst", SoundType.AMETHYST, "wood", SoundType.WOOD, "deepslate", SoundType.DEEPSLATE, "froglight", SoundType.FROGLIGHT, "netherite", SoundType.NETHERITE_BLOCK);
 
-	/** What floats around the ores. Only the client makes any, but particle types have to be known on both sides. */
-	public static final SimpleParticleType PARTICLE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, RexMod.id("ore"), FabricParticleTypes.simple());
 	public static final List<Ore> ALL = load();
 
 	private Ores() {

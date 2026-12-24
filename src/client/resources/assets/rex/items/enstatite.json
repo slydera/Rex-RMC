@@ -1,6 +1,19 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "rex:block/ore/enstatite"
+		"type": "minecraft:select",
+		"property": "minecraft:display_context",
+		"cases": [
+			{
+				"when": "gui",
+				"model": {
+					"type": "minecraft:model",
+					"model": "rex:item/ore/enstatite"
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "rex:block/ore/enstatite"
+		}
 	}
 }

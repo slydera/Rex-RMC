@@ -12,15 +12,14 @@ import bmesh
 import numpy as np
 from PIL import Image
 
+from fx import LOOKS, Effects
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/client/resources/assets/rex"
 MODELS = ASSETS / "models/block/ore"
 TEXTURES = ASSETS / "textures/block/ore"
 SHEET = ROOT / "src/main/resources/ores.json"
 
-PARTICLE_SPRITES = ("glow", "star4", "star6", "spark", "ring", "hexagon", "square", "shard", "smoke", "streak", "flame", "glyph", "wisp", "snowflake")
-MOTIONS = ("still", "rise", "fall", "drift", "out", "in", "orbit")
-AREAS = ("surface", "inside", "center", "top")
 
 ORES = {}
 
@@ -344,12 +343,12 @@ SHARED = {"all": [("up", "down", "north", "south", "west", "east")],
           "six": [("up",), ("down",), ("south",), ("north",), ("east",), ("west",)]}
 
 
-class Ore:
+class Ore(Effects):
     def __init__(self, name):
         self.id = name
         self.parts = []
         self.textures = {}  # name -> (frames of RGBA floats, frametime)
-        self.effects = []
+        self.fx = []
         self.light = 0
         self.sound = "stone"
         self.opaque = False
@@ -357,12 +356,14 @@ class Ore:
 
     # --- what modellers call ---
 
-    def cube(self, paint, low=0.0, high=1.0, size=32, frames=1, frametime=3, glow=False, share="three", inside=False):
+    def cube(self, paint, low=0.0, high=1.0, size=16, frames=1, frametime=3, glow=False, share="three", inside=False, colors=7, crisp=0.6):
         """A cube with a texture painted on its faces.
 
         paint(s) gets a Surface and returns colours (h, w, 3), or (h, w, 4) with opacity.
         share: which faces have the same picture: "all", "sides" (top and bottom have another), "three" or "six".
         glow: full brightness in the dark and no shading. inside: also shows the faces from inside, for glass shells.
+        colors: how many the texture may have, as Minecraft's own have few. None for smooth ones. crisp: how much stronger the
+        differences between pixels are made.
         """
         low, high = np.broadcast_to(low, 3).astype(float), np.broadcast_to(high, 3).astype(float)
         full = bool((low == 0).all() and (high == 1).all())
@@ -377,6 +378,8 @@ class Ore:
                 p = corners[0] + u[..., None] * (corners[3] - corners[0]) + v[..., None] * (corners[1] - corners[0])
                 n = np.broadcast_to(np.array(NORMALS[group[0]], float), p.shape)
                 images.append(_shrink(_rgba(paint(Surface(p, n, np.stack([u, v], -1), k / frames)), p.shape[:2]), s))
+            if colors:
+                images = _pixels(images, colors, crisp)
             texture = self._texture(images, frametime)
             solid &= all((image[..., 3] > 0.999).all() for image in images)
             for face in group:
@@ -387,12 +390,13 @@ class Ore:
         self.opaque |= full and solid
         return self
 
-    def mesh(self, mesh, paint, size=64, frames=1, frametime=3, glow=False, shade=0.55, near=None):
+    def mesh(self, mesh, paint, size=48, frames=1, frametime=3, glow=False, shade=0.55, near=None, colors=12, crisp=0.3):
         """Any mesh, unwrapped onto a texture of its own by Blender.
 
         paint: as for cube, but uv is the place in the texture, so paint by p and n.
         shade: how much of the light and shadow between its parts, baked by Blender, is painted in. 0 for glowing things.
         near: a Mesh that also throws shadows on it, such as unit_cube() for rocks that grow out of a cube.
+        colors, crisp: as for cube.
         """
         uv = _unwrap(mesh)
         p, n, covered = _rasterize(mesh, uv, size)
@@ -408,6 +412,8 @@ class Ore:
             image = _rgba(paint(Surface(p, n, uvs, k / frames)), (size, size))
             image[..., :3] *= light[..., None]
             images.append(_bleed(np.clip(image, 0, 1), covered))
+        if colors:
+            images = _pixels(images, colors, crisp)
         texture = self._texture(images, frametime)
         quads = []
         for f, corners in zip(mesh.faces, uv):
@@ -445,22 +451,6 @@ class Ore:
             quads.append(np.concatenate([v, np.array(order, float)], 1))
         self._part(texture, glow, quads, [None] * len(quads))
         return self
-
-    def particles(self, sprite, colors, size=(0.05, 0.1), count=2, life=(20, 40), motion="drift", speed=0.02, area="surface", spin=0.0):
-        """What floats around the block, always turned to the player. Call it more than once for several kinds.
-
-        sprite: one of PARTICLE_SPRITES. colors: one or a list; each particle picks one. size: half its width, in blocks.
-        count: how many appear at a time, which is about every 2 seconds for each block nearby. life in ticks (20 a second).
-        motion: one of MOTIONS. speed in blocks per tick. area: where they start, one of AREAS. spin in degrees per tick.
-        """
-        assert sprite in PARTICLE_SPRITES and motion in MOTIONS and area in AREAS, (sprite, motion, area)
-        colors = [colors] if isinstance(colors, str) else list(colors)
-        size, life = np.broadcast_to(size, 2), np.broadcast_to(life, 2)
-        self.effects.append({"sprite": sprite, "colors": [c.lstrip("#").lower() for c in colors], "size": [float(x) for x in size],
-                             "count": int(count), "life": [int(x) for x in life], "motion": motion, "speed": float(speed), "area": area, "spin": float(spin)})
-        return self
-
-    # --- output ---
 
     def _texture(self, images, frametime):
         for name, (others, time) in self.textures.items():
@@ -505,8 +495,12 @@ class Ore:
                 entry["cull"] = [c or "" for c in part["cull"]]
             parts.append(entry)
         first = next(iter(self.textures))
+        for layer in self.fx:
+            # Fog would only make the sides of a full cube dull
+            if self.solid() and layer["kind"] == "flare" and layer["look"] in (LOOKS["smoke"], LOOKS["glow"]) and layer["at"] == [0, 0, 0] and not layer["orbit"]:
+                layer["behind"] = True
         model = {"fabric:type": "rex:ore", "parent": "minecraft:block/block", "textures": {"particle": "#" + first, **slots}, "parts": parts,
-                 "rex": {"opaque": self.solid(), "light": self.light, "sound": self.sound, "particles": self.effects}}
+                 "rex": {"opaque": self.solid(), "light": self.light, "sound": self.sound, "fx": self.fx}}
         (MODELS / f"{self.id}.json").write_text(json.dumps(model, separators=(",", ":")) + "\n")
 
 
@@ -542,6 +536,25 @@ def _shrink(image, s):
     color = (image[..., :3] * weight).reshape(h, s, w, s, 3).mean((1, 3)) / np.maximum(total, 1e-6)
     plain = image[..., :3].reshape(h, s, w, s, 3).mean((1, 3))
     return np.concatenate([np.where(total > 1e-6, color, plain), np.where(total > 0.996, 1, total)], -1)
+
+
+def _pixels(images, number, crisp):
+    """Makes textures look like Minecraft's: hard steps between a few colours, the same ones in all frames."""
+    stack = np.stack(images)
+    color, opacity = stack[..., :3], stack[..., 3:]
+    around = sum(np.roll(np.roll(color, x, 2), y, 1) for x in (-1, 0, 1) for y in (-1, 0, 1)) / 9
+    color = np.clip(color + (color - around) * crisp, 0, 1)
+    points = color.reshape(-1, 3)
+    # Starts with colours from dark to bright, then moves each to the middle of the pixels that are closest to it
+    order = points[np.argsort(points @ (0.3, 0.59, 0.11))]
+    palette = order[np.linspace(len(order) * 0.01, len(order) * 0.99 - 1, number).astype(int)].copy()
+    for _ in range(12):
+        nearest = ((points[:, None] - palette[None]) ** 2).sum(-1).argmin(1)
+        for i in range(number):
+            if (nearest == i).any():
+                palette[i] = points[nearest == i].mean(0)
+    color = palette[((points[:, None] - palette[None]) ** 2).sum(-1).argmin(1)].reshape(color.shape)
+    return list(np.concatenate([color, np.round(opacity * 6) / 6], -1))
 
 
 def _bleed(image, covered):

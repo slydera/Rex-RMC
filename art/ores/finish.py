@@ -18,6 +18,7 @@ DATA = ROOT / "src/main/resources/data"
 SHEET = ROOT / "src/main/resources/ores.json"
 MODELS = ASSETS / "models/block/ore"
 TEXTURES = ASSETS / "textures/block/ore"
+ICONS = ASSETS / "textures/item/ore"  # from icons.py
 LANG = ASSETS / "lang/en_us.json"
 BLEND = Path(__file__).resolve().parent / "ores.blend"
 
@@ -61,10 +62,18 @@ def main():
 
     clear(ASSETS / "blockstates", made)
     clear(ASSETS / "items", made)
+    for old in (ASSETS / "models/item/ore").glob("*.json"):
+        old.unlink()
     for name in made:
         model = f"rex:block/ore/{name}"
         write(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": model}}})
-        write(ASSETS / f"items/{name}.json", {"model": {"type": "minecraft:model", "model": model}})
+        item = {"type": "minecraft:model", "model": model}
+        if (ICONS / f"{name}.png").exists():
+            # Blocks in the inventory have no effects, but a picture can show them
+            write(ASSETS / f"models/item/ore/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"rex:item/ore/{name}"}})
+            item = {"type": "minecraft:select", "property": "minecraft:display_context",
+                    "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": f"rex:item/ore/{name}"}}], "fallback": item}
+        write(ASSETS / f"items/{name}.json", {"model": item})
     for ore in own:
         write(DATA / f"rex/loot_table/blocks/{ore['id']}.json", {"type": "minecraft:block", "pools": [{
             "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"rex:{ore['id']}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
@@ -75,7 +84,7 @@ def main():
     names = {f"block.rex.{ore['id']}": ore["name"] for ore in own}
     texts = {key: text for key, text in json.loads(LANG.read_text()).items() if key not in names}
     write(LANG, {**texts, **names})
-    effects = {name: model["rex"]["particles"] for name, model in made.items() if model["rex"]["particles"]}
+    effects = {name: model["rex"]["fx"] for name, model in made.items() if model["rex"].get("fx")}
     (ASSETS / "ore_effects.json").write_text("{\n" + ",\n".join(f"\t{json.dumps(name)}: {json.dumps(list_)}" for name, list_ in effects.items()) + "\n}\n")
 
     if "--no-blend" not in sys.argv:
