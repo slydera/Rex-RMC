@@ -60,7 +60,7 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 - Falling off the island puts you back at the spawn, unhurt.
 - The islands also appear in worlds that you made before you had the mod.
 
-The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
+The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py), and its picture of the island is rendered in Blender by [`art/natura/island_picture.py`](art/natura/island_picture.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
 
 ## Trying it out
 

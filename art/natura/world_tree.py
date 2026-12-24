@@ -26,6 +26,7 @@ def build(world):
     trunk(world, rng)
     roots(world, rng)
     hollow(world)
+    mine_light(world)
     crown(world, rng)
     hanging_roots(world)
     # Keep trees and flowers away from everything that was built near the ground
@@ -332,10 +333,17 @@ def golden_roots(world):
         beam(world, points, "ochre_froglight" if k % 3 == 1 else gold, twist=0.5)
 
 
+def mine_light(world):
+    """Light without a visible source over the mine, which is too wide for the glow of the walls."""
+    for x, z in ((0, 0), *((round(9 * math.cos(k * math.tau / 6)), round(9 * math.sin(k * math.tau / 6))) for k in range(6))):
+        if world.is_air(x, GROUND - 3, z):
+            world.set(x, GROUND - 3, z, "light[level=13]")
+
+
 # --- crown ---
 
 def cloud(world, cx, cy, cz, rx, ry, seed):
-    """A big faceted, see-through clump: panes of coloured glass with blossoms in some of its faces."""
+    """A big clump of blossoms: soft leafy heaps inside a faceted, broken shell of coloured glass."""
     rng = np.random.default_rng(seed)
     faces = []
     sides = int(rng.integers(6, 8))
@@ -348,7 +356,7 @@ def cloud(world, cx, cy, cz, rx, ry, seed):
         faces.append((math.cos(a), 0.0, math.sin(a), rng.uniform(0.86, 1.0)))
     faces += [(0, 1, 0, 0.72), (0, -1, 0, 0.72)]
     glass = ["pink_stained_glass"] * 4 + ["magenta_stained_glass"] + ["white_stained_glass"] * 2
-    kinds = [world.id("cherry_leaves[persistent=true]") if rng.random() < 0.42 else world.id(glass[int(rng.integers(len(glass)))]) for _ in faces]
+    kinds = [world.id("cherry_leaves[persistent=true]") if rng.random() < 0.3 else world.id(glass[int(rng.integers(len(glass)))]) for _ in faces]
     leaves, lamp = world.id("cherry_leaves[persistent=true]"), world.id("pearlescent_froglight")
     view, (x, y, z) = world.region(cx - rx - 1, cy - ry - 1, cz - rx - 1, cx + rx + 1, min(cy + ry + 1, CROWN_TOP), cz + rx + 1)
     u, v, w = (x - cx) / rx, (y - cy) / ry, (z - cz) / rx
@@ -361,20 +369,34 @@ def cloud(world, cx, cy, cz, rx, ry, seed):
     chosen = np.array(kinds, np.uint16)[nearest]
     patches = _hash(x // 3, y // 2, z // 3, seed)
     chosen = np.where((patches < 0.13) & (depth < thick * 1.05), leaves, chosen)
-    chosen = np.where((_hash(x, y, z, seed) < 0.012), lamp, chosen)
+    chosen = np.where((_hash(x, y, z, seed) < 0.006), lamp, chosen)
     # Holes let the sky through
-    shell &= (_hash(x // 4, y // 3, z // 4, seed + 1) > 0.10) | (chosen == lamp)
+    shell &= (_hash(x // 5, y // 3, z // 5, seed + 1) > 0.42) | (chosen == lamp)
     view[shell] = chosen[shell]
-    # Blossoms inside, around the branch that carries it
-    core = (u * u + (v * 1.2) ** 2 + w * w < 0.16) & (patches < 0.55) & (view == 0)
-    view[core] = leaves
+    # Heaps of blossoms, flat below and round above, hollow so that they stay light
+    heaps = [(0.0, 0.0, 0.0, 0.62)]
+    for k in range(7):
+        a = turn + (k + rng.uniform(-0.3, 0.3)) * math.tau / 7
+        reach = rng.uniform(0.42, 0.66)
+        heaps.append((math.cos(a) * reach, rng.uniform(-0.25, 0.2), math.sin(a) * reach, rng.uniform(0.3, 0.44)))
+    inside = np.zeros(view.shape, bool)
+    for a, b, c, size in heaps:
+        down = np.where(v < b, 2.2, 1.0)
+        inside |= (u - a) ** 2 + ((v - b) * down * 0.8) ** 2 + (w - c) ** 2 < (size * (0.93 + 0.14 * _hash(x // 2, y // 2, z // 2, seed + 2))) ** 2
+    deep = inside.copy()
+    for axis in range(3):
+        for shift in (2, -2):
+            deep &= np.roll(inside, shift, axis)
+    blossoms = inside & ~deep & (view == 0)
+    view[blossoms] = leaves
+    view[blossoms & (_hash(x, y, z, seed + 3) < 0.005)] = lamp
 
 
 def crown(world, rng):
     placed = []
 
     def try_cloud(x, y, z, rx, ry):
-        if y + ry > CROWN_TOP or any(math.hypot(x - a, z - b) < (rx + r) * 0.72 and abs(y - h) < (ry + q) * 0.8 for a, h, b, r, q in placed):
+        if y + ry > CROWN_TOP or any(math.hypot(x - a, z - b) < (rx + r) * 0.56 and abs(y - h) < (ry + q) * 0.62 for a, h, b, r, q in placed):
             return
         placed.append((x, y, z, rx, ry))
         cloud(world, x, y, z, rx, ry, 100 + len(placed))
@@ -395,7 +417,7 @@ def crown(world, rng):
         for one, two in zip(points, points[1:]):
             beam(world, [one, two], cream(rng), twist=rng.uniform(-0.6, 0.6))
         x, y, z, _ = points[-1]
-        try_cloud(x, y + 4, z, rng.uniform(18, 23), rng.uniform(10, 13))
+        try_cloud(x, y + 4, z, rng.uniform(23, 29), rng.uniform(12, 15))
         # Twigs that fork off each bend, with a cloud on some
         for n, (x, y, z, size) in enumerate(points[1:], 1):
             for side in (-1, 1):
@@ -405,7 +427,7 @@ def crown(world, rng):
                 end = (x + math.cos(b + side * 0.4) * far, y + rng.uniform(4, 13), z + math.sin(b + side * 0.4) * far, 0.7)
                 beam(world, [(x, y, z, max(size * 0.6, 0.9)), mid, end], "bone_block", twist=0.4)
                 if n > 1 or (side + k) % 2 == 0:
-                    try_cloud(end[0], end[1] + 3, end[2], rng.uniform(13, 19), rng.uniform(8, 12))
+                    try_cloud(end[0], end[1] + 3, end[2], rng.uniform(17, 24), rng.uniform(10, 14))
                 # Branch ends hang down like roots
                 if rng.random() < 0.6:
                     hang(world, mid, rng)
@@ -414,8 +436,21 @@ def crown(world, rng):
 
     # The leader, straight up
     beam(world, [(0, 228, 0, 7.5), (4, 252, -3, 5), (-2, 272, 2, 3.2), (3, 290, 5, 1.8)], "smooth_sandstone", twist=0.4)
-    for x, y, z, rx, ry in ((3, 296, 5, 21, 13), (22, 276, -14, 15, 9), (-20, 278, 13, 15, 9)):
+    for x, y, z, rx, ry in ((3, 296, 5, 27, 14), (26, 280, -18, 22, 12), (-26, 281, 16, 22, 12), (20, 278, 24, 21, 11), (-18, 279, -26, 21, 11)):
         try_cloud(x, y, z, rx, ry)
+
+    skylights(world)
+
+
+def skylights(world):
+    """Lets daylight through the crown. Leaves stop it but glass doesn't, so a few columns get glass for leaves.
+
+    No column is more than two blocks from one of them, so what is below stays nearly as bright as under open sky.
+    """
+    reach = 130
+    view, (x, _, z) = world.region(-reach, 190, -reach, reach, CROWN_TOP, reach)
+    dark = (view == world.id("cherry_leaves[persistent=true]")) | (view == world.id("pearlescent_froglight"))
+    view[dark & ((x * 5 + z) % 13 == 0)] = world.id("pink_stained_glass")
 
 
 def hang(world, start, rng):

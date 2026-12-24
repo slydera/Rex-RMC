@@ -1,13 +1,9 @@
-"""Draws the textures of the world selector: python3 art/build_worlds_gui.py [--islands]
+"""Draws the textures of the world selector: python3 art/build_worlds_gui.py
 
-Needs Pillow and numpy. With --islands it also takes the pictures of the islands from src/main/resources/worlds, which
-needs what art/natura/preview.py needs.
+Needs Pillow and numpy. The picture of the island comes from art/natura/island_picture.py.
 """
 
 import json
-import struct
-import sys
-import zlib
 from pathlib import Path
 
 import numpy as np
@@ -92,57 +88,8 @@ def cloud():
     save_smooth(white(alpha * np.clip(1.15 - y / 64, 0.2, 1)), "cloud")
 
 
-def island(name):
-    """The island from the south-east, without perspective, on a transparent background."""
-    sys.path.insert(0, str(ROOT / "art/natura"))
-    from preview import shot
-    from voxels import World
-
-    data = (ROOT / f"src/main/resources/worlds/{name}.bin").read_bytes()
-    at = 20
-    _, _, _, sections, size = struct.unpack(">4siiii", data[:at])
-    world = World()
-    palette = []
-
-    for _ in range(size):
-        length = struct.unpack_from(">H", data, at)[0]
-        palette.append(world.id(data[at + 2:at + 2 + length].decode().removeprefix("minecraft:")))
-        at += 2 + length
-
-    at += sections * 16 * 4
-    _, _, width, depth = struct.unpack_from(">iiii", data, at)
-    at += 16
-    lengths = struct.unpack_from(f">{width * depth}i", data, at)
-    at += 4 * len(lengths)
-
-    for i, length in enumerate(lengths):
-        if not length:
-            continue
-
-        blocks, p = zlib.decompress(data[at:at + length]), 0
-        at += length
-        x, z = i // depth * 16, i % depth * 16
-
-        for section in range(sections):
-            p += 1
-
-            if blocks[p - 1]:
-                ids = np.frombuffer(blocks, ">u2", 4096, p).reshape(16, 16, 16)
-                world.a[x:x + 16, section * 16:section * 16 + 16, z:z + 16] = np.array(palette, np.uint16)[ids].transpose(2, 0, 1)
-                p += 8192
-
-    picture = shot(world, None, (420, 330, 560), (0, 10, 0), ortho=560, size=(1024, 1024), transparent=True)
-    box = picture.getbbox()
-    side = max(box[2] - box[0], box[3] - box[1]) + 8
-    x, y = (box[0] + box[2] - side) // 2, (box[1] + box[3] - side) // 2
-    save_smooth(picture.crop((x, y, x + side, y + side)).resize((512, 512), Image.LANCZOS), name)
-
-
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     icon()
     glow()
     cloud()
-
-    if "--islands" in sys.argv:
-        island("natura")

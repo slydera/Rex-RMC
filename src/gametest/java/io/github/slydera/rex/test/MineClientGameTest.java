@@ -33,10 +33,10 @@ public class MineClientGameTest implements FabricClientGameTest {
 			new View("south", new Vec3(0, 84, 150), new Vec3(0, 84, 0)),
 			new View("mine", new Vec3(0, 60, 20), new Vec3(0, 40, -20)),
 			new View("mine_up", new Vec3(0, 62, 20), new Vec3(0, 100, 0)),
-			new View("town", new Vec3(-70, 70, 40), new Vec3(-140, 72, 40)),
+			new View("town", new Vec3(-80, 69.6, 28), new Vec3(-125, 80, 27)),
 			new View("highlands", new Vec3(60, 100, 40), new Vec3(140, 80, -40)),
-			new View("lowlands", new Vec3(20, 90, 110), new Vec3(120, 66, 150)),
-			new View("aerial", new Vec3(150, 170, 230), new Vec3(0, 70, 0)),
+			new View("village", new Vec3(56, 92, 40), new Vec3(88, 66, 84)),
+			new View("aerial", new Vec3(-90, 200, 210), new Vec3(0, 110, 0)),
 			new View("below", new Vec3(-260, -20, 260), new Vec3(0, 0, 0)),
 	};
 	private static final int RENDER_DISTANCE = 18;
