@@ -135,7 +135,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 
 ![The admin panel](docs/panel.png)
 
-`/rex panel` opens it for operators, and in single player when the world allows cheats. It has about 200 settings:
+`/rex panel` opens it for operators and for the owner of a single player world. The first time after joining, a warning comes up. After *Yes, continue*, everyone sees in the chat that the panel is in use, and cheats are turned on if the world didn't have them. They stay on. Friends in a world that is open to LAN don't get them. It has about 200 settings:
 
 - **Abilities:** choose a pickaxe first, for now the Prism of Chaos. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
