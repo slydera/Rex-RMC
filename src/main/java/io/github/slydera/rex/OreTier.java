@@ -7,8 +7,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 /**
- * The rarity tiers of REx: Reincarnated, from common to rare, with the colours of its wiki. The game's rarest tiers have
- * no match in Minecraft yet. Which item is in which tier is set by the item tags {@code rex:tier/<name>}.
+ * The rarity tiers of REx: Reincarnated, from common to rare, with the colours of its wiki. Nothing is above
+ * Mythic yet, those tiers are for later. Which item is in which tier is set by the item tags {@code rex:tier/<name>}.
  */
 public enum OreTier {
 	LAYER("layer", 0x8F8F8F),
