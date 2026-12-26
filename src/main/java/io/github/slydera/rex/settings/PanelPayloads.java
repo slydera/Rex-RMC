@@ -61,6 +61,28 @@ public final class PanelPayloads {
 		}
 	}
 
+	/** To the client: ask whether to go on, before the panel opens. @param enables whether that turns cheats on */
+	public record Warning(boolean enables) implements CustomPacketPayload {
+		public static final Type<Warning> TYPE = new Type<>(RexMod.id("panel_warning"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Warning> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Warning::enables, Warning::new);
+
+		@Override
+		public Type<Warning> type() {
+			return TYPE;
+		}
+	}
+
+	/** To the server: yes, open the panel. */
+	public record Accept() implements CustomPacketPayload {
+		public static final Type<Accept> TYPE = new Type<>(RexMod.id("panel_accept"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Accept> CODEC = StreamCodec.unit(new Accept());
+
+		@Override
+		public Type<Accept> type() {
+			return TYPE;
+		}
+	}
+
 	/** To the server: show the settings of somebody else. */
 	public record View(Optional<UUID> target) implements CustomPacketPayload {
 		public static final Type<View> TYPE = new Type<>(RexMod.id("panel_view"));

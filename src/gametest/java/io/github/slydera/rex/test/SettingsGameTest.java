@@ -37,6 +37,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
@@ -208,6 +210,37 @@ public class SettingsGameTest {
 
 	private static long heard(ServerPlayer player, SoundEvent sound) {
 		return PrismGameTest.sent(player).stream().filter(packet -> packet instanceof ClientboundSoundPacket one && one.getSound().value() == sound).count();
+	}
+
+	@GameTest
+	public void everybodyKnowsWhoUsesThePanel(GameTestHelper helper) {
+		ServerPlayer admin = PrismGameTest.player(helper);
+		ServerPlayer other = PrismGameTest.player(helper);
+		MinecraftServer server = admin.level().getServer();
+		boolean cheats = server.getWorldData().isAllowCommands();
+		AdminPanel.accept(admin);
+		helper.assertFalse(AdminPanel.mayOpen(admin) || AdminPanel.mayUse(admin), "Somebody without rights can open the panel");
+		helper.assertValueEqual(server.getWorldData().isAllowCommands(), cheats, "cheats after somebody without rights said yes");
+		helper.assertTrue(notices(other) == 0, "The panel of somebody without rights was announced");
+		server.getPlayerList().op(admin.nameAndId(), Optional.of(LevelBasedPermissionSet.GAMEMASTER), Optional.empty());
+
+		try {
+			AdminPanel.accept(admin);
+			AdminPanel.accept(admin);
+			helper.assertValueEqual(notices(other), 1L, "notices in the chat of somebody else");
+		} finally {
+			server.getPlayerList().deop(admin.nameAndId());
+		}
+
+		PrismGameTest.leave(admin);
+		PrismGameTest.leave(other);
+		helper.succeed();
+	}
+
+	/** How often the game of this player was told in the chat that somebody uses the panel. */
+	private static long notices(ServerPlayer player) {
+		return PrismGameTest.sent(player).stream().filter(packet -> packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()
+				&& chat.content().getContents() instanceof TranslatableContents text && text.getKey().startsWith("chat.rex.panel.")).count();
 	}
 
 	@GameTest(maxTicks = 200)

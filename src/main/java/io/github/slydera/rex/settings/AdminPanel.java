@@ -2,9 +2,11 @@ package io.github.slydera.rex.settings;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -20,7 +22,9 @@ import io.github.slydera.rex.ore.Ores;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -49,6 +53,8 @@ public final class AdminPanel {
 
 	/** Who has the panel open, and whose settings they look at. */
 	private static final Map<ServerPlayer, Optional<UUID>> VIEWERS = new HashMap<>();
+	/** Who has said yes to the warning since they joined. */
+	private static final Set<UUID> ACCEPTED = new HashSet<>();
 	private static List<PanelPayloads.Person> online = List.of();
 
 	private AdminPanel() {
@@ -56,12 +62,15 @@ public final class AdminPanel {
 
 	public static void init() {
 		PayloadTypeRegistry.clientboundPlay().registerLarge(PanelPayloads.State.TYPE, PanelPayloads.State.CODEC, 1 << 20);
+		PayloadTypeRegistry.clientboundPlay().register(PanelPayloads.Warning.TYPE, PanelPayloads.Warning.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Accept.TYPE, PanelPayloads.Accept.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.View.TYPE, PanelPayloads.View.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Change.TYPE, PanelPayloads.Change.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Reset.TYPE, PanelPayloads.Reset.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Act.TYPE, PanelPayloads.Act.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Close.TYPE, PanelPayloads.Close.CODEC);
 
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.Accept.TYPE, (payload, context) -> accept(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.View.TYPE, (payload, context) -> {
 			if (mayUse(context.player())) {
 				show(context.player(), payload.target(), false);
@@ -85,21 +94,57 @@ public final class AdminPanel {
 				}
 			}
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> VIEWERS.clear());
+		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> ACCEPTED.remove(listener.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			VIEWERS.clear();
+			ACCEPTED.clear();
+		});
 	}
 
 	public static boolean mayUse(ServerPlayer player) {
 		return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
 	}
 
-	/** Shows a player their own settings. Returns false if their game doesn't know the panel. */
+	/** Also whoever owns a single player world without cheats, as they can turn those on. Nobody else can. */
+	public static boolean mayOpen(ServerPlayer player) {
+		return mayUse(player) || player.level().getServer().isSingleplayerOwner(player.nameAndId());
+	}
+
+	/** Shows a player their own settings, the first time after a warning. Returns false if their game doesn't know the panel. */
 	public static boolean open(ServerPlayer player) {
 		if (!ServerPlayNetworking.canSend(player, PanelPayloads.State.TYPE)) {
 			return false;
 		}
 
-		show(player, Optional.of(player.getUUID()), true);
+		if (mayUse(player) && ACCEPTED.contains(player.getUUID())) {
+			show(player, Optional.of(player.getUUID()), true);
+		} else {
+			ServerPlayNetworking.send(player, new PanelPayloads.Warning(!mayUse(player)));
+		}
+
 		return true;
+	}
+
+	/** After a yes to the warning: turns cheats on if they are off, tells everybody, and opens the panel. */
+	public static void accept(ServerPlayer player) {
+		if (!mayOpen(player)) {
+			return;
+		}
+
+		MinecraftServer server = player.level().getServer();
+		boolean enables = !mayUse(player);
+
+		if (enables) {
+			server.getWorldData().setAllowCommands(true);
+			server.getPlayerList().getPlayers().forEach(server.getPlayerList()::sendPlayerPermissionLevel);
+		}
+
+		if (ACCEPTED.add(player.getUUID()) || enables) {
+			server.getPlayerList().broadcastSystemMessage(Component.translatable(enables ? "chat.rex.panel.enabled" : "chat.rex.panel.used", player.getDisplayName())
+					.withStyle(ChatFormatting.GOLD), false);
+		}
+
+		open(player);
 	}
 
 	private static void show(ServerPlayer viewer, Optional<UUID> target, boolean open) {

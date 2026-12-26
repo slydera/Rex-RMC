@@ -15,6 +15,8 @@ import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.client.panel.AdminScreen;
+import io.github.slydera.rex.client.panel.WarningScreen;
+import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.RexSettings;
@@ -66,6 +68,16 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			server.runCommand("item replace entity @a hotbar.0 with rex:prism_of_chaos");
 			context.waitTicks(20);
 			singleplayer.getConnection().waitForChunksRender();
+			context.runOnClient(c -> c.player.connection.sendCommand("rex panel"));
+			context.waitFor(c -> c.gui.screen() instanceof WarningScreen);
+			context.waitTicks(3);
+			context.takeScreenshot("panel_warning_cheats_on");
+			answer(context, true);
+			context.waitFor(c -> c.gui.screen() instanceof AdminScreen);
+			context.setScreen(() -> null);
+			context.waitTicks(3);
+			context.takeScreenshot("panel_chat");
+			// Only the first time
 			open(context);
 
 			for (int i = 0; i < TABS.length; i++) {
@@ -229,7 +241,11 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			check(context, before.size() == 3 && after.equals(before), "After opening the world again " + before + " was " + after);
 			context.waitTicks(20);
 			check(context, context.computeOnClient(c -> RexSettings.shown().rarity(Ores.byId("amber"), Ores.byId("amber").rarity())) == 50.0, "The ore forgot its rarity");
-			open(context);
+			context.runOnClient(c -> c.player.connection.sendCommand("rex panel"));
+			context.waitFor(c -> c.gui.screen() instanceof WarningScreen);
+			answer(context, true);
+			context.waitFor(c -> c.gui.screen() instanceof AdminScreen);
+			context.waitTicks(3);
 
 			// All back to normal takes two clicks
 			Window window = window(context);
@@ -243,14 +259,36 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 		}
 
-		// A world without cheats says what is missing
+		// A world without cheats gets them only after a yes
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().adjustSettings(creator -> creator.setAllowCommands(false)).create()) {
+			TestServerContext server = singleplayer.getServer();
 			context.waitTicks(20);
-			context.runOnClient(c -> c.player.connection.sendCommand("rex panel"));
+
+			for (boolean yes : new boolean[] {false, true}) {
+				context.runOnClient(c -> c.player.connection.sendCommand("rex panel"));
+				context.waitFor(c -> c.gui.screen() instanceof WarningScreen);
+				context.waitTicks(3);
+				context.takeScreenshot("panel_warning_" + yes);
+				check(context, !server.computeOnServer(minecraft -> minecraft.getWorldData().isAllowCommands()), "Cheats are on before the answer");
+				answer(context, yes);
+				context.waitTicks(10);
+				check(context, server.computeOnServer(minecraft -> minecraft.getWorldData().isAllowCommands()) == yes, "Cheats don't follow the answer " + yes);
+				check(context, context.computeOnClient(c -> c.gui.screen() instanceof AdminScreen) == yes, "The panel doesn't follow the answer " + yes);
+			}
+
+			context.setScreen(() -> null);
+			context.runOnClient(c -> c.player.connection.sendCommand("gamemode creative"));
 			context.waitTicks(10);
-			context.takeScreenshot("panel_no_cheats");
-			check(context, context.computeOnClient(c -> c.gui.screen() == null), "The panel opened without cheats");
+			context.takeScreenshot("panel_cheats_enabled");
+			check(context, context.computeOnClient(c -> c.player.isCreative()), "Other cheats don't work");
 		}
+	}
+
+	/** Clicks one of the two buttons of the warning. */
+	private static void answer(ClientGameTestContext context, boolean yes) {
+		int[] button = context.computeOnClient(c -> c.gui.screen().children().stream().filter(StyledButton.class::isInstance).map(StyledButton.class::cast)
+				.skip(yes ? 1 : 0).findFirst().map(b -> new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2}).orElseThrow());
+		click(context, button[0], button[1]);
 	}
 
 	/** Every setting needs a name, and what it does. Only the client has the texts. */

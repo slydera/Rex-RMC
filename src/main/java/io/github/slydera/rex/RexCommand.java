@@ -23,7 +23,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class RexCommand {
 	private static final SimpleCommandExceptionType NOT_AN_OPERATOR = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.not_operator"));
-	private static final SimpleCommandExceptionType CHEATS_ARE_OFF = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.no_cheats"));
 	private static final SimpleCommandExceptionType NO_MOD = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.no_mod"));
 	private static final SimpleCommandExceptionType NO_ROOM = new SimpleCommandExceptionType(Component.translatable("commands.rex.cave.no_room"));
 
@@ -82,8 +81,8 @@ final class RexCommand {
 	private static int openPanel(CommandSourceStack source) throws CommandSyntaxException {
 		ServerPlayer player = source.getPlayerOrException();
 
-		if (!AdminPanel.mayUse(player)) {
-			throw (source.getServer().isSingleplayerOwner(player.nameAndId()) ? CHEATS_ARE_OFF : NOT_AN_OPERATOR).create();
+		if (!AdminPanel.mayOpen(player)) {
+			throw NOT_AN_OPERATOR.create();
 		}
 
 		if (!AdminPanel.open(player)) {
