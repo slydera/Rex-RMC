@@ -3,9 +3,14 @@ package io.github.slydera.rex.test;
 import java.util.function.BooleanSupplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.client.backpack.BackpackClient;
 import io.github.slydera.rex.client.backpack.BackpackScreen;
 import io.github.slydera.rex.client.backpack.ClientBackpack;
+import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Setting;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -22,6 +27,8 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 	private static final String[] LOOT = {"diamond 37", "emerald 12", "raw_gold 64", "redstone 64", "lapis_lazuli 48", "raw_iron 64", "coal 64",
 			"raw_copper 64", "cobblestone 64", "cobbled_deepslate 64", "dirt 64", "gravel 40", "oak_log 32", "ancient_debris 3", "obsidian 20",
 			"echo_shard 2", "stick 9", "granite 64", "tuff 64", "waxed_weathered_cut_copper_stairs 11", "amethyst_shard 33"};
+	/** With long names and large numbers. */
+	private static final String[] ORES = {"viscriol 2", "cryotic 1", "opal 5", "divinessence 7", "intoxium 3", "reflectix 21", "aesthetium 4", "amber 64", "chroma_contaris 33", "petrified_wood 9"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -153,7 +160,57 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("backpack_button_recipe_book");
 			context.setScreen(() -> null);
 			context.runOnClient(c -> c.options.guiScale().set(0));
+			rarities(context, server);
 		}
+	}
+
+	/** Each ore of the mines tells how rare it is, in the list and next to its picture. */
+	private static void rarities(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @a");
+
+		for (int i = 0; i < ORES.length; i++) {
+			server.runCommand("item replace entity @a inventory.%d with rex:%s".formatted(i, ORES[i]));
+		}
+
+		context.waitTicks(5);
+		context.getInput().pressKey(BackpackClient.KEY);
+		context.waitTicks(3);
+		int[] window = window(context);
+		click(context, window[2] - 35, window[3] - 108, 1);
+		context.waitTicks(4);
+		check(context, "Store all took no ores", () -> count(context, Ores.byId("viscriol").block().asItem()) == 2);
+		// Opened again, it starts with the rarest
+		context.getInput().pressKey(BackpackClient.KEY);
+		context.waitTicks(3);
+		context.getInput().pressKey(BackpackClient.KEY);
+		context.waitTicks(3);
+		context.getInput().setCursorPos(0, 0);
+		context.takeScreenshot("backpack_ore_rarity");
+		click(context, window[0] + 60, window[1] + 130, 1);
+		context.getInput().setCursorPos(0, 0);
+		context.takeScreenshot("backpack_ore_rarity_picked");
+
+		// An operator changes them while the screen is open
+		Setting tier = Settings.of(OreTier.MYTHIC);
+		Setting ore = Settings.of(Ores.byId("opal"));
+		server.runOnServer(minecraft -> {
+			RexSettings.setForEveryone(minecraft, tier, 100.0);
+			RexSettings.setForEveryone(minecraft, ore, 0.0);
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("backpack_ore_rarity_changed");
+		server.runOnServer(minecraft -> {
+			RexSettings.setForEveryone(minecraft, tier, null);
+			RexSettings.setForEveryone(minecraft, ore, null);
+		});
+
+		context.getInput().resizeWindow(640, 480);
+		context.runOnClient(c -> c.options.guiScale().set(2));
+		context.waitTicks(5);
+		context.takeScreenshot("backpack_ore_rarity_smallest");
+		context.getInput().resizeWindow(1440, 900);
+		context.setScreen(() -> null);
+		context.runOnClient(c -> c.options.guiScale().set(0));
 	}
 
 	private static int[] window(ClientGameTestContext context) {

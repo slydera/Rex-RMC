@@ -41,6 +41,7 @@ Open it with **V** (change it under Controls) or with the button next to the rec
 - **Take:** pick a row and use the buttons, right-click a row for one, or Shift-click it for a stack.
 - **Store:** click a slot of your inventory, Shift-click it for everything of that kind, or press *Store all* for all blocks and ore materials outside the hotbar.
 - **Find:** search by name or tier, filter by kind, and sort by rarity, amount, name or most recent.
+- **Rarity:** each ore of the mines shows its 1 in X in small letters next to its name, and next to its picture when you pick it. The numbers are for the layers and without luck, and follow what the admin panel has changed.
 - **Auto-collect** switches the whole thing off, and mined blocks go to your inventory again.
 
 Tools, renamed items and other things that don't stack as plain items stay out. So do blocks that break on their own, such as the rest of a cactus.
