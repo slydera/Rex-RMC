@@ -327,6 +327,42 @@ public class PrismGameTest {
 		helper.succeed();
 	}
 
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void miningDownTakesOneBlock(GameTestHelper helper) {
+		fill(helper, Blocks.STONE);
+		ServerPlayer player = player(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos feet = player.blockPosition();
+		BlockPos front = feet.south();
+		player.setYRot(Direction.SOUTH.toYRot());
+
+		// Straight down and at the floor ahead, standing and falling, also when the view is not that steep
+		for (boolean onGround : new boolean[] {true, false}) {
+			for (BlockPos floor : List.of(feet.below(), feet.offset(0, -1, 2))) {
+				player.setOnGround(onGround);
+				int before = stoneLeft(helper);
+				player.gameMode.destroyBlock(floor);
+				helper.assertValueEqual(before - stoneLeft(helper), 1, "blocks gone at " + floor.subtract(feet) + (onGround ? "" : " in the air"));
+				level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+			}
+		}
+
+		// Falling down the shaft, the edge of it can be at the level of the feet
+		player.setXRot(85.0F);
+		int before = stoneLeft(helper);
+		player.gameMode.destroyBlock(feet.east());
+		helper.assertValueEqual(before - stoneLeft(helper), 1, "blocks gone at the edge");
+		helper.assertTrue(level.getBlockState(front).is(Blocks.STONE), "The block in front is gone");
+
+		// Straight on again
+		player.setXRot(0.0F);
+		player.setOnGround(true);
+		player.gameMode.destroyBlock(front.above());
+		helper.assertTrue(level.getBlockState(front).isAir(), "There is no way through any more");
+		leave(player);
+		helper.succeed();
+	}
+
 	/** The same rate as without the extra blocks: 100 for 8,500 blocks, not 400. */
 	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
 	public void tunnelMiningDoesNotTriggerMoreAbilities(GameTestHelper helper) {

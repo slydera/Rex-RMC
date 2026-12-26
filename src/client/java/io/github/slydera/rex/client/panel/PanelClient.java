@@ -3,7 +3,6 @@ package io.github.slydera.rex.client.panel;
 import io.github.slydera.rex.ore.OreItem;
 import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.SettingValues;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -21,6 +20,6 @@ public final class PanelClient {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(PanelPayloads.Values.TYPE, (values, context) -> OreItem.shown = RexSettings.received(values));
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> OreItem.shown = SettingValues.NORMAL);
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> OreItem.shown = null);
 	}
 }

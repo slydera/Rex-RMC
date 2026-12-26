@@ -1,5 +1,6 @@
 package io.github.slydera.rex.ore;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import io.github.slydera.rex.OreTier;
@@ -16,8 +17,8 @@ import org.jspecify.annotations.Nullable;
 
 /** An ore in the inventory, which tells how rare it is. */
 public final class OreItem extends BlockItem {
-	/** What holds for the player of this game. Only the client sets it. */
-	public static volatile SettingValues shown = SettingValues.NORMAL;
+	/** What holds for the player of this game, or null for what is normal. Only the client sets it. */
+	public static volatile @Nullable SettingValues shown;
 
 	private final OreTier tier;
 	private final int rarity;
@@ -34,7 +35,8 @@ public final class OreItem extends BlockItem {
 	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(this.tier.displayName().withColor(this.tier.rgb));
-		double rarity = shown.rarity(Ores.byId(BuiltInRegistries.BLOCK.getKey(this.getBlock()).getPath()), this.rarity);
+		SettingValues values = Objects.requireNonNullElse(shown, SettingValues.NORMAL);
+		double rarity = values.rarity(Ores.byId(BuiltInRegistries.BLOCK.getKey(this.getBlock()).getPath()), this.rarity);
 		builder.accept(Ores.chance(rarity <= 0.0 ? 0 : (int) Math.max(1L, Math.round(rarity))).withStyle(ChatFormatting.GRAY));
 
 		if (this.cave != null) {

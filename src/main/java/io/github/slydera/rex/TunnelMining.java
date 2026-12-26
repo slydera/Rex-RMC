@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 public final class TunnelMining {
 	/** The height of a jump, rounded up. */
 	private static final int JUMP_HEIGHT = 2;
+	/** Looking down more steeply than this, in degrees, is digging a shaft and not a tunnel. */
+	private static final float STEEP = 70.0F;
 
 	private TunnelMining() {
 	}
@@ -30,14 +32,19 @@ public final class TunnelMining {
 
 	/**
 	 * Mines the block below the mined one and the two in front of the player, however far away the mined one is.
-	 * They charge Chaotization like any other, but never roll for abilities.
+	 * They charge Chaotization like any other, but never roll for abilities. Whoever mines down only gets the block they aim at.
 	 */
 	static void mineExtraBlocks(ServerPlayer player, BlockPos mined, ItemStack tool) {
 		if (!isEnabled(player)) {
 			return;
 		}
 
-		int feetLevel = feetLevel(player);
+		int feetLevel = feetLevel(player, mined);
+
+		if (mined.getY() < feetLevel || player.getXRot() > STEEP) {
+			return;
+		}
+
 		BlockPos below = mined.below();
 
 		if (below.getY() >= feetLevel) {
@@ -62,8 +69,12 @@ public final class TunnelMining {
 		return toX < toZ ? new BlockPos(blockX + (x > 0.0 ? 1 : -1), y, blockZ) : new BlockPos(blockX, y, blockZ + (z > 0.0 ? 1 : -1));
 	}
 
-	/** The lowest layer of a tunnel at the player's height. What is below it is floor, and stays. */
-	private static int feetLevel(ServerPlayer player) {
+	/**
+	 * The lowest layer of a tunnel at the player's height. What is below it is floor, and stays.
+	 *
+	 * @param mined is gone already, but was floor if it is below the player
+	 */
+	private static int feetLevel(ServerPlayer player, BlockPos mined) {
 		// Half a block up, for floors that are a little lower than a full block
 		BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.5, player.getZ());
 
@@ -72,7 +83,7 @@ public final class TunnelMining {
 			for (int i = 0; i <= JUMP_HEIGHT; i++) {
 				BlockPos floor = feet.below(i + 1);
 
-				if (!player.level().getBlockState(floor).getCollisionShape(player.level(), floor).isEmpty()) {
+				if (floor.equals(mined) || !player.level().getBlockState(floor).getCollisionShape(player.level(), floor).isEmpty()) {
 					return floor.getY() + 1;
 				}
 			}
