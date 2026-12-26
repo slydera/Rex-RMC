@@ -99,6 +99,8 @@ The ores are listed in [`ores.json`](src/main/resources/ores.json). [`art/ores`]
 
 ## The caves
 
+![The caves](docs/caves.png)
+
 While you mine, you sometimes break into a cave. It opens from the block you mined and leads away from you, and is anything from a small hollow of 150 blocks to a row of halls with 9,000. About half of them are made of the rock of the layers and have their ores. The others are one of the eight special types of World 1, in any layer, with walls of their own block and their own list of ores, many of which are more common there than in the layers. Five ores are found nowhere else.
 
 | Cave | Made of | 1 in | Ores only found there |
@@ -116,7 +118,7 @@ The other cave ores of World 1 are Exotic or rarer, and those tiers are not in y
 
 **How a cave is rolled**
 
-- Each block that you mine by hand has a chance of 1 in 1,000 to open a cave, each one mined by an ability 1 in 10,000. The wiki doesn't say how often REx has caves, so these numbers were picked for this mod: about one a minute if you mine without a break with the Prism of Chaos.
+- Each block that you mine by hand has a chance of 1 in 1,000 to open a cave, each one mined by an ability 1 in 10,000. The wiki doesn't say how often REx has caves. In a [video](https://www.youtube.com/watch?v=iBR1UJbTwjc), a player counted 6 in about 8,000 blocks. Abilities mine so many blocks that they need a lower chance: together it is about one cave a minute if you mine without a break with the Prism of Chaos.
 - Then the type is rolled, with the rarities of the [wiki](https://rex-reincarnated.fandom.com/wiki/Caves) in the table. Luck changes neither of the two.
 - Both have the same protection from droughts as the ores.
 - The walls are rolled for ores when the cave opens, with the luck of the block that opened it. More of the cave's rock is behind them, and is rolled when you uncover it, like all rock.

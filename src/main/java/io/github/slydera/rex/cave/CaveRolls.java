@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Decides when mining breaks into a cave, and into which type. The game's wiki only knows the types and their rarities, not
- * how often there is a cave at all. So that was picked for this mod: with the Prism of Chaos, which mines about 170 blocks
- * a second, a cave turns up about once a minute, and with a plain pickaxe about every ten minutes.
+ * how often there is a cave at all. A player who counted in a video met 6 in about 8,000 blocks, which fits for mining by
+ * hand. With the Prism of Chaos, which mines about 170 blocks a second, a cave turns up about once a minute.
  */
 public final class CaveRolls {
 	/** One in this many blocks that a player mines by hand opens a cave. */
