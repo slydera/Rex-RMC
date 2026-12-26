@@ -420,7 +420,7 @@ public class PrismClientGameTest implements FabricClientGameTest {
 		cave(server, 12, 15, -11, 6);
 		pose(context, singleplayer, server, new Vec3(0.5, FLOOR + 1, 0.5), 0, -35, new Vec3(-9.5, FLOOR + 6.0, -9.5), new Vec3(0.3, FLOOR + 6.3, 2.0));
 		start(server, "pyramid", 1);
-		context.waitTicks(14);
+		context.waitTicks(13);
 		context.takeScreenshot(galleryShot("gallery_pyramidical_rupture").withDeltaTicks(0.3F));
 		context.waitTicks(20);
 
