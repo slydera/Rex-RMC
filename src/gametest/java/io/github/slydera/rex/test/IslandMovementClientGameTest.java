@@ -1,7 +1,10 @@
 package io.github.slydera.rex.test;
 
+import java.util.Map;
+
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.mine.IslandMovement;
+import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Settings;
 import io.github.slydera.rex.mine.MineWorld;
@@ -57,6 +60,13 @@ public class IslandMovementClientGameTest implements FabricClientGameTest {
 			check(Math.abs(changedSpeed / usualSpeed - 3.0) < 0.1, "The admin panel makes players " + changedSpeed / usualSpeed + " times as fast instead of 3");
 			check(changedHeight < 1.3, "The admin panel can't turn the second jump off");
 			server.runOnServer(minecraft -> RexSettings.resetFor(minecraft.getPlayerList().getPlayers().getFirst(), setting -> true));
+			// The switches of /rex settings
+			server.runOnServer(minecraft -> PlayerChoices.choose(minecraft.getPlayerList().getPlayers().getFirst(), Map.of(Settings.ISLAND_FAST.id, false, Settings.ISLAND_JUMPS.id, false)));
+			double slowSpeed = run(context, server, "rex:natura", ISLAND_FLOOR, false);
+			double lowHeight = doubleJump(context, server, "rex:natura", ISLAND_FLOOR);
+			check(Math.abs(slowSpeed / usualSpeed - 1.0) < 0.05, "Players who turned the speed off are " + slowSpeed / usualSpeed + " times as fast");
+			check(lowHeight < 1.3, "Players who turned the second jump off get " + lowHeight + " blocks high");
+			server.runOnServer(minecraft -> PlayerChoices.choose(minecraft.getPlayerList().getPlayers().getFirst(), Map.of(Settings.ISLAND_FAST.id, true, Settings.ISLAND_JUMPS.id, true)));
 
 			RexMod.LOGGER.info("[island] Blocks per second: {} usually, {} on the island, {} there while jumping, {} in the mine. Height of two jumps: {}, {}, {}",
 					usualSpeed, islandSpeed, islandJumping, mineSpeed, usualHeight, islandHeight, mineHeight);

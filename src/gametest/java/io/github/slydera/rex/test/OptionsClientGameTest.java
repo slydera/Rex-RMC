@@ -183,13 +183,6 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 
 			context.getInput().resizeWindow(1440, 900);
 
-			for (int guiScale = 1; guiScale <= 4; guiScale++) {
-				int next = guiScale;
-				context.runOnClient(c -> c.options.guiScale().set(next));
-				context.waitTicks(3);
-				context.takeScreenshot("options_scale_" + guiScale);
-			}
-
 			context.runOnClient(c -> c.options.guiScale().set(0));
 			context.waitTicks(3);
 
@@ -201,6 +194,24 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			context.waitTicks(4);
 			check(context, own(server).isEmpty(), "Reset left " + own(server));
 			check(context, context.computeOnClient(c -> List.of(Option.values()).stream().allMatch(Option::isOn)), "Not everything is on again");
+
+			// With some on and some off, for the picture in the README
+			page(context, Option.Page.SOUNDS);
+			context.runOnClient(c -> PlayerOptions.choose(List.of(Option.SOUND_BLOCKS, Option.SOUND_EXPERIENCE), false));
+			context.getInput().setCursorPos(0, 0);
+
+			for (int guiScale = 1; guiScale <= 4; guiScale++) {
+				int next = guiScale;
+				context.runOnClient(c -> c.options.guiScale().set(next));
+				context.waitTicks(3);
+				context.takeScreenshot("options_scale_" + guiScale);
+			}
+
+			context.runOnClient(c -> {
+				c.options.guiScale().set(0);
+				PlayerOptions.reset();
+			});
+			context.waitTicks(3);
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitTicks(3);
 			check(context, context.computeOnClient(c -> c.gui.screen() == null), "The inventory key did not close the settings");
