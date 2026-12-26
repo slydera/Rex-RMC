@@ -86,10 +86,19 @@ public class ToggleMiningClientGameTest implements FabricClientGameTest {
 			select(context, 0);
 			start(context, server);
 			context.getInput().pressKey(InputConstants.KEY_B);
-			context.waitTicks(5);
+			context.waitTicks(3);
+			mined = mined(server);
+			context.waitTicks(15);
+			check(context, mined(server) >= mined + 2, "Behind a screen it mined " + (mined(server) - mined));
 			context.getInput().pressKey(InputConstants.KEY_B);
-			context.waitTicks(5);
-			check(context, !isMining(context), "It goes on after a screen");
+			context.waitTicks(3);
+			mined = mined(server);
+			// Turned, as nothing is left in reach
+			server.runCommand("tp @a 0.5 %d 1.5 12 0".formatted(FLOOR + 1));
+			context.waitTicks(15);
+			check(context, isMining(context) && mined(server) >= mined + 2, "After a screen it mined " + (mined(server) - mined));
+			click(context);
+			context.waitTicks(3);
 
 			start(context, server);
 			server.runCommand("tp @a 0.5 %d 20.5 180 0".formatted(FLOOR + 1));

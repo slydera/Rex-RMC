@@ -175,10 +175,17 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 Press **B** (changeable in Controls) or type `/rex settings`. They are for every player, without operator rights or cheats. They only count for whoever changes them:
 
 - **Gameplay:** the speed and the double jump on the island.
-- **Mining:** toggle mining and tunnel mining. With *Toggle mining*, one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you open a screen, take something else in your hand or are teleported. Clicks on mobs still hit them. It is off at first.
+- **Mining:**
+  - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
+  - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
+  - *Tunnel mining*.
 - **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, night vision and the backpack.
 - **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
+
+Toggle mining and auto walk go on while a screen is open, the game is in the pause menu or you are in another window. A single player world doesn't pause as long as one of them runs. Worlds that are open to LAN never pause.
+
+In a mine world there is also a button that teleports you to the surface, where you arrived.
 
 *All on* and *All off* switch the whole page. Your game keeps what you chose in `config/rex.json`, so it is the same in every world and on every server with the mod. There is nothing in it that makes the game easier than normal, and the server only accepts those switches.
 

@@ -2,45 +2,45 @@ package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.client.options.Option;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import io.github.slydera.rex.mixin.client.MinecraftAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 /**
  * With {@link Option#TOGGLE_MINING}, one click starts mining and the next one stops it. Unlike Minecraft's own toggle for this
  * button it is only for tools, so that a sword doesn't dig after a fight, and the click that stops doesn't mine another block.
  */
 public final class ToggleMining {
-	/** Further than anyone moves in a tick, so the player was sent somewhere, for example back to the island by a mine reset. */
-	private static final double SENT_AWAY = 8.0;
-
 	private static boolean mining;
 	/** After the click that stops, until the button is up again. */
 	private static boolean letGo;
-	private static @Nullable LocalPlayer player;
-	private static Vec3 position = Vec3.ZERO;
 
 	private ToggleMining() {
 	}
 
-	static void init() {
-		ClientTickEvents.START_CLIENT_TICK.register(client -> {
-			if (mining && !mayGoOn(client)) {
-				mining = false;
-			}
+	static void startTick(Minecraft client, boolean undisturbed) {
+		if (mining && !(undisturbed && canMine(client))) {
+			mining = false;
+		}
 
-			player = client.player;
-			position = player == null ? Vec3.ZERO : player.position();
+		if (mining) {
+			// Minecraft wants the button to be pressed again after a screen
+			client.missTime = 0;
+		}
 
-			if (!client.options.keyAttack.isDown()) {
-				letGo = false;
-			}
-		});
+		if (!client.options.keyAttack.isDown()) {
+			letGo = false;
+		}
+	}
+
+	/** Minecraft itself doesn't mine behind a screen. */
+	static void endTick(Minecraft client) {
+		if (mining && client.gui.screen() != null && client.gui.overlay() == null && client.player != null && client.level != null && !client.isPaused()) {
+			client.missTime = 0;
+			((MinecraftAccessor) client).rex$continueAttack(true);
+		}
 	}
 
 	public static boolean isMining() {
@@ -73,10 +73,5 @@ public final class ToggleMining {
 		ItemStack held = client.player.getMainHandItem();
 		return Option.TOGGLE_MINING.isOn() && !client.options.toggleAttack().get() && !client.player.isSpectator()
 				&& (held.is(RexItems.PRISM_OF_CHAOS) || held.is(ItemTags.MINING_ENCHANTABLE));
-	}
-
-	private static boolean mayGoOn(Minecraft client) {
-		return client.player != null && client.player == player && client.player.isAlive() && client.gui.screen() == null
-				&& client.player.position().distanceToSqr(position) < SENT_AWAY * SENT_AWAY && canMine(client);
 	}
 }

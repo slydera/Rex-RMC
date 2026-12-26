@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ChaotizeKey;
 import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.ui.Popup;
 import io.github.slydera.rex.mine.MineWorld;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -12,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Util;
 
 /**
  * Night vision that players switch on with a key and that ends when they leave the mine world. It is not the effect of the
@@ -22,7 +22,6 @@ public final class NightVision {
 	public static final Identifier POST_EFFECT = RexMod.id("night_vision");
 	static final KeyMapping KEY = new KeyMapping("key.rex.night_vision", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, ChaotizeKey.CATEGORY);
 	private static boolean on;
-	private static long switchedAt = Long.MIN_VALUE / 2;
 
 	private NightVision() {
 	}
@@ -36,11 +35,6 @@ public final class NightVision {
 		return on;
 	}
 
-	/** How long ago the player pressed the key, in milliseconds. */
-	static long sinceSwitched() {
-		return Util.getMillis() - switchedAt;
-	}
-
 	private static void tick(Minecraft client) {
 		boolean pressed = false;
 
@@ -52,7 +46,7 @@ public final class NightVision {
 			on = false;
 		} else if (pressed && client.gui.screen() == null) {
 			on = !on;
-			switchedAt = Util.getMillis();
+			Popup.show(KEY, on ? "mine.night_vision.on" : "mine.night_vision.off", on);
 
 			if (Option.SOUND_NIGHT_VISION.isOn()) {
 				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, on ? 1.4F : 0.8F));

@@ -89,6 +89,17 @@ public final class MinePayloads {
 		}
 	}
 
+	/** To the server: take me out of the mine, to the spawn of the world I am in. */
+	public record Surface() implements CustomPacketPayload {
+		public static final Type<Surface> TYPE = new Type<>(RexMod.id("mine_surface"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Surface> CODEC = StreamCodec.unit(new Surface());
+
+		@Override
+		public Type<Surface> type() {
+			return TYPE;
+		}
+	}
+
 	/** To the server: I have jumped a second time in the air. */
 	public record DoubleJump() implements CustomPacketPayload {
 		public static final Type<DoubleJump> TYPE = new Type<>(RexMod.id("double_jump"));
