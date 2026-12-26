@@ -13,7 +13,7 @@ A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx
 
 Get it from the Tools tab, with `/give @s rex:prism_of_chaos`, or by crafting it: a netherite pickaxe in the centre, a nether star above, an echo shard below, prismarine crystals at the sides and amethyst shards in the corners.
 
-It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
+It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
 
 Each block you mine can also set off:
 
