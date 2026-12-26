@@ -11,8 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The pickaxes that one can choose from in the admin panel, in the order in which it shows them. A new one needs a line here,
- * its settings in {@link Settings} with sections of its own, and {@code gui.rex.panel.section.<section>} for each of those.
+ * The pickaxes that one can choose from in the pickaxes menu and in the admin panel, in the order in which they show them. A
+ * new one needs a line here, its settings in {@link Settings} with sections of its own, {@code gui.rex.panel.section.<section>}
+ * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
 public enum Pickaxe {
 	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, true,
@@ -37,8 +38,12 @@ public enum Pickaxe {
 		this.abilities = abilities;
 	}
 
+	public Item item() {
+		return this.item.get();
+	}
+
 	public ItemStack stack() {
-		return new ItemStack(this.item.get());
+		return new ItemStack(this.item());
 	}
 
 	public Component displayName() {

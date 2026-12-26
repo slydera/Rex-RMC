@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
@@ -26,7 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Pictures of the Worldloom, a gate and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
+ * Pictures of the Worldloom, a gate, the pickaxes menu and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
  * {@code -Pores=aesthetium,magma} picks the ores. Without a pack, this does nothing.
  */
 public class ShaderClientGameTest implements FabricClientGameTest {
@@ -81,6 +82,10 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		shaders(context, true);
 		context.waitTicks(40);
 		context.takeScreenshot("shaders_gate_on");
+		context.setScreen(PickaxesScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("shaders_pickaxes_on");
+		context.setScreen(() -> null);
 		server.runCommand("time set 18000");
 		context.waitTicks(40);
 		context.takeScreenshot("shaders_gate_on_night");

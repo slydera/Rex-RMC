@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **pickaxes menu**, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -29,6 +29,18 @@ The pickaxe's own luck of 2 multiplies with that of the ability. In the mines it
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
 All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance. The [admin panel](#the-admin-panel) changes them in the game.
+
+## The pickaxes menu
+
+![The pickaxes menu](docs/pickaxes.png)
+
+Press **P** (changeable in Controls) to see every pickaxe of the mod and which ones you own. Click one to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, luck, proc rate, reach and all of its abilities, each with its own chance and luck. The proc rate at the top is the chance that a block sets off any of them. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
+
+A pickaxe is owned once you have had it in your inventory, and stays owned if you lose it or die. For the others, the menu says how to get them.
+
+Minecraft uses P for its *Social Interactions* screen. As long as both are on the same key, the pickaxes menu opens. To use the other one too, give either a different key in Controls.
+
+**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
 ## The backpack
 
@@ -219,8 +231,8 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
-- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate and of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
 
