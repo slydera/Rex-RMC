@@ -21,7 +21,7 @@ public enum Worldknot {
 			new Thread("warmth", 0xFFA33A, Items.COPPER_INGOT, 4),
 			new Thread("light", 0xFFE24A, Items.TORCH, 8),
 			new Thread("life", 0x5BD75B, ItemTags.SAPLINGS, 1),
-			new Thread("sky", 0x4AA8FF, Items.DIAMOND, 2),
+			new Thread("sky", 0x4AA8FF, Items.DIAMOND, 1),
 			new Thread("depth", 0xB45CFF, Items.COBBLED_DEEPSLATE, 8),
 			new Thread("way", 0xF4F0FF, Items.COMPASS, 1)));
 
@@ -40,7 +40,7 @@ public enum Worldknot {
 	/**
 	 * One ingredient.
 	 *
-	 * @param id    its name in the language file
+	 * @param id    of the line in the language file that says where to find it
 	 * @param rgb   the colour in which it runs through the loom
 	 * @param item  what it is, or an item to show for it if there are several
 	 * @param count how many of them

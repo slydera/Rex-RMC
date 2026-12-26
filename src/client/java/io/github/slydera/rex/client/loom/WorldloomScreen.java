@@ -203,11 +203,9 @@ public final class WorldloomScreen extends AbstractContainerScreen<WorldloomMenu
 
 		if (index < Worldknot.THREADS && !this.menu.isComplete(index)) {
 			Worldknot.Thread thread = this.knot.threads.get(index);
-			String key = "gui.rex.worldloom.thread." + thread.id();
 			List<Component> lines = new ArrayList<>();
-			lines.add(Component.translatable(key).withColor(thread.rgb()));
-			lines.add(Component.translatable("gui.rex.worldloom.need", thread.count(), this.shown(index).getHoverName()));
-			lines.add(Component.translatable(key + ".hint").withStyle(ChatFormatting.GRAY));
+			lines.add(this.shown(index).getHoverName());
+			lines.add(Component.translatable("gui.rex.worldloom.hint." + thread.id()).withStyle(ChatFormatting.GRAY));
 			lines.add(Component.translatable("gui.rex.worldloom.have", this.owned(thread) + this.hoveredSlot.getItem().getCount()).withStyle(ChatFormatting.DARK_GRAY));
 			graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
 		} else if (index == WorldloomMenu.RESULT && !this.hoveredSlot.hasItem()) {

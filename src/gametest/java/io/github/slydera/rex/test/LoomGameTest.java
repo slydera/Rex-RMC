@@ -87,7 +87,7 @@ public class LoomGameTest {
 		inventory.add(new ItemStack(Items.REDSTONE, 3));
 		inventory.add(new ItemStack(Items.TORCH, 20));
 		inventory.add(new ItemStack(Items.DIAMOND, 1));
-		pack(player, Map.of(Items.REDSTONE, 10, Items.DIAMOND, 1, Items.COPPER_INGOT, 4, Items.CHERRY_SAPLING, 2, Items.COBBLED_DEEPSLATE, 7));
+		pack(player, Map.of(Items.REDSTONE, 10, Items.COPPER_INGOT, 4, Items.CHERRY_SAPLING, 2, Items.COBBLED_DEEPSLATE, 7));
 
 		WorldloomMenu menu = open(helper, player);
 		menu.clickMenuButton(player, WorldloomMenu.FILL);
@@ -165,10 +165,10 @@ public class LoomGameTest {
 		for (int i = 0; i < Worldknot.THREADS; i++) {
 			ItemStack stack = menu.getSlot(i).getItem();
 			boolean diamonds = menu.knot.threads.get(i).item() == Items.DIAMOND;
-			helper.assertTrue(diamonds ? stack.is(Items.DIAMOND) && stack.getCount() == 2 : stack.isEmpty(), "Slot " + i + " has " + stack);
+			helper.assertTrue(diamonds ? stack.is(Items.DIAMOND) && stack.getCount() == 1 : stack.isEmpty(), "Slot " + i + " has " + stack);
 		}
 
-		helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND), 62, "diamonds left");
+		helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND), 63, "diamonds left");
 		helper.assertValueEqual(player.getInventory().countItem(Items.EMERALD), 64, "emeralds left");
 		finish(helper, player);
 	}

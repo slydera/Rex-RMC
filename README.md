@@ -66,17 +66,15 @@ World 1 is locked until you craft your way in. It takes about as much as a first
 
 ![The screen of the Worldloom](docs/worldloom.png)
 
-| Thread | Items |
-|---|---|
-| Pulse | 4 Redstone Dust |
-| Warmth | 4 Copper Ingots |
-| Light | 8 Torches |
-| Life | any sapling |
-| Sky | 2 Diamonds |
-| Depth | 8 Cobbled Deepslate |
-| Heart of the knot | a Compass |
+- 4 Redstone Dust
+- 4 Copper Ingots
+- 8 Torches
+- any sapling
+- 1 Diamond
+- 8 Cobbled Deepslate
+- a Compass in the middle
 
-Point at a place to see what goes there and where to find it. *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you.
+Point at a place to see where to find what goes there. *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you.
 
 **3. Put the knot on the ground**, somewhere 3 blocks wide and 3 high. It grows into a gate. Walk through it, and World 1 is open to you for good, also after dying: from then on `/mine join` works from everywhere. If you break the gate, you get the knot back. Friends can walk through your gate too.
 

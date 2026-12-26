@@ -111,6 +111,11 @@ public class LoomClientGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> c.gui.toastManager().clear());
 		context.waitTicks(5);
 		context.takeScreenshot("gate_knot");
+		server.runCommand("item replace entity @a weapon.offhand with rex:worldknot_natura");
+		context.waitTicks(15);
+		context.takeScreenshot("gate_knot_both_hands");
+		server.runCommand("item replace entity @a weapon.offhand with minecraft:air");
+		context.waitTicks(5);
 		use(context);
 		look(context, server, floor.add(0.0, 0.0, 4.5), floor.add(0.0, 1.5, 0.0));
 		context.waitTicks(10);
