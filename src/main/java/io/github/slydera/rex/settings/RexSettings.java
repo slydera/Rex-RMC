@@ -157,7 +157,21 @@ public final class RexSettings {
 
 	/** For a switch that players may use themselves. If they choose what is usual, they go along when an operator changes that. */
 	public static void choose(ServerPlayer player, Setting setting, boolean on) {
-		setFor(player, setting, of(player.level().getServer()).on(setting) == on ? null : on ? 1.0 : 0.0);
+		choose(player, Map.of(setting, on));
+	}
+
+	/** Several at once. */
+	static void choose(ServerPlayer player, Map<Setting, Boolean> choices) {
+		SettingValues everyone = of(player.level().getServer());
+		Map<String, Double> changes = new HashMap<>(personal(player));
+		choices.forEach((setting, on) -> {
+			if (everyone.on(setting) == on) {
+				changes.remove(setting.id);
+			} else {
+				changes.put(setting.id, on ? 1.0 : 0.0);
+			}
+		});
+		keep(player, changes);
 	}
 
 	/** Moves what versions before 0.13.0 kept in an attachment of its own over to the settings. */
@@ -203,6 +217,13 @@ public final class RexSettings {
 	/** For a player's own game: what the server says that holds for them. */
 	public static SettingValues shown() {
 		return Objects.requireNonNullElse(shown, SettingValues.NORMAL);
+	}
+
+	/** Only for a player's own game: what they have just chosen, until the server says so too. */
+	public static void show(Setting setting, boolean on) {
+		Map<String, Double> values = new HashMap<>(shown().changed());
+		values.put(setting.id, on ? 1.0 : 0.0);
+		shown = new SettingValues(values, Map.of());
 	}
 
 	/** Only for a player's own game. @param values null after leaving the server */

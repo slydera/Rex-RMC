@@ -84,7 +84,8 @@ public class OreEffectClientGameTest implements FabricClientGameTest {
 	private static void crowd(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("tp @a 6.5 %d 5012.5 180 0".formatted(HEIGHT + 3));
 		context.waitTicks(20);
-		List<Ore> ores = Ores.ALL.stream().filter(ore -> ore.block() instanceof OreBlock).toList();
+		// Ores that are only in caves have no layer to show them in.
+		List<Ore> ores = Ores.ALL.stream().filter(ore -> ore.block() instanceof OreBlock && !ore.layers().isEmpty()).toList();
 		measure(context, "empty");
 		server.runOnServer(minecraft -> {
 			for (int i = 0; i < 144; i++) {

@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.github.slydera.rex.BackpackPayloads;
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.DeltaTracker;
@@ -88,7 +89,7 @@ final class BackpackFeed implements HudElement {
 		ROWS.removeIf(row -> now - row.lastGain > SHOW_MILLIS + FADE_MILLIS);
 		Minecraft client = Minecraft.getInstance();
 
-		if (ROWS.isEmpty() || client.gui.screen() instanceof BackpackScreen) {
+		if (ROWS.isEmpty() || !Option.PICKUPS.isOn() || client.gui.screen() instanceof BackpackScreen) {
 			return;
 		}
 

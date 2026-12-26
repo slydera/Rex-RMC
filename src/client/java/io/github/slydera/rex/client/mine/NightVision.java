@@ -3,6 +3,7 @@ package io.github.slydera.rex.client.mine;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ChaotizeKey;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.mine.MineWorld;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -52,7 +53,10 @@ public final class NightVision {
 		} else if (pressed && client.gui.screen() == null) {
 			on = !on;
 			switchedAt = Util.getMillis();
-			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, on ? 1.4F : 0.8F));
+
+			if (Option.SOUND_NIGHT_VISION.isOn()) {
+				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, on ? 1.4F : 0.8F));
+			}
 		}
 	}
 }

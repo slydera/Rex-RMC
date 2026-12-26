@@ -22,6 +22,7 @@ import io.github.slydera.rex.client.panel.SettingList.Fold;
 import io.github.slydera.rex.client.panel.SettingList.Heading;
 import io.github.slydera.rex.client.panel.SettingList.Row;
 import io.github.slydera.rex.client.panel.SettingList.SettingRow;
+import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.ore.Ore;
@@ -202,7 +203,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 				.selectedWhen(this.target::isEmpty)).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.everyone.tooltip")));
 		x -= 48;
 		this.addRenderableWidget(new StyledButton(x, y, 46, 14, () -> RexStyle.translated("panel.scope.me"), () -> this.view(Optional.of(this.self())))
-				.selectedWhen(() -> this.target.filter(this.self()::equals).isPresent())).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.me.tooltip")));
+				.selectedWhen(this::isForMe)).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.me.tooltip")));
 	}
 
 	@Override
@@ -242,7 +243,16 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		}
 	}
 
+	private boolean isForMe() {
+		return this.target.filter(this.self()::equals).isPresent();
+	}
+
 	private void reset(String page) {
+		if (this.isForMe()) {
+			// The place of a pickaxe begins with the page that it is on
+			PlayerOptions.forget(setting -> page.isEmpty() || page.startsWith(setting.page.id));
+		}
+
 		ClientPlayNetworking.send(new PanelPayloads.Reset(this.target, page));
 	}
 
@@ -442,6 +452,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			this.changes().remove(setting.id);
 		} else {
 			this.changes().put(setting.id, value);
+		}
+
+		if (this.isForMe()) {
+			PlayerOptions.forget(setting::equals);
 		}
 
 		ClientPlayNetworking.send(new PanelPayloads.Change(this.target, setting.id, Optional.ofNullable(value)));

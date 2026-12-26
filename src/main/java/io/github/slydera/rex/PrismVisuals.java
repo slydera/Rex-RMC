@@ -1,10 +1,10 @@
 package io.github.slydera.rex;
 
 import com.mojang.math.Transformation;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Brightness;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
@@ -91,6 +91,6 @@ public final class PrismVisuals {
 	}
 
 	static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
-		level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
+		RexSounds.playAt(level, pos, Settings.SOUND_ABILITIES, sound, volume, pitch);
 	}
 }

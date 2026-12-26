@@ -9,8 +9,7 @@ import java.util.UUID;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.slydera.rex.RexMod;
-import io.github.slydera.rex.ore.OreRolls;
-import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -182,15 +181,12 @@ public final class MineTravel {
 
 	private static void welcome(ServerPlayer player, MineWorld world) {
 		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb);
-		OreRolls.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
+		RexSounds.play(player, Settings.SOUND_WELCOME, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
 	}
 
 	static void announceReset(ServerPlayer player) {
 		title(player, Component.translatable("title.rex.mine.reset"), Component.translatable("title.rex.mine.reset.subtitle"), RESET_COLOR);
-
-		if (RexSettings.of(player).on(Settings.RESET_BEEP)) {
-			OreRolls.play(player, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
-		}
+		RexSounds.play(player, Settings.RESET_BEEP, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
 	}
 
 	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {

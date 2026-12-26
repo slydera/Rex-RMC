@@ -1,20 +1,24 @@
 package io.github.slydera.rex.test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
+import com.mojang.brigadier.tree.CommandNode;
 import io.github.slydera.rex.Ability;
 import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.PrismState;
+import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.TunnelMining;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
@@ -23,18 +27,23 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.settings.AdminPanel;
 import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -138,6 +147,69 @@ public class SettingsGameTest {
 
 		PrismGameTest.leave(player);
 		helper.succeed();
+	}
+
+	@GameTest
+	public void playersChooseTheirSwitches(GameTestHelper helper) {
+		ServerPlayer player = PrismGameTest.player(helper);
+		ServerPlayer other = PrismGameTest.player(helper);
+		MinecraftServer server = player.level().getServer();
+
+		for (Setting setting : PlayerChoices.ALL) {
+			helper.assertTrue(setting.kind == Setting.Kind.SWITCH && setting.personal, setting + " is nothing that players can switch");
+			PlayerChoices.choose(player, Map.of(setting.id, false));
+			helper.assertFalse(RexSettings.of(player).on(setting), setting + " is still on");
+			helper.assertTrue(RexSettings.of(other).on(setting), setting + " is off for others too");
+			PlayerChoices.choose(player, Map.of(setting.id, true));
+		}
+
+		helper.assertTrue(RexSettings.personal(player).isEmpty(), "Something is left: " + RexSettings.personal(player));
+		// Several at once, among them what only operators may change
+		PlayerChoices.choose(player, Map.of(Settings.TUNNEL.id, false, Settings.CAVE_MESSAGES.id, false, Settings.PYRAMID_CHANCE.id, true, Settings.DROUGHTS.id, false, "no.such.setting", true));
+		helper.assertValueEqual(RexSettings.personal(player), Map.of(Settings.TUNNEL.id, 0.0, Settings.CAVE_MESSAGES.id, 0.0), "own settings");
+
+		// What an operator has set for a player is still there after they turned it off and on
+		RexSettings.setFor(player, Settings.DOUBLE_JUMP, 3.0);
+		PlayerChoices.choose(player, Map.of(Settings.ISLAND_JUMPS.id, false));
+		helper.assertValueEqual(IslandMovement.doubleJump(RexSettings.of(player)), 0.0, "second jump when it is off");
+		PlayerChoices.choose(player, Map.of(Settings.ISLAND_JUMPS.id, true));
+		helper.assertValueEqual(IslandMovement.doubleJump(RexSettings.of(player)), 3.0, "second jump when it is on");
+
+		// The old commands are gone, and the new one is for everybody
+		CommandNode<CommandSourceStack> rex = server.getCommands().getDispatcher().getRoot().getChild("rex");
+		helper.assertTrue(rex.getChild("tunnel") == null && rex.getChild("cavemessages") == null, "The old commands are still there");
+		helper.assertTrue(rex.getChild("settings").canUse(player.createCommandSourceStack()), "Not everybody can open the settings");
+		PrismGameTest.leave(player);
+		PrismGameTest.leave(other);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void soundsReachOnlyThoseWhoWantThem(GameTestHelper helper) {
+		ServerPlayer listener = PrismGameTest.player(helper);
+		ServerPlayer silent = PrismGameTest.player(helper);
+		ServerPlayer far = PrismGameTest.player(helper);
+		SoundEvent sound = SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value();
+		far.setPos(listener.position().add(0.0, sound.getRange(0.5F) + 1.0, 0.0));
+		PlayerChoices.choose(silent, Map.of(Settings.SOUND_ABILITIES.id, false));
+
+		for (ServerPlayer player : List.of(listener, silent, far)) {
+			PrismGameTest.sent(player).clear();
+		}
+
+		RexSounds.playAt(helper.getLevel(), listener.position(), Settings.SOUND_ABILITIES, sound, 0.5F, 1.0F);
+		helper.assertValueEqual(heard(listener, sound), 1L, "sounds for the listener");
+		helper.assertValueEqual(heard(silent, sound), 0L, "sounds for whoever has them off");
+		helper.assertValueEqual(heard(far, sound), 0L, "sounds far away");
+		// Other kinds are still on
+		RexSounds.play(silent, Settings.SOUND_CAVES, sound, 1.0F, 1.0F);
+		helper.assertValueEqual(heard(silent, sound), 1L, "sounds of another kind");
+		List.of(listener, silent, far).forEach(PrismGameTest::leave);
+		helper.succeed();
+	}
+
+	private static long heard(ServerPlayer player, SoundEvent sound) {
+		return PrismGameTest.sent(player).stream().filter(packet -> packet instanceof ClientboundSoundPacket one && one.getSound().value() == sound).count();
 	}
 
 	@GameTest

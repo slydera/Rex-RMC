@@ -4,10 +4,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.slydera.rex.cave.Cave;
-import io.github.slydera.rex.cave.CaveMessages;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.settings.AdminPanel;
+import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /rex tunnel [on|off]} and {@code /rex cavemessages [on|off]} for everyone, and operator commands to try things without waiting for luck:
+ * {@code /rex settings} opens what every player may change for themselves. Operators also have commands to try things without waiting for luck:
  * {@code /rex ability <name>}, {@code /rex charge} and {@code /rex cave <type> [size]}. {@code /rex panel} opens the admin panel,
  * which has all of them and the {@link Settings}.
  */
@@ -49,14 +49,7 @@ final class RexCommand {
 					.then(cave)
 					// Everyone can see it, so that whoever has no right to it gets to know why
 					.then(Commands.literal("panel").executes(context -> openPanel(context.getSource())))
-					.then(Commands.literal("cavemessages")
-							.executes(context -> caveMessages(context.getSource(), !CaveMessages.isEnabled(context.getSource().getPlayerOrException())))
-							.then(Commands.literal("on").executes(context -> caveMessages(context.getSource(), true)))
-							.then(Commands.literal("off").executes(context -> caveMessages(context.getSource(), false))))
-					.then(Commands.literal("tunnel")
-							.executes(context -> tunnel(context.getSource(), !TunnelMining.isEnabled(context.getSource().getPlayerOrException())))
-							.then(Commands.literal("on").executes(context -> tunnel(context.getSource(), true)))
-							.then(Commands.literal("off").executes(context -> tunnel(context.getSource(), false)))));
+					.then(Commands.literal("settings").executes(context -> openSettings(context.getSource()))));
 		});
 	}
 
@@ -99,15 +92,11 @@ final class RexCommand {
 		return 1;
 	}
 
-	private static int tunnel(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
-		TunnelMining.setEnabled(source.getPlayerOrException(), enabled);
-		source.sendSuccess(() -> Component.translatable(enabled ? "commands.rex.tunnel.on" : "commands.rex.tunnel.off"), false);
-		return 1;
-	}
+	private static int openSettings(CommandSourceStack source) throws CommandSyntaxException {
+		if (!PlayerChoices.open(source.getPlayerOrException())) {
+			throw NO_MOD.create();
+		}
 
-	private static int caveMessages(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
-		CaveMessages.setEnabled(source.getPlayerOrException(), enabled);
-		source.sendSuccess(() -> Component.translatable(enabled ? "commands.rex.cavemessages.on" : "commands.rex.cavemessages.off"), false);
 		return 1;
 	}
 

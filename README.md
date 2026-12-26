@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -13,7 +13,7 @@ A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx
 
 Get it from the Tools tab, with `/give @s rex:prism_of_chaos`, or by crafting it: a netherite pickaxe in the centre, a nether star above, an echo shard below, prismarine crystals at the sides and amethyst shards in the corners.
 
-It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
+It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. These extra blocks never set off abilities. You can turn them off in the [settings](#the-settings).
 
 Each block you mine can also set off:
 
@@ -127,10 +127,25 @@ The other cave ores of World 1 are Exotic or rarer, and those tiers are not in y
 - On top of that, small veins of the layer's Common ores fill the walls until about a quarter of them is ore. REx doesn't have that, but bare walls look dull. They change nothing about the chances of rarer ores.
 - Minecraft's own ores are set in the rock of the cave there. They drop the same as elsewhere.
 - Caves never run into each other. If there is no room where you found one, it opens as soon as there is.
-- A grey line in the chat tells you, and only you, when you open a cave and how far away it is, as abilities often open them out of sight. `/rex cavemessages` turns it off or on for you.
+- A grey line in the chat tells you, and only you, when you open a cave and how far away it is, as abilities often open them out of sight. You can turn it off in the [settings](#the-settings).
 - The mine's capacity only counts what you mine, not the caves. A reset removes them.
 
 The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.java`](src/main/java/io/github/slydera/rex/cave/CaveRolls.java) and, for the sizes, [`CaveShape.java`](src/main/java/io/github/slydera/rex/cave/CaveShape.java).
+
+## The settings
+
+![The settings](docs/settings.png)
+
+`/rex settings` opens them for every player, without operator rights or cheats. They only count for whoever changes them:
+
+- **Gameplay:** tunnel mining, and the speed and double jump on the island.
+- **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, night vision and the backpack.
+- **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle.
+- **Chat:** the messages about caves and about Surreal and Mythic ores.
+
+*All on* and *All off* switch the whole page. Your game keeps what you chose in `config/rex.json`, so it is the same in every world and on every server with the mod. There is nothing in it that makes the game easier than normal, and the server only accepts those switches.
+
+**In the code:** [`Option.java`](src/client/java/io/github/slydera/rex/client/options/Option.java) lists every switch, and [`PlayerChoices.java`](src/main/java/io/github/slydera/rex/settings/PlayerChoices.java) those that the server has to know about. Every sound that the server plays goes through [`RexSounds.java`](src/main/java/io/github/slydera/rex/RexSounds.java), with the setting that turns it off.
 
 ## The admin panel
 
@@ -141,7 +156,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 - **Abilities:** choose a pickaxe first, for now the Prism of Chaos. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
-- **Mine:** how many blocks can be mined before it resets, hunger, fall damage, and the speed and double jump on the island.
+- **Mine:** how many blocks can be mined before it resets, hunger, fall damage, the sounds, and the speed and double jump on the island.
 - **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the pickaxe or reset the mine. A click on the picture of an ore gives a stack of it.
 
 At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.
@@ -160,7 +175,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores, the caves and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 - With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
