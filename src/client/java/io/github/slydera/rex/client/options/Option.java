@@ -15,9 +15,11 @@ import org.jspecify.annotations.Nullable;
  * texts {@code option.rex.<id>} and {@code option.rex.<id>.about}, and {@link #isOn} where it matters.
  */
 public enum Option {
-	TUNNEL(Page.GAMEPLAY, Settings.TUNNEL),
 	ISLAND_FAST(Page.GAMEPLAY, Settings.ISLAND_FAST),
 	ISLAND_JUMPS(Page.GAMEPLAY, Settings.ISLAND_JUMPS),
+
+	TOGGLE_MINING(Page.MINING, false),
+	TUNNEL(Page.MINING, Settings.TUNNEL),
 
 	SOUND_BLOCKS(Page.SOUNDS),
 	SOUND_ABILITIES(Page.SOUNDS, Settings.SOUND_ABILITIES),
@@ -44,7 +46,7 @@ public enum Option {
 	CHAT_MYTHIC(Page.CHAT, Settings.TELL_MYTHIC);
 
 	public enum Page {
-		GAMEPLAY, SOUNDS, VISUALS, CHAT;
+		GAMEPLAY, MINING, SOUNDS, VISUALS, CHAT;
 
 		public final String id = this.name().toLowerCase(Locale.ROOT);
 	}
@@ -53,16 +55,28 @@ public enum Option {
 	public final Page page;
 	/** Null if it only changes this game. */
 	public final @Nullable Setting setting;
+	/** Whether it is on until the player chooses. */
+	public final boolean normal;
 	/** Only for those without a setting. */
-	private boolean on = true;
+	private boolean on;
 
 	Option(Page page) {
-		this(page, null);
+		this(page, true);
 	}
 
-	Option(Page page, @Nullable Setting setting) {
+	Option(Page page, boolean normal) {
+		this(page, null, normal);
+	}
+
+	Option(Page page, Setting setting) {
+		this(page, setting, true);
+	}
+
+	Option(Page page, @Nullable Setting setting, boolean normal) {
 		this.page = page;
 		this.setting = setting;
+		this.normal = normal;
+		this.on = normal;
 	}
 
 	/** What holds right now. */

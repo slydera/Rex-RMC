@@ -174,7 +174,8 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 
 Press **B** (changeable in Controls) or type `/rex settings`. They are for every player, without operator rights or cheats. They only count for whoever changes them:
 
-- **Gameplay:** tunnel mining, and the speed and double jump on the island.
+- **Gameplay:** the speed and the double jump on the island.
+- **Mining:** toggle mining and tunnel mining. With *Toggle mining*, one left click starts mining with a pickaxe, axe, shovel or hoe, and the next click stops it. It also stops when you open a screen, take something else in your hand or are teleported. Clicks on mobs still hit them. It is off at first.
 - **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, night vision and the backpack.
 - **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.

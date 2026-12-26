@@ -24,6 +24,7 @@ public class RexClient implements ClientModInitializer {
 		ChaotizeKey.init();
 		ChargeCircle.init();
 		BlockName.init();
+		ToggleMining.init();
 		BackpackClient.init();
 		MineClient.init();
 		LoomClient.init();

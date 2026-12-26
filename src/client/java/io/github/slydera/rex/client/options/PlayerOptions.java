@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
@@ -50,15 +49,25 @@ public final class PlayerOptions {
 	public static void choose(Collection<Option> options, boolean on) {
 		Map<Option, Boolean> choices = new EnumMap<>(Option.class);
 		options.forEach(option -> choices.put(option, on));
+		choose(choices);
+	}
+
+	private static void choose(Map<Option, Boolean> choices) {
 		choices.forEach(Option::show);
 		CHOSEN.putAll(choices);
 		save();
 		tell(choices);
 	}
 
-	/** Everything on again. */
+	/** Everything as it is at first. */
 	public static void reset() {
-		choose(List.of(Option.values()), true);
+		Map<Option, Boolean> choices = new EnumMap<>(Option.class);
+
+		for (Option option : Option.values()) {
+			choices.put(option, option.normal);
+		}
+
+		choose(choices);
 	}
 
 	/** After an operator has changed their own settings in the admin panel, those hold and not what was chosen here before. */
