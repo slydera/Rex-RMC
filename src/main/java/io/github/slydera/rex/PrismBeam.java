@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.mojang.math.Transformation;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +23,8 @@ public final class PrismBeam extends ActiveEffect {
 
 	private final Vec3 look;
 	private final Vec3 center;
+	private final double radius;
+	private final int length;
 	private final List<Display.ItemDisplay> shards = new ArrayList<>();
 	private List<Target> targets = List.of();
 	private int nextTarget;
@@ -31,6 +34,8 @@ public final class PrismBeam extends ActiveEffect {
 	PrismBeam(ServerPlayer player, Vec3 look) {
 		super(player);
 		this.look = look.normalize();
+		this.radius = this.settings.get(Settings.BEAM_RADIUS);
+		this.length = this.settings.whole(Settings.BEAM_LENGTH);
 		this.center = player.getEyePosition().add(this.look.scale(PRISM_DISTANCE));
 		Vec3 side = ColorShotgun.sideways(this.look);
 		Vec3 up = side.cross(this.look).normalize();
@@ -68,8 +73,8 @@ public final class PrismBeam extends ActiveEffect {
 			float reach = (float) firing / PrismConfig.PRISM_BEAM_FIRE_TICKS;
 			this.showBeam(1.0F, reach, firing);
 
-			while (this.nextTarget < this.targets.size() && this.targets.get(this.nextTarget).distance() <= reach * PrismConfig.PRISM_BEAM_LENGTH) {
-				this.mine(this.targets.get(this.nextTarget++).pos(), PrismConfig.PRISM_BEAM_LUCK);
+			while (this.nextTarget < this.targets.size() && this.targets.get(this.nextTarget).distance() <= reach * this.length) {
+				this.mine(this.targets.get(this.nextTarget++).pos(), this.settings.get(Settings.BEAM_LUCK));
 			}
 
 			return true;
@@ -102,13 +107,13 @@ public final class PrismBeam extends ActiveEffect {
 	}
 
 	private Transformation beamShape(float width, float reach) {
-		return PrismVisuals.along(this.look, (float) PrismConfig.PRISM_BEAM_RADIUS * 2.0F * width, reach * PrismConfig.PRISM_BEAM_LENGTH, 0.0F);
+		return PrismVisuals.along(this.look, (float) this.radius * 2.0F * width, reach * this.length, 0.0F);
 	}
 
 	/** All block positions whose centres lie in the beam, nearest first. */
 	private List<Target> findTargets() {
-		double radius = PrismConfig.PRISM_BEAM_RADIUS;
-		Vec3 end = this.center.add(this.look.scale(PrismConfig.PRISM_BEAM_LENGTH));
+		double radius = this.radius;
+		Vec3 end = this.center.add(this.look.scale(this.length));
 		BlockPos min = BlockPos.containing(Math.min(this.center.x, end.x) - radius, Math.min(this.center.y, end.y) - radius, Math.min(this.center.z, end.z) - radius);
 		BlockPos max = BlockPos.containing(Math.max(this.center.x, end.x) + radius, Math.max(this.center.y, end.y) + radius, Math.max(this.center.z, end.z) + radius);
 		List<Target> found = new ArrayList<>();
@@ -117,7 +122,7 @@ public final class PrismBeam extends ActiveEffect {
 			Vec3 offset = Vec3.atCenterOf(pos).subtract(this.center);
 			double distance = offset.dot(this.look);
 
-			if (distance >= 0.0 && distance <= PrismConfig.PRISM_BEAM_LENGTH && offset.lengthSqr() - Mth.square(distance) <= radius * radius) {
+			if (distance >= 0.0 && distance <= this.length && offset.lengthSqr() - Mth.square(distance) <= radius * radius) {
 				found.add(new Target(pos.immutable(), distance));
 			}
 		}

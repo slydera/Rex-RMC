@@ -1,0 +1,507 @@
+package io.github.slydera.rex.client.panel;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import io.github.slydera.rex.Ability;
+import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.RexActions;
+import io.github.slydera.rex.cave.Cave;
+import io.github.slydera.rex.cave.CaveShape;
+import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.client.panel.SettingList.ButtonRow;
+import io.github.slydera.rex.client.panel.SettingList.Choice;
+import io.github.slydera.rex.client.panel.SettingList.Heading;
+import io.github.slydera.rex.client.panel.SettingList.Row;
+import io.github.slydera.rex.client.panel.SettingList.SettingRow;
+import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.client.ui.StyledButton;
+import io.github.slydera.rex.ore.Ore;
+import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.AdminPanel;
+import io.github.slydera.rex.settings.PanelPayloads;
+import io.github.slydera.rex.settings.Setting;
+import io.github.slydera.rex.settings.Settings;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/** The admin panel: every setting of the mod, for the operator alone, for another player or for everyone, and things to do right away. */
+public final class AdminScreen extends Screen implements SettingList.Model {
+	private enum Tab {
+		ABILITIES, ORES, CAVES, MINE, TOOLS;
+
+		private final String id = this.name().toLowerCase(Locale.ROOT);
+	}
+
+	private static final int TITLE_HEIGHT = 22;
+	private static final int PAD = 6;
+	private static final int SIDE_WIDTH = 64;
+	private static final int RED = 0xFFFF5A5A;
+	private static final int PLAIN = 0x6A45C4;
+	/** How long the question whether one is sure stays. */
+	private static final long SURE_MILLIS = 3000;
+
+	// Kept while the game runs, so that the panel opens the way it was left
+	private static Tab tab = Tab.ABILITIES;
+	private static int caveType;
+	private static int caveSize;
+
+	private Optional<UUID> target;
+	private List<PanelPayloads.Person> players;
+	private Map<String, Double> everyone;
+	private Map<String, Double> personal;
+	private final Map<Tab, Double> scrolls = new EnumMap<>(Tab.class);
+	private int left;
+	private int top;
+	private int windowWidth;
+	private int windowHeight;
+	private SettingList list;
+	private EditBox search;
+	/** What was clicked once and waits for a second click. */
+	private String unsure = "";
+	private long unsureUntil;
+
+	public AdminScreen(PanelPayloads.State state) {
+		super(Component.translatable("gui.rex.panel.title"));
+		this.take(state);
+	}
+
+	private void take(PanelPayloads.State state) {
+		this.target = state.target();
+		this.players = state.players();
+		this.everyone = new HashMap<>(state.everyone());
+		this.personal = new HashMap<>(state.personal());
+	}
+
+	void update(PanelPayloads.State state) {
+		boolean rebuild = !state.players().equals(this.players) || !state.target().equals(this.target);
+		this.take(state);
+
+		if (rebuild) {
+			this.rebuildWidgets();
+		}
+	}
+
+	private UUID self() {
+		return this.minecraft.player.getUUID();
+	}
+
+	/** Somebody other than the operator, if that is who the settings are for. */
+	private PanelPayloads.@Nullable Person other() {
+		return this.target.filter(id -> !id.equals(this.self())).flatMap(id -> this.players.stream().filter(person -> person.id().equals(id)).findFirst()).orElse(null);
+	}
+
+	@Override
+	protected void init() {
+		String query = this.search == null ? "" : this.search.getValue();
+		double scroll = this.list == null ? this.scrolls.getOrDefault(tab, 0.0) : this.list.scroll();
+
+		this.windowWidth = Mth.clamp(this.width - 16, 304, 450);
+		this.windowHeight = Mth.clamp(this.height - 16, 224, 300);
+		this.left = (this.width - this.windowWidth) / 2;
+		this.top = (this.height - this.windowHeight) / 2;
+		int right = this.left + this.windowWidth;
+		int bottom = this.top + this.windowHeight - PAD;
+		int contentY = this.top + TITLE_HEIGHT + PAD;
+		this.scopeButtons(right - PAD);
+
+		int sideX = this.left + PAD;
+
+		for (Tab value : Tab.values()) {
+			this.addRenderableWidget(new StyledButton(sideX, contentY + value.ordinal() * 19, SIDE_WIDTH, 17, () -> RexStyle.translated("panel.tab." + value.id), () -> this.show(value))
+					.selectedWhen(() -> tab == value && this.search.getValue().isBlank()));
+		}
+
+		StyledButton resetPage = this.addRenderableWidget(new StyledButton(sideX, bottom - 31, SIDE_WIDTH, 14,
+				() -> this.sureLabel("reset_page"), () -> this.ask("reset_page", () -> this.reset(tab.id))));
+		resetPage.setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.reset_page.tooltip")));
+		resetPage.active = tab != Tab.TOOLS;
+		this.addRenderableWidget(new StyledButton(sideX, bottom - 14, SIDE_WIDTH, 14,
+				() -> this.sureLabel("reset_all"), () -> this.ask("reset_all", () -> this.reset("")))).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.reset_all.tooltip")));
+
+		int listX = sideX + SIDE_WIDTH + PAD;
+		int listWidth = right - PAD - listX;
+		this.search = this.addRenderableWidget(new EditBox(this.font, listX + 5, contentY + 3, this.searchWidth(listWidth) - 9, 10, Component.translatable("gui.rex.panel.search")));
+		this.search.setBordered(false);
+		this.search.setMaxLength(40);
+		this.search.setHint(RexStyle.translated("panel.search").withColor(RexStyle.MUTED));
+		this.search.setValue(query);
+		this.search.setResponder(text -> {
+			this.list.setRows(this.rows());
+			this.list.setScroll(0.0);
+		});
+		this.list = this.addRenderableWidget(new SettingList(this.font, listX, contentY + 18, listWidth, bottom - contentY - 18, this));
+		this.list.setRows(this.rows());
+		this.list.setScroll(scroll);
+	}
+
+	private int searchWidth(int listWidth) {
+		return Math.min(130, listWidth / 2);
+	}
+
+	/** In the title bar, from the right: another player if there is one, everyone, only me. */
+	private void scopeButtons(int right) {
+		int y = this.top + 4;
+		List<PanelPayloads.Person> others = this.players.stream().filter(person -> !person.id().equals(this.self())).toList();
+		int x = right;
+
+		if (!others.isEmpty()) {
+			PanelPayloads.Person shown = this.other() == null ? others.getFirst() : this.other();
+			x -= 76;
+			this.addRenderableWidget(new StyledButton(x, y, 76, 14, () -> RexStyle.text(shown.name()), () -> {
+				// Once more goes on to the next one
+				int next = this.other() == null ? 0 : (others.indexOf(this.other()) + 1) % others.size();
+				this.view(Optional.of(others.get(next).id()));
+			}).selectedWhen(() -> this.other() != null)).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.player.tooltip")));
+			x -= 2;
+		}
+
+		x -= 54;
+		this.addRenderableWidget(new StyledButton(x, y, 54, 14, () -> RexStyle.translated("panel.scope.everyone"), () -> this.view(Optional.empty()))
+				.selectedWhen(this.target::isEmpty)).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.everyone.tooltip")));
+		x -= 48;
+		this.addRenderableWidget(new StyledButton(x, y, 46, 14, () -> RexStyle.translated("panel.scope.me"), () -> this.view(Optional.of(this.self())))
+				.selectedWhen(() -> this.target.filter(this.self()::equals).isPresent())).setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.scope.me.tooltip")));
+	}
+
+	@Override
+	protected void setInitialFocus() {
+		// Nothing, so that the inventory key closes the panel instead of typing into the search
+	}
+
+	private void view(Optional<UUID> whose) {
+		this.list.commit();
+		ClientPlayNetworking.send(new PanelPayloads.View(whose));
+	}
+
+	private void show(Tab value) {
+		this.list.commit();
+		this.scrolls.put(tab, this.list.scroll());
+		tab = value;
+		this.list = null;
+		this.search.setResponder(text -> {
+		});
+		this.search.setValue("");
+		this.rebuildWidgets();
+	}
+
+	private Component sureLabel(String what) {
+		return this.unsure.equals(what) && Util.getMillis() < this.unsureUntil ? RexStyle.translated("panel.sure").withColor(RED) : RexStyle.translated("panel." + what);
+	}
+
+	/** Does it only when it is clicked twice. */
+	private void ask(String what, Runnable action) {
+		if (this.unsure.equals(what) && Util.getMillis() < this.unsureUntil) {
+			this.unsure = "";
+			action.run();
+		} else {
+			this.unsure = what;
+			this.unsureUntil = Util.getMillis() + SURE_MILLIS;
+		}
+	}
+
+	private void reset(String page) {
+		ClientPlayNetworking.send(new PanelPayloads.Reset(this.target, page));
+	}
+
+	private void act(String action, String detail, boolean close) {
+		ClientPlayNetworking.send(new PanelPayloads.Act(this.target, action, detail));
+
+		if (close) {
+			this.onClose();
+		}
+	}
+
+	/** What to list: the open page, or whatever matches the search on all of them. */
+	private List<Row> rows() {
+		String query = this.search.getValue().strip().toLowerCase(Locale.ROOT);
+
+		if (query.isEmpty() && tab == Tab.TOOLS) {
+			return this.tools();
+		}
+
+		List<Row> rows = new ArrayList<>();
+		String section = "";
+
+		for (Setting setting : Settings.ALL) {
+			Component heading = sectionName(setting);
+
+			if (query.isEmpty() ? !setting.page.id.equals(tab.id) : !matches(setting, heading, query)) {
+				continue;
+			}
+
+			if (!section.equals(setting.page.id + setting.section)) {
+				section = setting.page.id + setting.section;
+				rows.add(new Heading(heading, tier(setting) == null ? PLAIN : tier(setting).rgb));
+			}
+
+			rows.add(new SettingRow(setting, RexStyle.styled(setting.name()), icon(setting)));
+		}
+
+		return rows;
+	}
+
+	private static boolean matches(Setting setting, Component heading, String query) {
+		return setting.name().getString().toLowerCase(Locale.ROOT).contains(query) || heading.getString().toLowerCase(Locale.ROOT).contains(query);
+	}
+
+	private static Component sectionName(Setting setting) {
+		OreTier tier = tier(setting);
+		return tier == null ? RexStyle.translated("panel.section." + setting.section) : RexStyle.translated("panel.section.tier", tier.displayName());
+	}
+
+	/** Of an ore, or of all ores of a tier. */
+	private static @Nullable OreTier tier(Setting setting) {
+		for (OreTier tier : OreTier.values()) {
+			if (setting.section.equals("tier." + tier.id)) {
+				return tier;
+			}
+		}
+
+		return null;
+	}
+
+	private static @Nullable Ore ore(Setting setting) {
+		return setting.id.startsWith("ore.") ? Ores.byId(setting.id.substring(4)) : null;
+	}
+
+	private static ItemStack icon(Setting setting) {
+		Ore ore = ore(setting);
+		return ore == null ? ItemStack.EMPTY : new ItemStack(ore.block());
+	}
+
+	private List<Row> tools() {
+		List<Row> rows = new ArrayList<>();
+		rows.add(heading("tools_abilities"));
+		List<Choice> abilities = new ArrayList<>();
+
+		for (Ability ability : Ability.values()) {
+			abilities.add(this.abilityButton(ability.id));
+		}
+
+		abilities.add(2, this.abilityButton(RexActions.BEAM));
+		rows.add(new ButtonRow(List.copyOf(abilities.subList(0, 3))));
+		rows.add(new ButtonRow(List.copyOf(abilities.subList(3, abilities.size()))));
+
+		rows.add(heading("chaos"));
+		rows.add(new ButtonRow(List.of(
+				button("charge", () -> this.act(AdminPanel.CHARGE, "", false)),
+				button("chaotize", () -> this.act(AdminPanel.CHAOTIZE, "", true)))));
+
+		rows.add(heading("tools_cave"));
+		rows.add(new ButtonRow(List.of(
+				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_type", cave() == null ? Component.translatable("cave.rex.normal") : cave().displayName()),
+						Component.translatable("gui.rex.panel.tool.cave_type.about"), () -> caveType = (caveType + 1) % (Caves.ALL.size() + 1)),
+				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_size", Component.translatable("gui.rex.panel.size." + size())),
+						Component.translatable("gui.rex.panel.tool.cave_size.about"), () -> caveSize = (caveSize + 1) % (CaveShape.Size.values().length + 1)))));
+		rows.add(new ButtonRow(List.of(button("cave", () -> this.act(AdminPanel.CAVE, (cave() == null ? "" : cave().id()) + "/" + size(), true)))));
+
+		rows.add(heading("tools_mine"));
+		rows.add(new ButtonRow(List.of(
+				button("pickaxe", () -> this.act(AdminPanel.PICKAXE, "", false)),
+				new Choice(() -> this.sureLabel("tool.reset_mine"), Component.translatable("gui.rex.panel.tool.reset_mine.about"),
+						() -> this.ask("tool.reset_mine", () -> this.act(AdminPanel.RESET_MINE, "", true))))));
+		return rows;
+	}
+
+	private static Heading heading(String section) {
+		return new Heading(RexStyle.translated("panel.section." + section), PLAIN);
+	}
+
+	private static Choice button(String id, Runnable action) {
+		return new Choice(() -> Component.translatable("gui.rex.panel.tool." + id), Component.translatable("gui.rex.panel.tool." + id + ".about"), action);
+	}
+
+	private Choice abilityButton(String id) {
+		Component name = Component.translatable("ability.rex." + id);
+		return new Choice(() -> name, Component.translatable("gui.rex.panel.tool.ability.about", name), () -> this.act(AdminPanel.ABILITY, id, true));
+	}
+
+	/** Null for a normal one. */
+	private static @Nullable Cave cave() {
+		return caveType == 0 ? null : Caves.ALL.get(caveType - 1);
+	}
+
+	private static String size() {
+		return caveSize == 0 ? AdminPanel.RANDOM_SIZE : CaveShape.Size.values()[caveSize - 1].id;
+	}
+
+	@Override
+	public double value(Setting setting) {
+		Double own = this.changes().get(setting.id);
+		return own == null || !this.canChange(setting) ? this.usual(setting) : own;
+	}
+
+	@Override
+	public double usual(Setting setting) {
+		return this.target.isEmpty() ? setting.normal : this.everyone.getOrDefault(setting.id, setting.normal);
+	}
+
+	@Override
+	public boolean isChanged(Setting setting) {
+		return this.canChange(setting) && this.changes().containsKey(setting.id);
+	}
+
+	@Override
+	public boolean canChange(Setting setting) {
+		return setting.personal || this.target.isEmpty();
+	}
+
+	private Map<String, Double> changes() {
+		return this.target.isEmpty() ? this.everyone : this.personal;
+	}
+
+	@Override
+	public void change(Setting setting, @Nullable Double value) {
+		// Right away, so that nothing jumps back until the server answers
+		if (value == null) {
+			this.changes().remove(setting.id);
+		} else {
+			this.changes().put(setting.id, value);
+		}
+
+		ClientPlayNetworking.send(new PanelPayloads.Change(this.target, setting.id, Optional.ofNullable(value)));
+	}
+
+	@Override
+	public void take(Setting setting) {
+		Ore ore = ore(setting);
+
+		if (ore != null) {
+			this.act(AdminPanel.ORE, ore.id(), false);
+		}
+	}
+
+	@Override
+	public List<Component> about(Setting setting) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(setting.name());
+		String key = ore(setting) != null ? "setting.rex.ore.about" : setting.id.startsWith("tier.") ? "setting.rex.tier.about"
+				: setting.id.startsWith("cave.") ? "setting.rex.cave.about" : "setting.rex." + setting.id + ".about";
+		lines.add(Component.translatable(key).withColor(RexStyle.MUTED));
+
+		if (!this.canChange(setting)) {
+			lines.add(Component.translatable("gui.rex.panel.everyone_only.about").withColor(RED));
+		} else if (setting.kind != Setting.Kind.SWITCH) {
+			lines.add(Component.translatable("gui.rex.panel.range", setting.format(setting.min), setting.format(setting.max)).withColor(RexStyle.MUTED));
+		}
+
+		return lines;
+	}
+
+	@Override
+	public void tick() {
+		if (!this.minecraft.player.isAlive() || this.minecraft.player.isRemoved()) {
+			this.minecraft.gui.setScreen(null);
+		}
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		super.extractBackground(graphics, mouseX, mouseY, a);
+		int right = this.left + this.windowWidth;
+		RexStyle.box(graphics, this.left - 1, this.top - 1, this.windowWidth + 2, this.windowHeight + 2, 0xFF0B0714, 0xFF0B0714, 0xFF0B0714);
+		RexStyle.box(graphics, this.left, this.top, this.windowWidth, this.windowHeight, RexStyle.VIOLET, RexStyle.PANEL_TOP, RexStyle.PANEL_BOTTOM);
+		graphics.fillGradient(this.left + 1, this.top + 1, right - 1, this.top + TITLE_HEIGHT, 0xFF6A45C4, 0xFF43288A);
+		RexStyle.box(graphics, this.list.getX(), this.search.getY() - 3, this.searchWidth(this.list.getWidth()), 14,
+				this.search.isFocused() ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET, 0xFF100C18, 0xFF100C18);
+		graphics.fill(this.list.getX(), this.list.getY(), this.list.getRight(), this.list.getBottom(), 0xFF100C18);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		super.extractRenderState(graphics, mouseX, mouseY, a);
+		this.icon(graphics, this.left + 7, this.top + 6);
+		RexStyle.outlined(graphics, this.font, RexStyle.translated("panel.header"), this.left + 24, this.top + 7, RexStyle.WHITE);
+
+		int x = this.list.getX() + this.searchWidth(this.list.getWidth()) + 6;
+		int width = this.list.getRight() - x;
+		Component whose = this.target.isEmpty() ? RexStyle.translated("panel.for.everyone") : this.other() == null ? RexStyle.translated("panel.for.me") : RexStyle.translated("panel.for.player", this.other().name());
+		Component text = RexStyle.fit(this.font, whose, width);
+		graphics.text(this.font, text, this.list.getRight() - this.font.width(text), this.search.getY(), this.target.isEmpty() ? 0xFFFFCB4D : RexStyle.MUTED, false);
+
+		if (this.list.isEmpty()) {
+			Component nothing = RexStyle.translated("panel.no_match");
+			graphics.text(this.font, nothing, this.list.getX() + (this.list.getWidth() - this.font.width(nothing)) / 2, this.list.getY() + 30, RexStyle.MUTED, false);
+		}
+	}
+
+	/** Three sliders. */
+	private void icon(GuiGraphicsExtractor graphics, int x, int y) {
+		int[] knobs = {7, 2, 5};
+
+		for (int i = 0; i < knobs.length; i++) {
+			graphics.fill(x, y + 1 + i * 4, x + 12, y + 2 + i * 4, 0xFFE4D8FF);
+			graphics.fill(x + knobs[i], y + i * 4, x + knobs[i] + 3, y + 3 + i * 4, RexStyle.WHITE);
+		}
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (super.mouseClicked(event, doubleClick)) {
+			// After a click on a button the keys work as before
+			if (this.getFocused() instanceof StyledButton) {
+				this.setFocused(null);
+			}
+
+			return true;
+		}
+
+		this.setFocused(null);
+		return false;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (this.search.isFocused()) {
+			if (event.isConfirmation()) {
+				this.setFocused(null);
+				return true;
+			}
+
+			// Letters are typed, whatever key they are bound to
+			return super.keyPressed(event) || !event.isEscape();
+		}
+
+		if (!this.list.isTyping() && this.minecraft.options.keyInventory.matches(event)) {
+			this.onClose();
+			return true;
+		}
+
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public void onClose() {
+		this.list.commit();
+		super.onClose();
+	}
+
+	@Override
+	public void removed() {
+		if (ClientPlayNetworking.canSend(PanelPayloads.Close.TYPE)) {
+			ClientPlayNetworking.send(new PanelPayloads.Close());
+		}
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}

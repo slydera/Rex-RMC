@@ -1,0 +1,209 @@
+package io.github.slydera.rex.settings;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+import io.github.slydera.rex.RexActions;
+import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.cave.CaveShape;
+import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.mine.MineCapacity;
+import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.ore.Ore;
+import io.github.slydera.rex.ore.Ores;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The server's side of the admin panel. It trusts nothing that a player's game says: whoever isn't an operator is ignored,
+ * and every value is brought into its limits.
+ */
+public final class AdminPanel {
+	/** What can be done in the panel, next to changing settings. */
+	public static final String ABILITY = "ability";
+	public static final String CHARGE = "charge";
+	public static final String CHAOTIZE = "chaotize";
+	public static final String PICKAXE = "pickaxe";
+	/** The detail is the type and the size, with a slash in between. */
+	public static final String CAVE = "cave";
+	public static final String RESET_MINE = "reset_mine";
+	/** The detail is the id of the ore. */
+	public static final String ORE = "ore";
+	public static final String RANDOM_SIZE = "random";
+
+	private static final int REFRESH_TICKS = 20;
+
+	/** Who has the panel open, and whose settings they look at. */
+	private static final Map<ServerPlayer, Optional<UUID>> VIEWERS = new HashMap<>();
+	private static List<PanelPayloads.Person> online = List.of();
+
+	private AdminPanel() {
+	}
+
+	public static void init() {
+		PayloadTypeRegistry.clientboundPlay().registerLarge(PanelPayloads.State.TYPE, PanelPayloads.State.CODEC, 1 << 20);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.View.TYPE, PanelPayloads.View.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Change.TYPE, PanelPayloads.Change.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Reset.TYPE, PanelPayloads.Reset.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Act.TYPE, PanelPayloads.Act.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelPayloads.Close.TYPE, PanelPayloads.Close.CODEC);
+
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.View.TYPE, (payload, context) -> {
+			if (mayUse(context.player())) {
+				show(context.player(), payload.target(), false);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.Change.TYPE, (payload, context) -> change(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.Reset.TYPE, (payload, context) -> reset(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.Act.TYPE, (payload, context) -> {
+			if (mayUse(context.player())) {
+				act(context.player(), payload);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(PanelPayloads.Close.TYPE, (payload, context) -> VIEWERS.remove(context.player()));
+
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() % REFRESH_TICKS == 0 && !VIEWERS.isEmpty()) {
+				VIEWERS.keySet().removeIf(viewer -> viewer.hasDisconnected() || server.getPlayerList().getPlayer(viewer.getUUID()) != viewer);
+
+				if (!online(server).equals(online)) {
+					refresh(server);
+				}
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> VIEWERS.clear());
+	}
+
+	public static boolean mayUse(ServerPlayer player) {
+		return Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
+	}
+
+	/** Shows a player their own settings. Returns false if their game doesn't know the panel. */
+	public static boolean open(ServerPlayer player) {
+		if (!ServerPlayNetworking.canSend(player, PanelPayloads.State.TYPE)) {
+			return false;
+		}
+
+		show(player, Optional.of(player.getUUID()), true);
+		return true;
+	}
+
+	private static void show(ServerPlayer viewer, Optional<UUID> target, boolean open) {
+		MinecraftServer server = viewer.level().getServer();
+		// Whoever has left is gone from the panel too
+		ServerPlayer player = target.map(server.getPlayerList()::getPlayer).orElse(target.isEmpty() ? null : viewer);
+		VIEWERS.put(viewer, Optional.ofNullable(player).map(ServerPlayer::getUUID));
+		online = online(server);
+		ServerPlayNetworking.send(viewer, new PanelPayloads.State(open, VIEWERS.get(viewer), RexSettings.everyone(server),
+				player == null ? Map.of() : RexSettings.personal(player), online));
+	}
+
+	private static void refresh(MinecraftServer server) {
+		Map.copyOf(VIEWERS).forEach((viewer, target) -> {
+			if (mayUse(viewer) && ServerPlayNetworking.canSend(viewer, PanelPayloads.State.TYPE)) {
+				show(viewer, target, false);
+			}
+		});
+	}
+
+	private static List<PanelPayloads.Person> online(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().stream().map(player -> new PanelPayloads.Person(player.getUUID(), player.getGameProfile().name())).toList();
+	}
+
+	public static void change(ServerPlayer admin, PanelPayloads.Change change) {
+		Setting setting = Settings.byId(change.setting());
+
+		if (setting != null) {
+			apply(admin, change.target(), setting + " to " + change.value().map(value -> Double.toString(setting.clamp(value))).orElse("normal"),
+					server -> RexSettings.setForEveryone(server, setting, change.value().orElse(null)),
+					player -> RexSettings.setFor(player, setting, change.value().orElse(null)));
+		}
+	}
+
+	public static void reset(ServerPlayer admin, PanelPayloads.Reset reset) {
+		Predicate<Setting> which = setting -> reset.page().isEmpty() || setting.page.id.equals(reset.page());
+		apply(admin, reset.target(), "all settings" + (reset.page().isEmpty() ? "" : " of " + reset.page()) + " to normal",
+				server -> RexSettings.resetForEveryone(server, which), player -> RexSettings.resetFor(player, which));
+	}
+
+	private static void apply(ServerPlayer admin, Optional<UUID> target, String what, Consumer<MinecraftServer> forEveryone, Consumer<ServerPlayer> forPlayer) {
+		if (!mayUse(admin)) {
+			return;
+		}
+
+		MinecraftServer server = admin.level().getServer();
+		ServerPlayer player = target.map(server.getPlayerList()::getPlayer).orElse(null);
+
+		if (target.isEmpty()) {
+			forEveryone.accept(server);
+		} else if (player != null) {
+			forPlayer.accept(player);
+		}
+
+		if (target.isEmpty() || player != null) {
+			RexMod.LOGGER.info("{} set {} for {}", admin.getGameProfile().name(), what, player == null ? "everyone" : player.getGameProfile().name());
+		}
+
+		refresh(server);
+	}
+
+	private static void act(ServerPlayer admin, PanelPayloads.Act act) {
+		MinecraftServer server = admin.level().getServer();
+		List<ServerPlayer> players = act.target().isEmpty() ? List.copyOf(server.getPlayerList().getPlayers())
+				: act.target().map(server.getPlayerList()::getPlayer).map(List::of).orElse(List.of());
+
+		switch (act.action()) {
+			case RESET_MINE -> {
+				MineWorld here = MineWorld.of(admin.level());
+				MineCapacity.reset(here == null ? MineWorld.values()[0] : here);
+			}
+			case ORE -> {
+				Ore ore = Ores.byId(act.detail());
+
+				if (ore != null) {
+					ItemStack stack = new ItemStack(ore.block());
+					stack.setCount(stack.getMaxStackSize());
+					RexActions.give(admin, stack);
+				}
+			}
+			case CAVE -> {
+				String[] detail = act.detail().split("/", 2);
+				CaveShape.Size size = Arrays.stream(CaveShape.Size.values()).filter(one -> detail.length > 1 && one.id.equals(detail[1])).findFirst().orElse(null);
+
+				// Only one can open at a time
+				if (isPlaying(admin) && !RexActions.cave(admin, Caves.byId(detail[0]), size)) {
+					admin.sendOverlayMessage(Component.translatable("commands.rex.cave.no_room"));
+				}
+			}
+			default -> players.stream().filter(AdminPanel::isPlaying).forEach(player -> {
+				switch (act.action()) {
+					case ABILITY -> RexActions.ability(player, act.detail());
+					case CHARGE -> RexActions.charge(player);
+					case CHAOTIZE -> RexActions.chaotize(player);
+					case PICKAXE -> RexActions.give(player, new ItemStack(RexItems.PRISM_OF_CHAOS));
+					default -> {
+					}
+				}
+			});
+		}
+	}
+
+	private static boolean isPlaying(@Nullable ServerPlayer player) {
+		return player != null && player.isAlive() && !player.isSpectator();
+	}
+}

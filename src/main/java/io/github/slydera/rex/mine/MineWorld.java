@@ -2,6 +2,7 @@ package io.github.slydera.rex.mine;
 
 import com.mojang.serialization.Codec;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -27,7 +28,7 @@ public enum MineWorld implements StringRepresentable {
 	public final Vec3 spawn;
 	public final float spawnYaw;
 	public final float spawnPitch;
-	/** How many blocks can be mined before the mine resets: about 10 minutes for one player with the Prism of Chaos. */
+	/** How many blocks can be mined before the mine resets: about 10 minutes for one player with the Prism of Chaos. Operators can change it, see {@link Settings#CAPACITY}. */
 	public final int capacity;
 	/** The colour of each layer's name, from the top. */
 	private final int[] layerColors;

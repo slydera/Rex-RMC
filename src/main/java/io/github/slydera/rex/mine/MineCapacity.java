@@ -1,13 +1,17 @@
 package io.github.slydera.rex.mine;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.cave.CaveBuilder;
 import io.github.slydera.rex.ore.OreFinds;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -42,6 +46,7 @@ public final class MineCapacity {
 	}
 
 	private static final Map<ServerPlayer, MinePayloads.Status> SENT = new HashMap<>();
+	private static final Set<MineWorld> RESET_DUE = EnumSet.noneOf(MineWorld.class);
 	private static boolean refilling;
 	private static @Nullable ChunkBlueprint current;
 
@@ -61,13 +66,25 @@ public final class MineCapacity {
 		ServerTickEvents.END_SERVER_TICK.register(MineCapacity::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			SENT.clear();
+			RESET_DUE.clear();
 			current = null;
 		});
 	}
 
 	/** From 0 to 1. */
 	public static double filled(ServerLevel level, MineWorld world) {
-		return Math.min(1.0, (double) MineState.of(level, world).mined() / world.capacity);
+		int capacity = capacity(level);
+		return capacity == 0 ? 0.0 : Math.min(1.0, (double) MineState.of(level, world).mined() / capacity);
+	}
+
+	/** How many blocks can be mined until the mine resets, or 0 if it never does by itself. */
+	private static int capacity(ServerLevel level) {
+		return RexSettings.of(level.getServer()).whole(Settings.CAPACITY);
+	}
+
+	/** Makes the mine new at the end of this tick, however full it is. */
+	public static void reset(MineWorld world) {
+		RESET_DUE.add(world);
 	}
 
 	public static boolean isResetting(Level level) {
@@ -77,7 +94,7 @@ public final class MineCapacity {
 
 	/** As if this share of the capacity was mined. At 1, the mine resets at the end of this tick. */
 	public static void setFilled(ServerLevel level, MineWorld world, double share) {
-		MineState.of(level, world).setMined((int) Math.ceil(world.capacity * share));
+		MineState.of(level, world).setMined((int) Math.ceil(capacity(level) * share));
 	}
 
 	/** Every block that changes in a mine world comes through here. */
@@ -108,7 +125,10 @@ public final class MineCapacity {
 
 			MineState state = MineState.of(level, world);
 
-			if (!state.resetting() && state.mined() >= world.capacity) {
+			int capacity = capacity(level);
+			boolean isDue = RESET_DUE.remove(world) || capacity > 0 && state.mined() >= capacity;
+
+			if (!state.resetting() && isDue) {
 				state.startReset();
 				CaveBuilder.stop(level);
 				OreFinds.clear(level);

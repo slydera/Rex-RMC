@@ -1,0 +1,185 @@
+package io.github.slydera.rex.settings;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
+
+import com.mojang.serialization.Codec;
+import io.github.slydera.rex.RexMod;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Keeps what operators have changed: for everyone with the world, and for single players with the player, where it survives
+ * death. Only changes are kept, so what nobody touched follows the mod when a new version balances it. Server thread only.
+ */
+public final class RexSettings {
+	private static final Codec<Map<String, Double>> CHANGES = Codec.unboundedMap(Codec.STRING, Codec.DOUBLE);
+
+	/** What is different for everyone. */
+	private static final class Shared extends SavedData {
+		private static final SavedDataType<Shared> TYPE = new SavedDataType<>(RexMod.id("settings"), Shared::new,
+				CHANGES.fieldOf("changes").codec().xmap(Shared::new, shared -> shared.changes), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+
+		private final Map<String, Double> changes;
+
+		private Shared() {
+			this(Map.of());
+		}
+
+		private Shared(Map<String, Double> changes) {
+			this.changes = new TreeMap<>(changes);
+		}
+
+		private static Shared of(MinecraftServer server) {
+			return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+		}
+	}
+
+	private static final AttachmentType<Map<String, Double>> PERSONAL = AttachmentRegistry.create(
+			RexMod.id("settings"), builder -> builder.persistent(CHANGES).copyOnDeath());
+
+	private static final Map<ServerPlayer, SettingValues> VALUES = new WeakHashMap<>();
+	private static @Nullable SettingValues shared;
+
+	private RexSettings() {
+	}
+
+	public static void init() {
+		PayloadTypeRegistry.clientboundPlay().register(PanelPayloads.Values.TYPE, PanelPayloads.Values.CODEC);
+		// Another world has other settings, but the numbers that players are known by start again
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> forget());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> forget());
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> {
+			VALUES.remove(listener.getPlayer());
+			tell(listener.getPlayer());
+		});
+	}
+
+	private static void forget() {
+		VALUES.clear();
+		shared = null;
+	}
+
+	/** What holds for this player. Cheap enough to ask for every block. */
+	public static SettingValues of(ServerPlayer player) {
+		SettingValues values = VALUES.get(player);
+
+		if (values == null) {
+			Map<String, Double> personal = personal(player);
+			SettingValues everyone = of(player.level().getServer());
+			values = personal.isEmpty() ? everyone : new SettingValues(everyone(player.level().getServer()), personal);
+			VALUES.put(player, values);
+		}
+
+		return values;
+	}
+
+	/** What holds for everyone who has nothing of their own. */
+	public static SettingValues of(MinecraftServer server) {
+		if (shared == null) {
+			shared = new SettingValues(everyone(server), Map.of());
+		}
+
+		return shared;
+	}
+
+	/** Only what is different from normal. */
+	public static Map<String, Double> everyone(MinecraftServer server) {
+		return Map.copyOf(Shared.of(server).changes);
+	}
+
+	/** Only what is different for this player. */
+	public static Map<String, Double> personal(ServerPlayer player) {
+		return player.getAttachedOrElse(PERSONAL, Map.of());
+	}
+
+	/** @param value null for whatever is normal */
+	public static void setForEveryone(MinecraftServer server, Setting setting, @Nullable Double value) {
+		Shared state = Shared.of(server);
+
+		if (value == null || setting.clamp(value) == setting.normal) {
+			state.changes.remove(setting.id);
+		} else {
+			state.changes.put(setting.id, setting.clamp(value));
+		}
+
+		state.setDirty();
+		changed(server);
+	}
+
+	/** @param value null for whatever holds for everyone */
+	public static void setFor(ServerPlayer player, Setting setting, @Nullable Double value) {
+		if (!setting.personal) {
+			return;
+		}
+
+		Map<String, Double> changes = new HashMap<>(personal(player));
+
+		if (value == null) {
+			changes.remove(setting.id);
+		} else {
+			changes.put(setting.id, setting.clamp(value));
+		}
+
+		keep(player, changes);
+	}
+
+	public static void resetForEveryone(MinecraftServer server, Predicate<Setting> which) {
+		Shared state = Shared.of(server);
+		state.changes.keySet().removeIf(id -> matches(id, which));
+		state.setDirty();
+		changed(server);
+	}
+
+	public static void resetFor(ServerPlayer player, Predicate<Setting> which) {
+		Map<String, Double> changes = new HashMap<>(personal(player));
+		changes.keySet().removeIf(id -> matches(id, which));
+		keep(player, changes);
+	}
+
+	private static boolean matches(String id, Predicate<Setting> which) {
+		Setting setting = Settings.byId(id);
+		return setting != null && which.test(setting);
+	}
+
+	private static void keep(ServerPlayer player, Map<String, Double> changes) {
+		if (changes.isEmpty()) {
+			player.removeAttached(PERSONAL);
+		} else {
+			player.setAttached(PERSONAL, Map.copyOf(changes));
+		}
+
+		VALUES.remove(player);
+		tell(player);
+	}
+
+	private static void changed(MinecraftServer server) {
+		forget();
+		server.getPlayerList().getPlayers().forEach(RexSettings::tell);
+	}
+
+	/** The game of a player only needs this for what it writes on ores. */
+	private static void tell(ServerPlayer player) {
+		if (ServerPlayNetworking.canSend(player, PanelPayloads.Values.TYPE)) {
+			ServerPlayNetworking.send(player, new PanelPayloads.Values(of(player).changed()));
+		}
+	}
+
+	/** For a player's own game, which gets to know what the server has worked out. */
+	public static SettingValues received(PanelPayloads.Values values) {
+		return new SettingValues(values.changed(), Map.of());
+	}
+}

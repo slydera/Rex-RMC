@@ -4,6 +4,8 @@ import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.Mines;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.AdminPanel;
+import io.github.slydera.rex.settings.RexSettings;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -24,6 +26,8 @@ public class RexMod implements ModInitializer {
 		Mines.init();
 		OreRolls.init();
 		Caves.init();
+		RexSettings.init();
+		AdminPanel.init();
 		PrismState.init();
 		TunnelMining.init();
 		BlockMiner.init();

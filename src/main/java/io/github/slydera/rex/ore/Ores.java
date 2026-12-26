@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.google.gson.Gson;
 import io.github.slydera.rex.OreTier;
@@ -53,6 +54,7 @@ public final class Ores {
 			"amethyst", SoundType.AMETHYST, "wood", SoundType.WOOD, "deepslate", SoundType.DEEPSLATE, "froglight", SoundType.FROGLIGHT, "netherite", SoundType.NETHERITE_BLOCK);
 
 	public static final List<Ore> ALL = load();
+	private static final Map<String, Ore> BY_ID = ALL.stream().collect(Collectors.toMap(Ore::id, ore -> ore));
 
 	private Ores() {
 	}
@@ -66,6 +68,10 @@ public final class Ores {
 					Caves.ALL.forEach(cave -> output.accept(cave.rock()));
 				})
 				.build());
+	}
+
+	public static @Nullable Ore byId(String id) {
+		return BY_ID.get(id);
 	}
 
 	/** "1 in 48,750" */

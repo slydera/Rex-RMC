@@ -3,6 +3,7 @@ package io.github.slydera.rex.client;
 import io.github.slydera.rex.client.backpack.BackpackClient;
 import io.github.slydera.rex.client.mine.MineClient;
 import io.github.slydera.rex.client.ore.OreEffects;
+import io.github.slydera.rex.client.panel.PanelClient;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -23,6 +24,7 @@ public class RexClient implements ClientModInitializer {
 		BlockName.init();
 		BackpackClient.init();
 		MineClient.init();
+		PanelClient.init();
 	}
 
 	static Identifier id(String path) {

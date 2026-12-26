@@ -2,6 +2,9 @@ package io.github.slydera.rex;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,8 +41,13 @@ public record PrismState(int charge, int target, int penalty, int shotguns, int 
 	public static PrismState get(ServerPlayer player) {
 		PrismState state = player.getAttachedOrElse(TYPE, INITIAL);
 
-		if (state.target == 0) {
-			state = state.withTarget(player.getRandom().nextIntBetweenInclusive(PrismConfig.CHAOS_REQUIREMENT_MIN, PrismConfig.CHAOS_REQUIREMENT_MAX));
+		SettingValues settings = RexSettings.of(player);
+		int least = settings.whole(Settings.CHARGE_MIN);
+		int most = settings.whole(Settings.CHARGE_MAX);
+
+		// Also when an operator has just changed how many it takes
+		if (state.target < Math.min(least, most) || state.target > Math.max(least, most)) {
+			state = state.withTarget(settings.between(player.getRandom(), Settings.CHARGE_MIN, Settings.CHARGE_MAX));
 			set(player, state);
 		}
 

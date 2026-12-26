@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.math.Transformation;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +20,8 @@ public abstract class ActiveEffect {
 	protected final ServerPlayer player;
 	protected final ServerLevel level;
 	protected final RandomSource random;
+	/** As they were at the start, so that nothing changes its size halfway. */
+	protected final SettingValues settings;
 	/** The pickaxe as it was at the start, so swapping items midway doesn't change the drops. */
 	protected final ItemStack tool;
 	/** 0 in the first tick. */
@@ -28,6 +33,7 @@ public abstract class ActiveEffect {
 		this.player = player;
 		this.level = player.level();
 		this.random = player.getRandom();
+		this.settings = RexSettings.of(player);
 		ItemStack held = player.getMainHandItem();
 		this.tool = held.is(RexItems.PRISM_OF_CHAOS) ? held.copy() : new ItemStack(RexItems.PRISM_OF_CHAOS);
 	}
@@ -35,7 +41,7 @@ public abstract class ActiveEffect {
 	/** Runs one tick. Returns false when finished. */
 	protected abstract boolean tick();
 
-	/** Whether this counts towards {@link PrismConfig#MAX_ACTIVE_ABILITIES} and waits when the tick's blocks are used up. */
+	/** Whether this counts towards {@link Settings#MAX_ABILITIES} and waits when the tick's blocks are used up. */
 	protected boolean isAbility() {
 		return true;
 	}

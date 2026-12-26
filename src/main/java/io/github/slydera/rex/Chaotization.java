@@ -3,6 +3,9 @@ package io.github.slydera.rex;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -23,6 +26,7 @@ public final class Chaotization {
 	public static final String KEY = "key.rex.chaotize";
 	private static final Identifier SPEED_ID = RexMod.id("chaotized");
 	private static final Identifier TRAP_ID = RexMod.id("trapped");
+	private static final Identifier REACH_ID = RexMod.id("extra_reach");
 	/** Between updates of the charge circle, which would otherwise be sent for every block. */
 	private static final int CHARGE_SYNC_TICKS = 3;
 	/** What each client was last told. */
@@ -41,7 +45,7 @@ public final class Chaotization {
 	static void charge(ServerPlayer player) {
 		PrismState state = PrismState.get(player);
 
-		if (state.ready() || state.chaotized() && !PrismConfig.CHARGE_WHILE_CHAOTIZED) {
+		if (state.ready() || state.chaotized() && !RexSettings.of(player).on(Settings.CHAOS_RECHARGE)) {
 			return;
 		}
 
@@ -68,7 +72,7 @@ public final class Chaotization {
 
 		if (!state.ready()) {
 			// Raised now, not when the prism shatters, so that leaving the game doesn't avoid it
-			int penalty = player.getRandom().nextIntBetweenInclusive(PrismConfig.CHAOS_PENALTY_MIN, PrismConfig.CHAOS_PENALTY_MAX);
+			int penalty = RexSettings.of(player).between(player.getRandom(), Settings.PENALTY_MIN, Settings.PENALTY_MAX);
 			PrismState.set(player, state.withPenalty(state.penalty() + penalty));
 			AbilityManager.add(new PrismTrap(player));
 			player.sendOverlayMessage(Component.translatable("message.rex.trapped"));
@@ -76,7 +80,12 @@ public final class Chaotization {
 			return;
 		}
 
-		PrismState.set(player, state.chaotize(player.getRandom().nextIntBetweenInclusive(PrismConfig.CHAOS_TICKS_MIN, PrismConfig.CHAOS_TICKS_MAX)));
+		start(player);
+	}
+
+	/** Whatever the charge is, which this uses up. */
+	static void start(ServerPlayer player) {
+		PrismState.set(player, PrismState.get(player).chaotize(RexSettings.of(player).ticksBetween(player.getRandom(), Settings.CHAOS_MIN, Settings.CHAOS_MAX)));
 		updateModifiers(player);
 		PrismVisuals.sound(player.level(), player.position(), SoundEvents.BEACON_ACTIVATE, 0.8F, 1.6F);
 
@@ -127,12 +136,17 @@ public final class Chaotization {
 
 	/** Makes the attributes match the state. Runs every tick, so nothing can leave a player stuck or fast. */
 	private static void updateModifiers(ServerPlayer player) {
+		SettingValues settings = RexSettings.of(player);
 		boolean trapped = AbilityManager.isTrapped(player);
-		setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, PrismConfig.CHAOS_SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
+		setModifier(player, Attributes.MOVEMENT_SPEED, SPEED_ID, settings.get(Settings.CHAOS_SPEED) - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
 				PrismState.get(player).chaotized());
 		setModifier(player, Attributes.MOVEMENT_SPEED, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
 		setModifier(player, Attributes.JUMP_STRENGTH, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
 		setModifier(player, Attributes.GRAVITY, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
+		// On top of what the pickaxe itself brings
+		double reach = settings.get(Settings.PICKAXE_REACH) - 1.0 - PrismConfig.REACH_BONUS;
+		setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, REACH_ID, reach, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
+				reach != 0.0 && AbilityManager.holdsPickaxe(player));
 	}
 
 	private static void setModifier(
@@ -140,13 +154,19 @@ public final class Chaotization {
 	) {
 		AttributeInstance instance = player.getAttribute(attribute);
 
-		if (instance == null || instance.hasModifier(id) == wanted) {
+		if (instance == null) {
+			return;
+		}
+
+		AttributeModifier now = instance.getModifier(id);
+
+		if (wanted ? now != null && now.amount() == amount : now == null) {
 			return;
 		}
 
 		if (wanted) {
 			// Transient: never saved with the player
-			instance.addTransientModifier(new AttributeModifier(id, amount, operation));
+			instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount, operation));
 		} else {
 			instance.removeModifier(id);
 		}

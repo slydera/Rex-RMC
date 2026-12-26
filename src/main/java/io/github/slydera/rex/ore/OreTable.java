@@ -8,6 +8,8 @@ import java.util.stream.IntStream;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
@@ -21,13 +23,27 @@ import org.jspecify.annotations.Nullable;
  */
 public final class OreTable {
 	/** Luck helps to find rare ores. More than this would turn whole walls into copper. */
-	static final double MAX_COMMON_LUCK = 3.0;
+	public static final double MAX_COMMON_LUCK = 3.0;
 
-	/** An ore, and how rare it is here: 1 in this many blocks. */
-	public record Entry(Ore ore, int rarity) {
+	/**
+	 * An ore, and how rare it is here.
+	 *
+	 * @param oneIn   it is 1 in this many blocks
+	 * @param maxLuck more luck than this is of no use for it
+	 */
+	public record Entry(Ore ore, double oneIn, double maxLuck) {
+		public Entry(Ore ore, double oneIn) {
+			this(ore, oneIn, ore.tier() == OreTier.COMMON ? MAX_COMMON_LUCK : Double.MAX_VALUE);
+		}
+
+		/** For people. */
+		public int rarity() {
+			return (int) Math.max(1L, Math.min(Integer.MAX_VALUE, Math.round(this.oneIn)));
+		}
+
 		/** The chance for this ore in one block, before {@link OreDroughts} have their say. */
 		public double chance(double luck) {
-			return Math.min(1.0, (this.isCommon() ? Math.min(luck, MAX_COMMON_LUCK) : luck) / this.rarity);
+			return Math.min(1.0, Math.min(luck, this.maxLuck) / this.oneIn);
 		}
 
 		/** Common ores come so often that they need no help against droughts. */
@@ -42,33 +58,49 @@ public final class OreTable {
 	public final @Nullable Cave cave;
 	public final List<Entry> entries;
 
-	private OreTable(int layer, @Nullable Cave cave, List<Entry> entries) {
+	private final boolean helpsInDroughts;
+
+	private OreTable(int layer, @Nullable Cave cave, List<Entry> entries, SettingValues settings) {
 		this.layer = layer;
 		this.cave = cave;
-		this.entries = entries.stream().sorted(Comparator.comparingInt(Entry::rarity).reversed()).toList();
+		this.entries = entries.stream().sorted(Comparator.comparingDouble(Entry::oneIn).reversed()).toList();
+		this.helpsInDroughts = settings.on(Settings.DROUGHTS);
 	}
 
 	/** The tables of all layers. */
-	public static List<OreTable> of(MineWorld world) {
+	public static List<OreTable> of(MineWorld world, SettingValues settings) {
 		return IntStream.range(0, world.layers())
-				.mapToObj(layer -> new OreTable(layer, null, Ores.ALL.stream().filter(ore -> ore.layers().contains(layer)).map(ore -> new Entry(ore, ore.rarity())).toList()))
+				.mapToObj(layer -> {
+					List<Entry> entries = new ArrayList<>();
+					Ores.ALL.stream().filter(ore -> ore.layers().contains(layer)).forEach(ore -> add(entries, ore, ore.rarity(), settings));
+					return new OreTable(layer, null, entries, settings);
+				})
 				.toList();
 	}
 
-	public static OreTable of(MineWorld world, Cave cave) {
+	public static OreTable of(MineWorld world, Cave cave, SettingValues settings) {
 		List<Entry> entries = new ArrayList<>();
 
 		for (Ore ore : Ores.ALL) {
 			Integer rarity = cave.ores().get(ore.id());
 
 			if (rarity != null) {
-				entries.add(new Entry(ore, rarity));
+				add(entries, ore, rarity, settings);
 			} else if (cave.others() > 0.0 && ore.layers().stream().anyMatch(layer -> layer < world.layers())) {
-				entries.add(new Entry(ore, (int) Math.round(ore.rarity() * cave.others())));
+				add(entries, ore, Math.round(ore.rarity() * cave.others()), settings);
 			}
 		}
 
-		return new OreTable(-1, cave, entries);
+		return new OreTable(-1, cave, entries, settings);
+	}
+
+	/** Unless there is none of it with these settings. */
+	private static void add(List<Entry> entries, Ore ore, double listed, SettingValues settings) {
+		double oneIn = settings.rarity(ore, listed);
+
+		if (oneIn > 0.0) {
+			entries.add(new Entry(ore, oneIn, ore.tier() == OreTier.COMMON ? settings.get(Settings.COMMON_LUCK) : Double.MAX_VALUE));
+		}
 	}
 
 	/** What the ore looks like here. */
@@ -93,7 +125,7 @@ public final class OreTable {
 		for (Entry entry : this.entries) {
 			double chance = entry.chance(luck);
 
-			if (entry.isCommon()) {
+			if (entry.isCommon() || !this.helpsInDroughts) {
 				from += chance;
 
 				if (found == null && random < from) {

@@ -4,28 +4,26 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.slydera.rex.cave.Cave;
-import io.github.slydera.rex.cave.CaveBuilder;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
-import io.github.slydera.rex.mine.MineWorld;
-import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.settings.AdminPanel;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * {@code /rex tunnel [on|off]} for everyone, and operator commands to try things without waiting for luck:
- * {@code /rex ability <name>}, {@code /rex charge} and {@code /rex cave <type> [size]}.
+ * {@code /rex ability <name>}, {@code /rex charge} and {@code /rex cave <type> [size]}. {@code /rex panel} opens the admin panel,
+ * which has all of them and the {@link Settings}.
  */
 final class RexCommand {
+	private static final SimpleCommandExceptionType NOT_AN_OPERATOR = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.not_operator"));
+	private static final SimpleCommandExceptionType CHEATS_ARE_OFF = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.no_cheats"));
+	private static final SimpleCommandExceptionType NO_MOD = new SimpleCommandExceptionType(Component.translatable("commands.rex.panel.no_mod"));
 	private static final SimpleCommandExceptionType NO_ROOM = new SimpleCommandExceptionType(Component.translatable("commands.rex.cave.no_room"));
 
 	private RexCommand() {
@@ -36,18 +34,10 @@ final class RexCommand {
 			LiteralArgumentBuilder<CommandSourceStack> ability = Commands.literal("ability").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 
 			for (Ability value : Ability.values()) {
-				ability.then(Commands.literal(value.id).executes(context -> {
-					ServerPlayer player = context.getSource().getPlayerOrException();
-					value.start(player, mineTarget(player));
-					return 1;
-				}));
+				ability.then(ability(value.id));
 			}
 
-			ability.then(Commands.literal("prism_beam").executes(context -> {
-				ServerPlayer player = context.getSource().getPlayerOrException();
-				AbilityManager.add(new PrismBeam(player, player.getLookAngle()));
-				return 1;
-			}));
+			ability.then(ability(RexActions.BEAM));
 
 			LiteralArgumentBuilder<CommandSourceStack> cave = Commands.literal("cave").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 					.then(cave("normal", null));
@@ -57,6 +47,8 @@ final class RexCommand {
 					.then(ability)
 					.then(Commands.literal("charge").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(context -> charge(context.getSource())))
 					.then(cave)
+					// Everyone can see it, so that whoever has no right to it gets to know why
+					.then(Commands.literal("panel").executes(context -> openPanel(context.getSource())))
 					.then(Commands.literal("tunnel")
 							.executes(context -> tunnel(context.getSource(), !TunnelMining.isEnabled(context.getSource().getPlayerOrException())))
 							.then(Commands.literal("on").executes(context -> tunnel(context.getSource(), true)))
@@ -64,8 +56,15 @@ final class RexCommand {
 		});
 	}
 
+	private static LiteralArgumentBuilder<CommandSourceStack> ability(String id) {
+		return Commands.literal(id).executes(context -> {
+			RexActions.ability(context.getSource().getPlayerOrException(), id);
+			return 1;
+		});
+	}
+
 	private static LiteralArgumentBuilder<CommandSourceStack> cave(String id, @Nullable Cave type) {
-		LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(id).executes(context -> openCave(context.getSource(), type, CaveShape.Size.random(OreRolls.RANDOM)));
+		LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(id).executes(context -> openCave(context.getSource(), type, null));
 
 		for (CaveShape.Size size : CaveShape.Size.values()) {
 			command.then(Commands.literal(size.id).executes(context -> openCave(context.getSource(), type, size)));
@@ -74,29 +73,26 @@ final class RexCommand {
 		return command;
 	}
 
-	private static int openCave(CommandSourceStack source, @Nullable Cave type, CaveShape.Size size) throws CommandSyntaxException {
-		ServerPlayer player = source.getPlayerOrException();
-		MineWorld world = MineWorld.of(player.level());
-
-		if (world == null || !CaveBuilder.open(player, world, mineTarget(player), player.getLookAngle(), type, size, PrismConfig.PICKAXE_LUCK)) {
+	private static int openCave(CommandSourceStack source, @Nullable Cave type, CaveShape.@Nullable Size size) throws CommandSyntaxException {
+		if (!RexActions.cave(source.getPlayerOrException(), type, size)) {
 			throw NO_ROOM.create();
 		}
 
 		return 1;
 	}
 
-	/** Mines the block that the player looks at, or picks a spot in the air in front of them. */
-	private static BlockPos mineTarget(ServerPlayer player) {
-		Vec3 eye = player.getEyePosition();
-		Vec3 end = eye.add(player.getLookAngle().scale(player.blockInteractionRange()));
-		BlockHitResult hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+	private static int openPanel(CommandSourceStack source) throws CommandSyntaxException {
+		ServerPlayer player = source.getPlayerOrException();
 
-		if (hit.getType() == HitResult.Type.BLOCK) {
-			AbilityManager.mineByAbility(player, hit.getBlockPos(), player.getMainHandItem(), 1.0);
-			return hit.getBlockPos();
+		if (!AdminPanel.mayUse(player)) {
+			throw (source.getServer().isSingleplayerOwner(player.nameAndId()) ? CHEATS_ARE_OFF : NOT_AN_OPERATOR).create();
 		}
 
-		return BlockPos.containing(eye.add(player.getLookAngle().scale(3.0)));
+		if (!AdminPanel.open(player)) {
+			throw NO_MOD.create();
+		}
+
+		return 1;
 	}
 
 	private static int tunnel(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
@@ -106,10 +102,7 @@ final class RexCommand {
 	}
 
 	private static int charge(CommandSourceStack source) throws CommandSyntaxException {
-		ServerPlayer player = source.getPlayerOrException();
-		PrismState state = PrismState.get(player);
-		PrismState.set(player, state.withCharge(state.requirement()));
-		Chaotization.announceReady(player);
+		RexActions.charge(source.getPlayerOrException());
 		return 1;
 	}
 }

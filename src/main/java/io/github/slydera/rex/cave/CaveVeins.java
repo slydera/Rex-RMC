@@ -14,6 +14,8 @@ import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
 
@@ -21,9 +23,9 @@ import org.jspecify.annotations.Nullable;
  * Fills the walls of caves with the Common ores of the layer around them, in small groups, as walls of bare rock look dull.
  * The rolls for all other ores stay as they are.
  */
-final class CaveVeins {
+public final class CaveVeins {
 	/** This share of the walls is Common ore in the end, together with what the rolls bring. */
-	static final double COMMON = 0.26;
+	public static final double COMMON = 0.26;
 	/** At least this share comes from here, even where the rolls bring enough. */
 	static final double LEAST = 0.08;
 	private static final int MAX_SIZE = 5;
@@ -34,16 +36,17 @@ final class CaveVeins {
 	}
 
 	/** Which walls get which ore. */
-	static Map<BlockPos, Ore> grow(MineWorld world, List<BlockPos> walls, @Nullable Cave cave, double luck) {
+	static Map<BlockPos, Ore> grow(SettingValues settings, MineWorld world, List<BlockPos> walls, @Nullable Cave cave, double luck) {
 		RandomGenerator random = OreRolls.RANDOM;
 		Map<BlockPos, Ore> veins = new HashMap<>();
 		Map<Integer, List<Ore>> ores = new HashMap<>();
 		Set<BlockPos> free = new HashSet<>(walls);
+		double common = settings.get(Settings.CAVE_ORES);
 
 		for (BlockPos start : walls) {
 			int layer = world.blueprint().layer(start.getY());
-			OreTable table = cave == null ? OreRolls.tables(world).get(layer) : OreRolls.table(world, cave);
-			double share = Math.max(LEAST, COMMON - table.commonChance(luck));
+			OreTable table = cave == null ? settings.tables(world).get(layer) : settings.table(world, cave);
+			double share = Math.max(Math.min(LEAST, common), common - table.commonChance(luck));
 
 			// A vein has 1 to MAX_SIZE blocks
 			if (random.nextDouble() >= share / ((1 + MAX_SIZE) / 2.0) || !free.remove(start)) {

@@ -11,6 +11,8 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -110,6 +112,10 @@ public final class OreFinds extends SavedData {
 		Component chance = Ores.chance(find.rarity);
 
 		for (ServerPlayer player : mythic ? miner.level().players() : List.of(miner)) {
+			if (!RexSettings.of(player).on(mythic ? Settings.TELL_MYTHIC : Settings.TELL_SURREAL)) {
+				continue;
+			}
+
 			if (cave == null) {
 				player.sendSystemMessage(player == miner ? Component.translatable("message.rex.ore.found", name, chance)
 						: Component.translatable("message.rex.ore.found_by", miner.getDisplayName(), name, chance));

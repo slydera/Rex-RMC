@@ -8,6 +8,8 @@ import java.util.Map;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -142,7 +144,7 @@ public final class BlockMiner {
 			return false;
 		}
 
-		miningLuck = PrismConfig.PICKAXE_LUCK * luck;
+		miningLuck = RexSettings.of(player).get(Settings.PICKAXE_LUCK) * luck;
 		OreRolls.beforeMining(player, pos, miningLuck);
 		BlockState state = level.getBlockState(pos);
 		mining = true;
@@ -197,7 +199,7 @@ public final class BlockMiner {
 	private static void dropLoot(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool, double luck) {
 		if (level.getGameRules().get(GameRules.BLOCK_DROPS)) {
 			for (ItemStack drop : Block.getDrops(state, level, pos, null, player, tool)) {
-				collect(player, luckyDrop(level, state, drop, luck));
+				collect(player, luckyDrop(player, level, state, drop, luck));
 			}
 		}
 
@@ -235,24 +237,24 @@ public final class BlockMiner {
 		}
 
 		for (ItemStack drop : drops) {
-			collect(expected.player(), luckyDrop(level, state, drop, expected.luck()));
+			collect(expected.player(), luckyDrop(expected.player(), level, state, drop, expected.luck()));
 		}
 
 		drops.clear();
 	}
 
 	/** In the mines luck helps to find ores instead, and one block is one ore. */
-	private static ItemStack luckyDrop(ServerLevel level, BlockState state, ItemStack drop, double luck) {
-		return MineWorld.of(level) == null ? applyLuck(state, drop, luck, level.getRandom()) : drop;
+	private static ItemStack luckyDrop(ServerPlayer player, ServerLevel level, BlockState state, ItemStack drop, double luck) {
+		return MineWorld.of(level) == null ? applyLuck(state, drop, RexSettings.of(player).get(Settings.PICKAXE_LUCK) * luck, level.getRandom()) : drop;
 	}
 
-	/** Multiplies ore drops by the total luck. The fractional part is an extra item by chance. */
+	/** Multiplies ore drops by the luck, the pickaxe's own included. The fractional part is an extra item by chance. */
 	public static ItemStack applyLuck(BlockState state, ItemStack drop, double luck, RandomSource random) {
 		if (!state.is(ConventionalBlockTags.ORES) || !PrismConfig.LUCK_ON_SELF_DROPS && drop.is(state.getBlock().asItem())) {
 			return drop;
 		}
 
-		double expected = drop.getCount() * PrismConfig.PICKAXE_LUCK * luck;
+		double expected = drop.getCount() * luck;
 		int count = Mth.floor(expected);
 
 		if (random.nextDouble() < expected - count) {

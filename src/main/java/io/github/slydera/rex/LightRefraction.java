@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -56,7 +57,7 @@ public final class LightRefraction extends ActiveEffect {
 			this.segments.add(new Segment(beam, this.direction, length, this.age));
 		}
 
-		this.ended = !blocked || this.fired == PrismConfig.REFRACTION_BOUNCES;
+		this.ended = !blocked || this.fired >= this.settings.whole(Settings.REFRACTION_BOUNCES);
 		this.fired++;
 
 		if (blocked) {
@@ -64,7 +65,7 @@ public final class LightRefraction extends ActiveEffect {
 			PrismVisuals.sound(this.level, end, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5F, 0.9F + 0.12F * this.fired);
 
 			if (!this.isBelowPlayer(hit.getBlockPos())) {
-				this.mine(hit.getBlockPos(), PrismConfig.REFRACTION_LUCK);
+				this.mine(hit.getBlockPos(), this.settings.get(Settings.REFRACTION_LUCK));
 			}
 
 			Vec3 normal = hit.getDirection().getUnitVec3();
@@ -126,9 +127,10 @@ public final class LightRefraction extends ActiveEffect {
 	/** The farthest point of the segment before a chunk that isn't loaded. */
 	private Vec3 reachable(Vec3 direction) {
 		Vec3 end = this.from;
+		double length = this.settings.get(Settings.REFRACTION_LENGTH);
 
-		for (double distance = 0.0; distance < PrismConfig.REFRACTION_SEGMENT_LENGTH; distance += 1.0) {
-			Vec3 next = this.from.add(direction.scale(Math.min(distance + 1.0, PrismConfig.REFRACTION_SEGMENT_LENGTH)));
+		for (double distance = 0.0; distance < length; distance += 1.0) {
+			Vec3 next = this.from.add(direction.scale(Math.min(distance + 1.0, length)));
 
 			if (!BlockMiner.isReady(this.level, BlockPos.containing(next))) {
 				break;
