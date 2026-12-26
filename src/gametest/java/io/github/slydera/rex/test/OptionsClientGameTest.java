@@ -1,8 +1,12 @@
 package io.github.slydera.rex.test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -11,7 +15,9 @@ import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.options.OptionsScreen;
 import io.github.slydera.rex.client.options.PlayerOptions;
+import io.github.slydera.rex.client.panel.AdminScreen;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
@@ -21,6 +27,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractContainerWidget;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.core.BlockPos;
@@ -152,6 +159,17 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			check(context, own(server).size() == 8 && !own(server).containsKey(Settings.TUNNEL.id), "The new world has " + own(server));
 
+			// What operators change for themselves in the admin panel goes before what they chose here
+			context.runOnClient(c -> {
+				AdminScreen panel = new AdminScreen(new PanelPayloads.State(true, Optional.of(c.player.getUUID()), Map.of(), Map.of(Settings.CAVE_MESSAGES.id, 0.0), List.of()));
+				c.gui.setScreen(panel);
+				panel.change(Settings.CAVE_MESSAGES, 1.0);
+				c.gui.setScreen(null);
+			});
+			context.waitTicks(4);
+			check(context, own(server).get(Settings.CAVE_MESSAGES.id) == 1.0, "The admin panel left " + own(server));
+			check(context, !saved().contains(Option.CHAT_CAVES.id) && saved().contains(Option.SOUND_CAVES.id), "The file has " + saved());
+
 			// In every size of the window
 			open(context);
 			page(context, Option.Page.SOUNDS);
@@ -228,6 +246,14 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 
 	private static Map<String, Double> own(TestServerContext server) {
 		return server.computeOnServer(minecraft -> RexSettings.personal(minecraft.getPlayerList().getPlayers().getFirst()));
+	}
+
+	private static String saved() {
+		try {
+			return Files.readString(FabricLoader.getInstance().getConfigDir().resolve("rex.json"));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static void choose(ClientGameTestContext context, Option.Page page, boolean on) {
