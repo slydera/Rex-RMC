@@ -134,31 +134,33 @@ public class LoomClientGameTest implements FabricClientGameTest {
 		server.runCommand("item replace entity @a weapon.offhand with minecraft:air");
 		context.waitTicks(5);
 		use(context);
-		look(context, server, floor.add(0.0, 0.0, 4.5), floor.add(0.0, 1.5, 0.0));
-		context.waitTicks(10);
-		context.takeScreenshot("gate_growing");
-		context.waitTicks(20);
-		context.takeScreenshot("gate_grown");
-		context.waitTicks(15);
-		context.takeScreenshot("gate_opening");
-		context.waitTicks(WorldGateBlockEntity.OPEN_TICKS);
+		look(context, server, floor.add(0.0, 0.0, 6.0), floor.add(0.0, 2.2, 0.0));
+		// It has been growing for a few ticks already
+		context.waitTicks(4);
+
+		for (int i = 0; i < 9; i++) {
+			context.takeScreenshot("gate_growing_" + i);
+			context.waitTicks(i < 6 ? 10 : 4);
+		}
+
+		context.waitTicks(40);
 		context.runOnClient(c -> c.gui.hud.toggle());
 		context.takeScreenshot("gate_front");
-		Vec3 middle = floor.add(0.0, 1.5, 0.0);
-		look(context, server, floor.add(3.2, 0.0, 3.4), middle);
+		Vec3 middle = floor.add(0.0, 2.0, 0.0);
+		look(context, server, floor.add(4.2, 0.0, 4.6), middle);
 		context.takeScreenshot("gate_side");
-		server.runCommand("execute positioned %f %f %f run setblock ~-2 ~ ~1 rex:worldloom[facing=south]".formatted(floor.x, floor.y, floor.z));
-		look(context, server, floor.add(-0.6, 0.0, 4.2), floor.add(-0.6, 1.5, 0.0));
+		server.runCommand("execute positioned %f %f %f run setblock ~-3 ~ ~2 rex:worldloom[facing=south]".formatted(floor.x, floor.y, floor.z));
+		look(context, server, floor.add(-0.9, 0.0, 6.0), floor.add(-0.6, 1.9, 0.0));
 		context.takeScreenshot("gate_and_loom");
-		server.runCommand("execute positioned %f %f %f run setblock ~-2 ~ ~1 minecraft:air".formatted(floor.x, floor.y, floor.z));
-		look(context, server, floor.add(-0.5, 0.0, 1.5), middle);
+		server.runCommand("execute positioned %f %f %f run setblock ~-3 ~ ~2 minecraft:air".formatted(floor.x, floor.y, floor.z));
+		look(context, server, floor.add(-0.5, 0.0, 2.0), middle);
 		context.takeScreenshot("gate_close");
-		look(context, server, floor.add(-1.5, 0.0, -4.0), middle);
+		look(context, server, floor.add(-1.5, 0.0, -5.5), middle);
 		context.takeScreenshot("gate_back");
 		look(context, server, floor.add(3.0, 0.0, 0.3), middle);
 		context.takeScreenshot("gate_edge");
 		server.runCommand("time set 18000");
-		look(context, server, floor.add(-2.0, 0.0, 4.5), middle);
+		look(context, server, floor.add(-2.0, 0.0, 5.8), middle);
 		context.takeScreenshot("gate_night");
 		server.runCommand("time set 3000");
 		context.runOnClient(c -> c.gui.hud.toggle());

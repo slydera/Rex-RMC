@@ -74,8 +74,8 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 	private static void loomAndGate(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("gamemode creative @a");
 		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 180 0");
-		server.runCommand("execute as @a at @s run setblock ~1 ~ ~-4 rex:worldknot_natura[facing=south]");
-		server.runCommand("execute as @a at @s run setblock ~-1 ~ ~-3 rex:worldloom[facing=south]");
+		server.runCommand("execute as @a at @s run setblock ~1 ~ ~-6 rex:worldknot_natura[facing=south]");
+		server.runCommand("execute as @a at @s run setblock ~-2 ~ ~-4 rex:worldloom[facing=south]");
 		context.waitTicks(80);
 		context.takeScreenshot("shaders_gate_off");
 		shaders(context, true);

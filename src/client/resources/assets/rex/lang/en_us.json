@@ -87,7 +87,7 @@
 	"commands.rex.mine.unlocked": "Opened %s for %s player(s)",
 	"commands.rex.mine.now_locked": "Locked %s for %s player(s)",
 	"message.rex.mine.opened": "The way stays open: /mine leave takes you home, /mine join brings you back",
-	"message.rex.gate.no_room": "The gate needs solid ground, and room 3 blocks wide and 3 high",
+	"message.rex.gate.no_room": "The gate needs solid ground, and room 5 blocks wide and 5 high",
 	"message.rex.gate.not_here": "A gate can't grow in a mine world",
 	"message.rex.gate.not_yours": "This gate isn't yours. Weave a Worldknot of your own.",
 	"block.rex.worldloom": "Worldloom",

@@ -2,8 +2,6 @@ package io.github.slydera.rex.loom;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -83,23 +81,6 @@ public final class WorldGateBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide() ? null : createTickerHelper(type, Loom.GATE_ENTITY, WorldGateBlockEntity::tick);
-	}
-
-	/** Petals that fall from the crown, and sparks from the other side. */
-	@Override
-	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-		Direction across = state.getValue(HorizontalDirectionalBlock.FACING).getClockWise();
-		double side = (random.nextDouble() - 0.5) * 2.4;
-		double x = pos.getX() + 0.5 + across.getStepX() * side;
-		double z = pos.getZ() + 0.5 + across.getStepZ() * side;
-
-		if (random.nextInt(3) == 0) {
-			level.addParticle(ParticleTypes.CHERRY_LEAVES, x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 2.5, z + (random.nextDouble() - 0.5) * 0.7, 0.0, 0.0, 0.0);
-		}
-
-		if (random.nextInt(2) == 0) {
-			level.addParticle(ParticleTypes.HAPPY_VILLAGER, x, pos.getY() + 0.3 + random.nextDouble() * 2.0, z, 0.0, 0.0, 0.0);
-		}
+		return createTickerHelper(type, Loom.GATE_ENTITY, level.isClientSide() ? WorldGateBlockEntity::sparkle : WorldGateBlockEntity::tick);
 	}
 }

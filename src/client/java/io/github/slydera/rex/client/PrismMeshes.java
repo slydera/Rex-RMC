@@ -17,14 +17,14 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 /** Loads every {@code assets/rex/prism_meshes/*.json} on resource reload. */
-final class PrismMeshes extends SimplePreparableReloadListener<Map<String, PrismMesh>> {
+public final class PrismMeshes extends SimplePreparableReloadListener<Map<String, PrismMesh>> {
 	private static final Logger LOGGER = LoggerFactory.getLogger("rex");
 	private static final FileToIdConverter FILES = FileToIdConverter.json("prism_meshes");
 	private static final Set<String> REPORTED_MISSING = ConcurrentHashMap.newKeySet();
 	private static volatile Map<String, PrismMesh> meshes = Map.of();
 
 	/** Returns the mesh, or null (logged once per reload) when there is none of that name. */
-	static @Nullable PrismMesh get(String name) {
+	public static @Nullable PrismMesh get(String name) {
 		PrismMesh mesh = meshes.get(name);
 
 		if (mesh == null && REPORTED_MISSING.add(name)) {

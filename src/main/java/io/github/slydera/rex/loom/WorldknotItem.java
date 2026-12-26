@@ -50,7 +50,7 @@ final class WorldknotItem extends BlockItem {
 		return context.canPlace() && hasRoom(context, context.getClickedPos(), context.getHorizontalDirection()) ? null : "no_room";
 	}
 
-	/** The gate is three blocks wide and three high, and its roots need something to hold on to. */
+	/** The gate is five blocks wide and five high, and its roots need something to hold on to. */
 	private static boolean hasRoom(BlockPlaceContext context, BlockPos pos, Direction ahead) {
 		Level level = context.getLevel();
 
@@ -58,8 +58,8 @@ final class WorldknotItem extends BlockItem {
 			return false;
 		}
 
-		for (int side = -1; side <= 1; side++) {
-			for (int up = 0; up < 3; up++) {
+		for (int side = -2; side <= 2; side++) {
+			for (int up = 0; up < 5; up++) {
 				if (!level.getBlockState(pos.relative(ahead.getClockWise(), side).above(up)).canBeReplaced()) {
 					return false;
 				}
