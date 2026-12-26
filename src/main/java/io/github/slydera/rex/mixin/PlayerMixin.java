@@ -4,8 +4,11 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MineProtection;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +32,7 @@ abstract class PlayerMixin {
 
 	@Inject(method = "causeFallDamage", at = @At("HEAD"), cancellable = true)
 	private void rex$landSoftly(double fallDistance, float damageModifier, DamageSource source, CallbackInfoReturnable<Boolean> info) {
-		if (MineWorld.of(((Player) (Object) this).level()) != null) {
+		if (MineWorld.of(((Player) (Object) this).level()) != null && !((Object) this instanceof ServerPlayer player && !RexSettings.of(player).on(Settings.NO_FALL_DAMAGE))) {
 			info.setReturnValue(false);
 		}
 	}
@@ -38,6 +41,6 @@ abstract class PlayerMixin {
 	@ModifyReturnValue(method = "getFlyingSpeed", at = @At("RETURN"))
 	private float rex$jumpAsFastAsRunning(float speed) {
 		Player player = (Player) (Object) this;
-		return !player.getAbilities().flying && IslandMovement.isFast(player) ? speed * (float) IslandMovement.SPEED : speed;
+		return player.getAbilities().flying ? speed : speed * (float) IslandMovement.speed(player);
 	}
 }

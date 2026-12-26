@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class OreDroughts {
 	/** The share of the listed chance before the climb. Solves: integral of exp(-B x) from 0 to 1 + integral of exp(-B x - (x - 1)^2 / 2) from 1 on = 1. */
 	static final double BASE = 0.8211029716562734;
+	private static final double SMALL = 1.0E-4;
 
 	private static final Codec<OreDroughts> CODEC = Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).xmap(OreDroughts::new, droughts -> droughts.missed);
 	private static final AttachmentType<OreDroughts> TYPE = AttachmentRegistry.create(
@@ -58,6 +59,11 @@ public final class OreDroughts {
 
 	/** {@link #BASE} takes blocks for endlessly small steps. This is the exact number for chances such as 1 in 8, where one try more counts. */
 	public static double base(double chance) {
+		// By then the difference is lost in the rounding, and working it out takes too long
+		if (chance < SMALL) {
+			return BASE;
+		}
+
 		double low = 0.5;
 		double high = 1.0;
 

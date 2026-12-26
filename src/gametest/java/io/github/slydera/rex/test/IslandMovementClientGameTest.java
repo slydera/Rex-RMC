@@ -2,6 +2,8 @@ package io.github.slydera.rex.test;
 
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.mine.IslandMovement;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import io.github.slydera.rex.mine.MineWorld;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -46,6 +48,16 @@ public class IslandMovementClientGameTest implements FabricClientGameTest {
 			double islandHeight = doubleJump(context, server, "rex:natura", ISLAND_FLOOR);
 			double mineSpeed = run(context, server, "rex:natura", MINE_FLOOR, false);
 			double mineHeight = doubleJump(context, server, "rex:natura", MINE_FLOOR);
+			server.runOnServer(minecraft -> {
+				RexSettings.setFor(minecraft.getPlayerList().getPlayers().getFirst(), Settings.ISLAND_SPEED, 3.0);
+				RexSettings.setFor(minecraft.getPlayerList().getPlayers().getFirst(), Settings.DOUBLE_JUMP, 0.0);
+			});
+			double changedSpeed = run(context, server, "rex:natura", ISLAND_FLOOR, false);
+			double changedHeight = doubleJump(context, server, "rex:natura", ISLAND_FLOOR);
+			check(Math.abs(changedSpeed / usualSpeed - 3.0) < 0.1, "The admin panel makes players " + changedSpeed / usualSpeed + " times as fast instead of 3");
+			check(changedHeight < 1.3, "The admin panel can't turn the second jump off");
+			server.runOnServer(minecraft -> RexSettings.resetFor(minecraft.getPlayerList().getPlayers().getFirst(), setting -> true));
+
 			RexMod.LOGGER.info("[island] Blocks per second: {} usually, {} on the island, {} there while jumping, {} in the mine. Height of two jumps: {}, {}, {}",
 					usualSpeed, islandSpeed, islandJumping, mineSpeed, usualHeight, islandHeight, mineHeight);
 

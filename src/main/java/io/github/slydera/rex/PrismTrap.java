@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +43,7 @@ final class PrismTrap extends ActiveEffect {
 			PrismVisuals.animate(this.prism, PrismVisuals.spun(SIZE, 0.0F), 6);
 		}
 
-		if (this.age < PrismConfig.TRAP_TICKS) {
+		if (this.age < this.settings.ticks(Settings.TRAP_TIME)) {
 			this.player.resetFallDistance();
 			this.player.connection.resetFlyingTicks();
 
@@ -56,7 +57,7 @@ final class PrismTrap extends ActiveEffect {
 			return true;
 		}
 
-		int step = this.age - PrismConfig.TRAP_TICKS;
+		int step = this.age - this.settings.ticks(Settings.TRAP_TIME);
 
 		if (step == 0) {
 			this.shatter();
@@ -95,7 +96,7 @@ final class PrismTrap extends ActiveEffect {
 
 	/** Whether the prism is still whole. */
 	boolean isHolding() {
-		return this.age < PrismConfig.TRAP_TICKS;
+		return this.age < this.settings.ticks(Settings.TRAP_TIME);
 	}
 
 	private static Vec3 shardDirection(int index) {

@@ -2,6 +2,8 @@ package io.github.slydera.rex.client.mine;
 
 import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MinePayloads;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -50,8 +52,12 @@ final class DoubleJump {
 
 	private static boolean canJump(LocalPlayer player) {
 		// Creative players fly when they press jump twice, and the Prism of Chaos can hold a player where they are
-		return IslandMovement.isFast(player) && IslandMovement.isOnIsland(player) && !player.getAbilities().mayfly
+		return strength() > 0.0 && IslandMovement.isFast(player) && IslandMovement.isOnIsland(player) && !player.getAbilities().mayfly
 				&& !player.isFallFlying() && player.getAttributeValue(Attributes.JUMP_STRENGTH) > 0.0;
+	}
+
+	private static double strength() {
+		return RexSettings.shown().get(Settings.DOUBLE_JUMP);
 	}
 
 	private static void boost(LocalPlayer player) {
@@ -59,8 +65,9 @@ final class DoubleJump {
 		Vec3 direction = new Vec3(keys.x, 0.0, keys.y).normalize().yRot(-player.getYRot() * Mth.DEG_TO_RAD);
 		Vec3 before = player.getDeltaMovement();
 		// Straight up if they don't walk anywhere
-		Vec3 along = direction.scale(Math.max(IslandMovement.DOUBLE_JUMP_FORWARD, before.horizontalDistance()));
-		player.setDeltaMovement(along.x, IslandMovement.DOUBLE_JUMP_UP, along.z);
+		double strength = strength();
+		Vec3 along = direction.scale(Math.max(IslandMovement.DOUBLE_JUMP_FORWARD * strength, before.horizontalDistance()));
+		player.setDeltaMovement(along.x, IslandMovement.DOUBLE_JUMP_UP * strength, along.z);
 		ClientPlayNetworking.send(new MinePayloads.DoubleJump());
 	}
 }

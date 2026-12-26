@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -44,7 +45,7 @@ public final class PrismBurst extends ActiveEffect {
 
 	@Override
 	protected boolean tick() {
-		boolean shooting = this.shot < PrismConfig.BURST_ORBS;
+		boolean shooting = this.shot < this.settings.whole(Settings.BURST_ORBS);
 
 		if (shooting) {
 			if (this.age > 0) {
@@ -54,7 +55,7 @@ public final class PrismBurst extends ActiveEffect {
 			if (this.age > 0 && this.age % PrismConfig.BURST_ORB_INTERVAL == 0) {
 				this.shoot();
 
-				if (this.shot == PrismConfig.BURST_ORBS) {
+				if (this.shot == this.settings.whole(Settings.BURST_ORBS)) {
 					this.remove(this.prism);
 					PrismVisuals.sound(this.level, this.center, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 1.2F);
 					PrismVisuals.dust(this.level, 0xFFFFFF, this.center, 8, 0.4);
@@ -70,8 +71,8 @@ public final class PrismBurst extends ActiveEffect {
 		int index = this.random.nextInt(PrismVisuals.RAINBOW.length);
 		Orb orb = new Orb();
 		orb.color = PrismVisuals.RAINBOW[index];
-		orb.luck = PrismConfig.BURST_LUCK * strength(index);
-		orb.life = (int) Math.round(PrismConfig.BURST_ORB_TICKS * strength(index));
+		orb.luck = this.settings.get(Settings.BURST_LUCK) * strength(index);
+		orb.life = (int) Math.round(this.settings.ticks(Settings.BURST_TIME) * strength(index));
 		orb.pos = this.center;
 		orb.direction = randomDirection(this.random);
 		orb.display = this.spawn("orb", orb.color, orb.pos, PrismVisuals.scale(ORB_SIZE, ORB_SIZE, ORB_SIZE));
@@ -87,7 +88,7 @@ public final class PrismBurst extends ActiveEffect {
 			return false;
 		}
 
-		Vec3 next = orb.pos.add(orb.direction.scale(PrismConfig.ORB_SPEED));
+		Vec3 next = orb.pos.add(orb.direction.scale(this.settings.perTick(Settings.ORB_SPEED)));
 
 		// Stay out of chunks that aren't loaded
 		if (!BlockMiner.isReady(this.level, BlockPos.containing(next))) {
@@ -97,7 +98,7 @@ public final class PrismBurst extends ActiveEffect {
 
 		orb.pos = next;
 		orb.display.setPos(next);
-		this.mineAround(next, PrismConfig.ORB_RADIUS, orb.luck);
+		this.mineAround(next, this.settings.get(Settings.ORB_RADIUS), orb.luck);
 		int left = orb.life - orb.age;
 
 		if (left == 5) {

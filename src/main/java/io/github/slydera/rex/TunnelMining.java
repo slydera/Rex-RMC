@@ -1,8 +1,7 @@
 package io.github.slydera.rex;
 
-import com.mojang.serialization.Codec;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -14,22 +13,21 @@ public final class TunnelMining {
 	private static final int JUMP_HEIGHT = 2;
 	/** Looking down more steeply than this, in degrees, is digging a shaft and not a tunnel. */
 	private static final float STEEP = 70.0F;
-	private static final AttachmentType<Boolean> ENABLED = AttachmentRegistry.create(
-			RexMod.id("tunnel_mining"), builder -> builder.persistent(Codec.BOOL).copyOnDeath());
 
 	private TunnelMining() {
 	}
 
 	static void init() {
-		// Loads the class, which registers the attachment
+		RexSettings.replace(RexMod.id("tunnel_mining"), Settings.TUNNEL);
 	}
 
 	public static boolean isEnabled(ServerPlayer player) {
-		return player.getAttachedOrElse(ENABLED, true);
+		return RexSettings.of(player).on(Settings.TUNNEL);
 	}
 
+	/** Only for this player. */
 	public static void setEnabled(ServerPlayer player, boolean enabled) {
-		player.setAttached(ENABLED, enabled);
+		RexSettings.choose(player, Settings.TUNNEL, enabled);
 	}
 
 	/**

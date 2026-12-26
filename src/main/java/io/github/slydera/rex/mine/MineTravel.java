@@ -9,13 +9,15 @@ import java.util.UUID;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -23,14 +25,11 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -182,19 +181,22 @@ public final class MineTravel {
 	}
 
 	private static void welcome(ServerPlayer player, MineWorld world) {
-		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb, SoundEvents.AMETHYST_BLOCK_CHIME);
+		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb);
+		OreRolls.play(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
 	}
 
 	static void announceReset(ServerPlayer player) {
-		title(player, Component.translatable("title.rex.mine.reset"), Component.translatable("title.rex.mine.reset.subtitle"), RESET_COLOR, SoundEvents.BEACON_POWER_SELECT);
+		title(player, Component.translatable("title.rex.mine.reset"), Component.translatable("title.rex.mine.reset.subtitle"), RESET_COLOR);
+
+		if (RexSettings.of(player).on(Settings.RESET_BEEP)) {
+			OreRolls.play(player, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
+		}
 	}
 
-	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor, SoundEvent sound) {
+	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {
 		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
 		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty().withStyle(TITLE_FONT.withColor(subtitleColor)).append(subtitle)));
 		player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(TITLE_FONT)));
-		player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
-				player.getX(), player.getY(), player.getZ(), 1.0F, 0.8F, player.getRandom().nextLong()));
 	}
 
 	private static boolean sendWorlds(ServerPlayer player, boolean open) {

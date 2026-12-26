@@ -1,5 +1,6 @@
 package io.github.slydera.rex;
 
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -8,17 +9,18 @@ import net.minecraft.world.phys.Vec3;
 
 /** Mines a pyramid around the block, one layer per tick from the bottom up. */
 public final class PyramidicalRupture extends ActiveEffect {
-	private static final int HEIGHT = PrismConfig.PYRAMID_HEIGHT;
+	private final int height;
 	/** A little larger than the hole, so its faces don't flicker against the blocks. */
-	private static final float WIDTH = HEIGHT * 2 - 1 + 0.1F;
-
+	private final float width;
 	private final BlockPos base;
 	private final Display.ItemDisplay pyramid;
 
 	PyramidicalRupture(ServerPlayer player, BlockPos origin) {
 		super(player);
-		this.base = origin.below(HEIGHT / 2);
-		this.pyramid = this.spawn("pyramid", 0xB45CFF, Vec3.atBottomCenterOf(this.base), PrismVisuals.scale(WIDTH, 0.05F, WIDTH));
+		this.height = this.settings.whole(Settings.PYRAMID_HEIGHT);
+		this.width = this.height * 2 - 1 + 0.1F;
+		this.base = origin.below(this.height / 2);
+		this.pyramid = this.spawn("pyramid", 0xB45CFF, Vec3.atBottomCenterOf(this.base), PrismVisuals.scale(this.width, 0.05F, this.width));
 		PrismVisuals.sound(this.level, Vec3.atCenterOf(origin), SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.7F);
 	}
 
@@ -28,21 +30,21 @@ public final class PyramidicalRupture extends ActiveEffect {
 		int layer = this.age - 1;
 
 		if (layer == 0) {
-			PrismVisuals.animate(this.pyramid, PrismVisuals.scale(WIDTH, HEIGHT, WIDTH), HEIGHT);
+			PrismVisuals.animate(this.pyramid, PrismVisuals.scale(this.width, this.height, this.width), this.height);
 		}
 
-		if (layer >= 0 && layer < HEIGHT) {
-			int reach = HEIGHT - 1 - layer;
+		if (layer >= 0 && layer < this.height) {
+			int reach = this.height - 1 - layer;
 			BlockPos middle = this.base.above(layer);
 
 			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, 0, -reach), middle.offset(reach, 0, reach))) {
-				this.mine(pos, PrismConfig.PYRAMID_LUCK);
+				this.mine(pos, this.settings.get(Settings.PYRAMID_LUCK));
 			}
-		} else if (layer == HEIGHT) {
-			PrismVisuals.animate(this.pyramid, PrismVisuals.scale(0.0F, HEIGHT, 0.0F), PrismConfig.PYRAMID_FADE_TICKS);
+		} else if (layer == this.height) {
+			PrismVisuals.animate(this.pyramid, PrismVisuals.scale(0.0F, this.height, 0.0F), PrismConfig.PYRAMID_FADE_TICKS);
 			PrismVisuals.sound(this.level, Vec3.atCenterOf(this.base), SoundEvents.GLASS_BREAK, 0.8F, 0.6F);
 		}
 
-		return layer < HEIGHT + PrismConfig.PYRAMID_FADE_TICKS;
+		return layer < this.height + PrismConfig.PYRAMID_FADE_TICKS;
 	}
 }

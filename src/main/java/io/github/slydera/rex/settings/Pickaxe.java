@@ -1,0 +1,75 @@
+package io.github.slydera.rex.settings;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+import io.github.slydera.rex.RexActions;
+import io.github.slydera.rex.RexItems;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The pickaxes that one can choose from in the admin panel, in the order in which it shows them. A new one needs a line here,
+ * its settings in {@link Settings} with sections of its own, and {@code gui.rex.panel.section.<section>} for each of those.
+ */
+public enum Pickaxe {
+	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, true,
+			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
+			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid"));
+
+	public final String id;
+	/** Not the item itself, as the settings are needed before there are items. */
+	private final Supplier<Item> item;
+	/** Whether it can be charged for Chaotization. */
+	public final boolean charges;
+	/** The headings of its settings. No other pickaxe has the same. */
+	public final List<String> sections;
+	/** What {@link RexActions#ability} knows its abilities as. */
+	public final List<String> abilities;
+
+	Pickaxe(String id, Supplier<Item> item, boolean charges, List<String> sections, List<String> abilities) {
+		this.id = id;
+		this.item = item;
+		this.charges = charges;
+		this.sections = sections;
+		this.abilities = abilities;
+	}
+
+	public ItemStack stack() {
+		return new ItemStack(this.item.get());
+	}
+
+	public Component displayName() {
+		return Component.translatable("item.rex." + this.id);
+	}
+
+	/** What the panel asks to reset for this pickaxe alone. */
+	public String place() {
+		return Setting.Page.ABILITIES.id + "/" + this.id;
+	}
+
+	public static @Nullable Pickaxe byId(String id) {
+		for (Pickaxe pickaxe : values()) {
+			if (pickaxe.id.equals(id)) {
+				return pickaxe;
+			}
+		}
+
+		return null;
+	}
+
+	/** The one that a setting belongs to, or null if it holds for all of them or for something else. */
+	public static @Nullable Pickaxe of(Setting setting) {
+		if (setting.page == Setting.Page.ABILITIES) {
+			for (Pickaxe pickaxe : values()) {
+				if (pickaxe.sections.contains(setting.section)) {
+					return pickaxe;
+				}
+			}
+		}
+
+		return null;
+	}
+}

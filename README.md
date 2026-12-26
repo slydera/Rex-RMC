@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, and a **mine** with 126 ores of the game and its caves.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -28,7 +28,7 @@ The pickaxe's own luck of 2 multiplies with that of the ability. In the mines it
 
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
-All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance.
+All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance. The [admin panel](#the-admin-panel) changes them in the game.
 
 ## The backpack
 
@@ -56,7 +56,7 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 **World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each, with [ores](#the-ores) in all of them.
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
-- **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
+- **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. A short beep tells everyone in that world. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
 - The mine glows by itself, so you don't need torches. Press **N** (changeable in Controls) for night vision, which stays on until you leave the world.
 - On the island you run and jump **twice as fast**, and you can **jump again in the air**: press jump a second time for a boost upwards and to where you are walking. Both end at the edge of the mine and don't work in it. The numbers are in [`IslandMovement.java`](src/main/java/io/github/slydera/rex/mine/IslandMovement.java).
 - A box above the hotbar shows the name of the block under your crosshair, in the colour of its rarity.
@@ -131,9 +131,27 @@ The other cave ores of World 1 are Exotic or rarer, and those tiers are not in y
 
 The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.java`](src/main/java/io/github/slydera/rex/cave/CaveRolls.java) and, for the sizes, [`CaveShape.java`](src/main/java/io/github/slydera/rex/cave/CaveShape.java).
 
+## The admin panel
+
+![The admin panel](docs/panel.png)
+
+`/rex panel` opens it for operators, and in single player when the world allows cheats. It has about 200 settings:
+
+- **Abilities:** choose a pickaxe first, for now the Prism of Chaos. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
+- **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
+- **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
+- **Mine:** how many blocks can be mined before it resets, hunger, fall damage, and the speed and double jump on the island.
+- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the pickaxe or reset the mine. A click on the picture of an ore gives a stack of it.
+
+At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.
+
+Drag a slider, or click a number to type one (`10k` works too). The normal value is in the middle of each slider. What is changed turns yellow, and the arrow next to it sets it back. A chance or rarity of 0 means never. Changes count right away and are saved with the world.
+
+**In the code:** [`Settings.java`](src/main/java/io/github/slydera/rex/settings/Settings.java) lists every setting, and [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) every pickaxe that can be chosen. The normal values are the constants in `PrismConfig`, `CaveRolls`, `CaveShape` and so on, so change those to change the mod itself. The server checks who may change something and keeps every value within its limits.
+
 ## Trying it out
 
-Operators can use `/rex ability refraction|shotgun|prism_beam|burst|pyramid`, `/rex charge` and, in the mine, `/rex cave normal|frozen|metallic|geode|elemental|divine|prismatic|void|gilded` with `small`, `medium`, `large` or `huge` behind it if you like.
+Everything under *Tools* is also a command for operators: `/rex ability refraction|shotgun|prism_beam|burst|pyramid`, `/rex charge` and, in the mine, `/rex cave normal|frozen|metallic|geode|elemental|divine|prismatic|void|gilded` with `small`, `medium`, `large` or `huge` behind it if you like.
 
 ## Build
 
@@ -141,7 +159,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores and the caves, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores, the caves and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 - With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs

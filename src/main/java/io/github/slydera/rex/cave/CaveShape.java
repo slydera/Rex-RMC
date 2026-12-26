@@ -6,6 +6,8 @@ import java.util.PriorityQueue;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
@@ -45,11 +47,17 @@ public final class CaveShape {
 			this.maxHalls = maxHalls;
 		}
 
-		public static Size random(RandomGenerator random) {
-			int number = random.nextInt(100);
+		public static Size random(SettingValues settings, RandomGenerator random) {
+			int all = 0;
 
 			for (Size size : values()) {
-				number -= size.percent;
+				all += settings.whole(Settings.share(size));
+			}
+
+			int number = all == 0 ? 0 : random.nextInt(all);
+
+			for (Size size : values()) {
+				number -= settings.whole(Settings.share(size));
 
 				if (number < 0) {
 					return size;
@@ -88,6 +96,10 @@ public final class CaveShape {
 	private static final double MIN_TALLNESS = 0.95;
 	private static final double MAX_TALLNESS = 1.4;
 
+	/** Larger ones would make the game stop for a moment, and reach further than the world around the player. */
+	public static final int MAX_VOLUME = 40_000;
+	private static final int MIN_VOLUME = 20;
+
 	/** How many blocks of rock should become air. */
 	public final int volume;
 	private final BlockPos mouth;
@@ -99,12 +111,15 @@ public final class CaveShape {
 	 * @param mouth  the block that was mined to find it
 	 * @param inward the direction in which it leads away from there
 	 */
-	public CaveShape(Size size, BlockPos mouth, Vec3 inward, RandomGenerator random) {
+	public CaveShape(Size size, SettingValues settings, BlockPos mouth, Vec3 inward, RandomGenerator random) {
 		this.mouth = mouth;
 		this.seed = random.nextInt();
-		this.volume = (int) Math.round(size.min * Math.pow((double) size.max / size.min, random.nextDouble()));
+		double least = settings.get(Settings.min(size));
+		double most = settings.get(Settings.max(size));
+		double volume = least * Math.pow(most / least, random.nextDouble()) * settings.get(Settings.CAVE_SIZE);
+		this.volume = (int) Math.round(Mth.clamp(volume, MIN_VOLUME, MAX_VOLUME));
 		int count = random.nextInt(size.minHalls, size.maxHalls + 1);
-		double tallness = random.nextDouble(MIN_TALLNESS, MAX_TALLNESS);
+		double tallness = random.nextDouble(MIN_TALLNESS, MAX_TALLNESS) * settings.get(Settings.CAVE_HEIGHT);
 		// Halls overlap, so each after the first only adds a part of its volume
 		double width = Math.cbrt(this.volume / (4.0 / 3.0 * Math.PI * tallness * (1.0 + FLOOR) / 2.0 * (0.35 + 0.65 * count)));
 		double yaw = inward.horizontalDistanceSqr() < 0.01 ? random.nextDouble(Math.TAU) : Math.atan2(inward.z, inward.x);

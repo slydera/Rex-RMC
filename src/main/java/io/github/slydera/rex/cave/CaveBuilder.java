@@ -15,6 +15,8 @@ import io.github.slydera.rex.ore.OreDroughts;
 import io.github.slydera.rex.ore.OreFinds;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -92,7 +94,7 @@ public final class CaveBuilder {
 		}
 
 		for (int i = size.ordinal(); i >= 0; i--) {
-			CaveShape shape = new CaveShape(CaveShape.Size.values()[i], mouth.immutable(), inward, OreRolls.RANDOM);
+			CaveShape shape = new CaveShape(CaveShape.Size.values()[i], RexSettings.of(finder), mouth.immutable(), inward, OreRolls.RANDOM);
 			List<BlockPos> hollow = shape.grow(site::isOpen, site::isRock);
 
 			if (hollow.size() >= shape.volume * LEAST) {
@@ -191,6 +193,7 @@ public final class CaveBuilder {
 	/** A cave that is being made. */
 	private static final class Build {
 		private final ServerPlayer finder;
+		private final SettingValues settings;
 		private final ServerLevel level;
 		private final MineWorld world;
 		private final BlockPos mouth;
@@ -211,6 +214,7 @@ public final class CaveBuilder {
 
 		private Build(ServerPlayer finder, MineWorld world, Site site, BlockPos mouth, List<BlockPos> hollow, @Nullable Cave cave, double luck) {
 			this.finder = finder;
+			this.settings = RexSettings.of(finder);
 			this.level = finder.level();
 			this.world = world;
 			this.mouth = mouth;
@@ -229,7 +233,7 @@ public final class CaveBuilder {
 			}
 
 			around(hollow, site, seen, this.walls);
-			this.veins = CaveVeins.grow(world, this.walls, cave, luck);
+			this.veins = CaveVeins.grow(this.settings, world, this.walls, cave, luck);
 
 			if (cave != null) {
 				around(this.walls, site, seen, this.backing);
@@ -321,7 +325,7 @@ public final class CaveBuilder {
 
 					// What somebody could see already was rolled when it was uncovered
 					if (OreRolls.isHidden(this.level, pos, null)) {
-						OreTable table = this.cave != null ? OreRolls.table(this.world, this.cave) : OreRolls.tables(this.world).get(layer);
+						OreTable table = this.cave != null ? this.settings.table(this.world, this.cave) : this.settings.tables(this.world).get(layer);
 						OreTable.Entry entry = table.roll(this.luck, OreDroughts.get(this.finder), OreRolls.RANDOM.nextDouble());
 
 						if (entry != null) {

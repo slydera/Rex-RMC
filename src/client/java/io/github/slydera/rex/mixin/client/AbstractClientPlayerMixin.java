@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class AbstractClientPlayerMixin {
 	@ModifyExpressionValue(method = "getFieldOfViewModifier", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;getAttributeValue(Lnet/minecraft/core/Holder;)D"))
 	private double rex$keepView(double speed) {
-		return IslandMovement.isFast((AbstractClientPlayer) (Object) this) ? speed / IslandMovement.SPEED : speed;
+		return speed / IslandMovement.speed((AbstractClientPlayer) (Object) this);
 	}
 }

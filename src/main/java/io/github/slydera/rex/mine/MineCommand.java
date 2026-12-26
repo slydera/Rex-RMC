@@ -53,7 +53,6 @@ final class MineCommand {
 		return 1;
 	}
 
-	/** As if the mine was full. */
 	private static int reset(CommandSourceStack source) throws CommandSyntaxException {
 		MineWorld world = MineWorld.of(source.getLevel());
 
@@ -61,7 +60,7 @@ final class MineCommand {
 			throw NOT_THERE.create();
 		}
 
-		MineCapacity.setFilled(source.getLevel(), world, 1.0);
+		MineCapacity.reset(world);
 		return 1;
 	}
 

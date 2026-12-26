@@ -33,6 +33,7 @@ import io.github.slydera.rex.ore.OreFinds;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.SettingValues;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
@@ -72,7 +73,7 @@ public class OreGameTest {
 
 		helper.assertValueEqual(layers.keySet(), Set.of(0, 1, 2, 3, 4, 5, 6, 7, 8), "layers with ores");
 
-		for (OreTable table : OreRolls.tables(WORLD)) {
+		for (OreTable table : SettingValues.NORMAL.tables(WORLD)) {
 			Set<String> ids = new HashSet<>();
 			table.entries.forEach(entry -> ids.add(entry.ore().id()));
 			helper.assertValueEqual(ids, layers.get(table.layer), "ores of layer " + table.layer);
@@ -119,7 +120,7 @@ public class OreGameTest {
 		// Enough for a few hundred finds of the rarest. Common ores only take 3 of it.
 		double luck = 200.0;
 
-		for (OreTable table : OreRolls.tables(WORLD)) {
+		for (OreTable table : SettingValues.NORMAL.tables(WORLD)) {
 			Result result = roll(table, luck, ROLLS);
 			StringBuilder line = new StringBuilder();
 
@@ -147,7 +148,7 @@ public class OreGameTest {
 
 	@GameTest
 	public void luckFindsMore(GameTestHelper helper) {
-		OreTable table = OreRolls.tables(WORLD).getFirst();
+		OreTable table = SettingValues.NORMAL.tables(WORLD).getFirst();
 		OreTable.Entry iron = entry(table, "iron");
 		OreTable.Entry amber = entry(table, "amber");
 		helper.assertValueEqual(iron.chance(2.0), 2.0 / 55.0, "chance of iron at luck 2");

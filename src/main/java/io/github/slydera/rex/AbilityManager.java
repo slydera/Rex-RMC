@@ -5,6 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -79,8 +82,11 @@ public final class AbilityManager {
 
 	/** Each ability has its own independent chance. */
 	private static void rollAbilities(ServerPlayer player, BlockPos pos) {
+		SettingValues settings = RexSettings.of(player);
+
 		for (Ability ability : Ability.values()) {
-			if (player.getRandom().nextInt(ability.chance) == 0 && runningAbilities(player) < PrismConfig.MAX_ACTIVE_ABILITIES) {
+			if (player.getRandom().nextDouble() < settings.chance(ability.chance) * settings.get(Settings.ABILITY_RATE)
+					&& runningAbilities(player) < settings.whole(Settings.MAX_ABILITIES)) {
 				ability.start(player, pos);
 			}
 		}
@@ -103,7 +109,7 @@ public final class AbilityManager {
 	 * Blocks mined by abilities never do, or the abilities would keep each other going after the player stops mining.
 	 */
 	private static void chaosExtraBlock(ServerPlayer player, BlockPos pos, ItemStack tool) {
-		if (!PrismState.get(player).chaotized() || player.getRandom().nextDouble() >= PrismConfig.CHAOS_EXTRA_BLOCK_CHANCE) {
+		if (!PrismState.get(player).chaotized() || player.getRandom().nextDouble() >= RexSettings.of(player).get(Settings.CHAOS_EXTRA)) {
 			return;
 		}
 
@@ -132,8 +138,8 @@ public final class AbilityManager {
 	}
 
 	private static boolean overBudget(ServerPlayer player) {
-		return minedThisTick >= PrismConfig.MAX_BLOCKS_PER_TICK_SERVER
-				|| MINED_THIS_TICK.getOrDefault(player, 0) >= PrismConfig.MAX_BLOCKS_PER_TICK;
+		return minedThisTick >= RexSettings.of(player).whole(Settings.MAX_BLOCKS_SERVER)
+				|| MINED_THIS_TICK.getOrDefault(player, 0) >= RexSettings.of(player).whole(Settings.MAX_BLOCKS);
 	}
 
 	private static void tick(MinecraftServer server) {

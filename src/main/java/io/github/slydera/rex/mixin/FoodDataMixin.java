@@ -1,6 +1,8 @@
 package io.github.slydera.rex.mixin;
 
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.food.FoodData;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +26,7 @@ abstract class FoodDataMixin {
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void rex$stayFed(ServerPlayer player, CallbackInfo info) {
-		if (MineWorld.of(player.level()) != null) {
+		if (MineWorld.of(player.level()) != null && RexSettings.of(player).on(Settings.NO_HUNGER)) {
 			this.exhaustionLevel = 0.0F;
 			this.foodLevel = Math.max(this.foodLevel, LEAST_FOOD);
 		}

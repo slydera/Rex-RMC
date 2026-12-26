@@ -1,21 +1,19 @@
 package io.github.slydera.rex.ore;
 
 import java.security.SecureRandom;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
 import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.OreTier;
-import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,8 +35,6 @@ public final class OreRolls {
 	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE;
 	/** Seeded with noise from the computer itself, so that neither the world's seed nor the time tell what comes next. */
 	public static final RandomGenerator RANDOM = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(new SecureRandom().generateSeed(32));
-	private static final Map<MineWorld, List<OreTable>> TABLES = new EnumMap<>(MineWorld.class);
-	private static final Map<MineWorld, Map<Cave, OreTable>> CAVE_TABLES = new EnumMap<>(MineWorld.class);
 
 	private OreRolls() {
 	}
@@ -60,17 +56,9 @@ public final class OreRolls {
 		});
 	}
 
-	public static List<OreTable> tables(MineWorld world) {
-		return TABLES.computeIfAbsent(world, OreTable::of);
-	}
-
-	public static OreTable table(MineWorld world, Cave cave) {
-		return CAVE_TABLES.computeIfAbsent(world, w -> new HashMap<>()).computeIfAbsent(cave, c -> OreTable.of(world, c));
-	}
-
 	/** The luck of the block that is just being mined. */
 	public static double luck(ServerPlayer player) {
-		return BlockMiner.isMining() ? BlockMiner.miningLuck() : AbilityManager.holdsPickaxe(player) ? PrismConfig.PICKAXE_LUCK : 1.0;
+		return BlockMiner.isMining() ? BlockMiner.miningLuck() : AbilityManager.holdsPickaxe(player) ? RexSettings.of(player).get(Settings.PICKAXE_LUCK) : 1.0;
 	}
 
 	/** For abilities, which also reach blocks that nobody has seen yet. */
@@ -90,7 +78,7 @@ public final class OreRolls {
 			return;
 		}
 
-		OreTable table = tableOf(world, level.getBlockState(pos));
+		OreTable table = tableOf(RexSettings.of(player), world, level.getBlockState(pos));
 
 		if (table == null || !isHidden(level, pos, mined)) {
 			return;
@@ -110,15 +98,15 @@ public final class OreRolls {
 	}
 
 	/** The rock itself tells which ores can be in it. Null if this isn't rock. */
-	private static @Nullable OreTable tableOf(MineWorld world, BlockState state) {
+	private static @Nullable OreTable tableOf(SettingValues settings, MineWorld world, BlockState state) {
 		int layer = world.blueprint().layerOf(state);
 
 		if (layer >= 0) {
-			return tables(world).get(layer);
+			return settings.tables(world).get(layer);
 		}
 
 		Cave cave = Caves.of(state);
-		return cave == null ? null : table(world, cave);
+		return cave == null ? null : settings.table(world, cave);
 	}
 
 	/** Puts the ore there, as if it had been found. */

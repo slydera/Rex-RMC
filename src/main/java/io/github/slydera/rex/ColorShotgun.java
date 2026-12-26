@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.math.Transformation;
+import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -38,7 +39,7 @@ public final class ColorShotgun extends ActiveEffect {
 
 		for (int i = 0; i < count; i++) {
 			// One shard in the middle, the others around it
-			double tilt = i == 0 ? 0.0 : Math.tan(Math.toRadians(PrismConfig.SHOTGUN_SPREAD_DEGREES) * Mth.lerp(this.random.nextDouble(), 0.6, 1.0));
+			double tilt = i == 0 ? 0.0 : Math.tan(Math.toRadians(this.settings.get(Settings.SHOTGUN_SPREAD)) * Mth.lerp(this.random.nextDouble(), 0.6, 1.0));
 			double angle = i * Math.TAU / (count - 1);
 			Vec3 direction = look.add(side.scale(tilt * Math.cos(angle))).add(up.scale(tilt * Math.sin(angle))).normalize();
 			int color = PrismVisuals.RAINBOW[i];
@@ -63,8 +64,8 @@ public final class ColorShotgun extends ActiveEffect {
 	protected boolean tick() {
 		for (int i = this.shards.size() - 1; i >= 0; i--) {
 			Shard shard = this.shards.get(i);
-			shard.pos = shard.pos.add(shard.direction.scale(PrismConfig.SHARD_SPEED));
-			this.mineAround(shard.pos, PrismConfig.SHARD_RADIUS, PrismConfig.SHOTGUN_LUCK);
+			shard.pos = shard.pos.add(shard.direction.scale(this.settings.perTick(Settings.SHARD_SPEED)));
+			this.mineAround(shard.pos, this.settings.get(Settings.SHARD_RADIUS), this.settings.get(Settings.SHOTGUN_LUCK));
 
 			if (this.isStopped(BlockPos.containing(shard.pos))) {
 				PrismVisuals.dust(this.level, shard.color, shard.pos, 5, 0.2);
@@ -84,7 +85,7 @@ public final class ColorShotgun extends ActiveEffect {
 			}
 		}
 
-		return this.age < PrismConfig.SHOTGUN_TICKS - 1 && !this.shards.isEmpty();
+		return this.age < this.settings.ticks(Settings.SHOTGUN_TIME) - 1 && !this.shards.isEmpty();
 	}
 
 	/** Bedrock, chests, protected blocks and the edge of the loaded world stop a shard. */

@@ -1,6 +1,8 @@
 package io.github.slydera.rex.mine;
 
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -20,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
  * gone at the mine and in it. The second jump itself is in the client's {@code DoubleJump}, as players move themselves.
  */
 public final class IslandMovement {
+	// What is normal: the admin panel can change the speed, and the strength of the second jump
 	/** How many times as fast as elsewhere, on the ground and in the air. */
 	public static final double SPEED = 2.0;
 	/** Blocks per tick. A usual jump starts with 0.42 upwards, and this one gets about 4 blocks higher. */
@@ -50,26 +53,38 @@ public final class IslandMovement {
 		return world != null && world.blueprint().onIsland(player.position());
 	}
 
-	/** Whether the server has made this player fast. The client knows it too. */
+	/** Whether the speed of the islands holds for this player. The client knows it too. */
 	public static boolean isFast(Player player) {
 		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
 		return speed != null && speed.hasModifier(SPEED_ID);
 	}
 
+	/** How many times as fast this player is right now, as {@link #isFast}. */
+	public static double speed(Player player) {
+		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+		AttributeModifier modifier = speed == null ? null : speed.getModifier(SPEED_ID);
+		return modifier == null ? 1.0 : 1.0 + modifier.amount();
+	}
+
 	/** Runs every tick, so that it also ends when a player is teleported or changes worlds. */
 	private static void updateSpeed(ServerPlayer player) {
 		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-		boolean wanted = isOnIsland(player);
 
-		if (speed == null || speed.hasModifier(SPEED_ID) == wanted) {
+		if (speed == null) {
 			return;
 		}
 
-		if (wanted) {
-			// Transient: never saved with the player
-			speed.addTransientModifier(new AttributeModifier(SPEED_ID, SPEED - 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-		} else {
+		if (!isOnIsland(player)) {
 			speed.removeModifier(SPEED_ID);
+			return;
+		}
+
+		double bonus = RexSettings.of(player).get(Settings.ISLAND_SPEED) - 1.0;
+		AttributeModifier modifier = speed.getModifier(SPEED_ID);
+
+		if (modifier == null || modifier.amount() != bonus) {
+			// Transient: never saved with the player
+			speed.addOrUpdateTransientModifier(new AttributeModifier(SPEED_ID, bonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 		}
 	}
 

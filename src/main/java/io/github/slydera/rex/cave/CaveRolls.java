@@ -9,6 +9,9 @@ import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.OreDroughts;
 import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,11 +31,13 @@ public final class CaveRolls {
 	/** How long to wait when there is no room for a cave, in ticks. */
 	private static final int RETRY = 20;
 	private static final String ANY = "cave";
-	private static final List<Type> RAREST_FIRST = Caves.ALL.stream().sorted(Comparator.comparingInt(Cave::rarity).reversed())
-			.map(cave -> new Type(cave, ANY + "/" + cave.id(), 1.0 / cave.rarity(), OreDroughts.base(1.0 / cave.rarity()))).toList();
 
-	/** @param base see {@link OreDroughts#base} */
-	private record Type(Cave cave, String id, double chance, double base) {
+	/**
+	 * A type of cave and how often it comes.
+	 *
+	 * @param base see {@link OreDroughts#base}
+	 */
+	public record Type(Cave cave, String id, double chance, double base) {
 	}
 
 	/** A cave that a player has found, but that had no room yet. */
@@ -65,16 +70,25 @@ public final class CaveRolls {
 		});
 	}
 
+	/** Those that there are with these settings, the rarest first. */
+	public static List<Type> types(SettingValues settings) {
+		return Caves.ALL.stream().filter(cave -> settings.chance(Settings.of(cave)) > 0.0).map(cave -> {
+			double chance = settings.chance(Settings.of(cave));
+			return new Type(cave, ANY + "/" + cave.id(), chance, OreDroughts.base(chance));
+		}).sorted(Comparator.comparingDouble(Type::chance)).toList();
+	}
+
 	private static void mined(ServerPlayer player, MineWorld world, BlockPos pos, boolean byHand, double luck) {
+		SettingValues settings = RexSettings.of(player);
 		OreDroughts droughts = OreDroughts.get(player);
 		Due due = DUE.get(player);
 
 		if (due == null) {
-			if (!isFound(byHand, droughts, OreRolls.RANDOM.nextDouble())) {
+			if (!isFound(settings, byHand, droughts, OreRolls.RANDOM.nextDouble())) {
 				return;
 			}
 
-			due = new Due(rollType(droughts, OreRolls.RANDOM.nextDouble()), CaveShape.Size.random(OreRolls.RANDOM));
+			due = new Due(rollType(settings, droughts, OreRolls.RANDOM.nextDouble()), CaveShape.Size.random(settings, OreRolls.RANDOM));
 			DUE.put(player, due);
 		}
 
@@ -90,8 +104,8 @@ public final class CaveRolls {
 	}
 
 	/** Counts the block, and says whether there is a cave behind it. */
-	public static boolean isFound(boolean byHand, OreDroughts droughts, double random) {
-		double chance = 1.0 / (byHand ? BY_HAND : BY_ABILITY);
+	public static boolean isFound(SettingValues settings, boolean byHand, OreDroughts droughts, double random) {
+		double chance = settings.chance(byHand ? Settings.CAVE_BY_HAND : Settings.CAVE_BY_ABILITY);
 
 		if (random < chance * droughts.factor(ANY)) {
 			droughts.end(ANY);
@@ -103,11 +117,11 @@ public final class CaveRolls {
 	}
 
 	/** As with the ores, each type has its own slice of the numbers from 0 to 1. What is left are normal caves: null. */
-	public static @Nullable Cave rollType(OreDroughts droughts, double random) {
+	public static @Nullable Cave rollType(SettingValues settings, OreDroughts droughts, double random) {
 		double from = 0.0;
 		Cave found = null;
 
-		for (Type type : RAREST_FIRST) {
+		for (Type type : settings.caveTypes()) {
 			from += type.chance * droughts.factor(type.id, type.base);
 
 			if (found == null && random < from) {
