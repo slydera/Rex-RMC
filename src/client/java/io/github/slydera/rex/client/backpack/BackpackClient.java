@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 /** Connects the backpack to the game: its key, its button in the inventory, the pickup feed and the server's updates. */
@@ -45,10 +46,10 @@ public final class BackpackClient {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, RexMod.id("backpack_feed"), new BackpackFeed());
 
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof InventoryScreen) {
+			if (screen instanceof InventoryScreen || screen instanceof CraftingScreen) {
 				// The recipe book button follows the inventory when the book opens, so this one stays next to it
 				Screens.getWidgets(screen).stream().filter(ImageButton.class::isInstance).findFirst()
-						.ifPresent(recipeBook -> Screens.getWidgets(screen).add(new BackpackButton(recipeBook)));
+						.ifPresent(recipeBook -> Screens.getWidgets(screen).add(new BackpackButton(recipeBook, screen instanceof InventoryScreen)));
 			}
 		});
 	}

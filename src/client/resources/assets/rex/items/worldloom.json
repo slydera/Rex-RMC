@@ -1,0 +1,75 @@
+{
+	"model": {
+		"type": "minecraft:composite",
+		"models": [
+			{
+				"type": "minecraft:model",
+				"model": "rex:block/worldloom"
+			},
+			{
+				"type": "minecraft:special",
+				"base": "rex:block/worldloom",
+				"model": {
+					"type": "rex:prism_mesh",
+					"mesh": "worldloom_threads"
+				},
+				"transformation": {
+					"translation": [
+						0.5,
+						0,
+						0.5
+					],
+					"left_rotation": [
+						0,
+						0,
+						0,
+						1
+					],
+					"scale": [
+						1,
+						1,
+						1
+					],
+					"right_rotation": [
+						0,
+						0,
+						0,
+						1
+					]
+				}
+			},
+			{
+				"type": "minecraft:special",
+				"base": "rex:block/worldloom",
+				"model": {
+					"type": "rex:prism_mesh",
+					"mesh": "worldloom_core"
+				},
+				"transformation": {
+					"translation": [
+						0.5,
+						0.95,
+						0.5
+					],
+					"left_rotation": [
+						0,
+						0,
+						0,
+						1
+					],
+					"scale": [
+						1,
+						1,
+						1
+					],
+					"right_rotation": [
+						0,
+						0,
+						0,
+						1
+					]
+				}
+			}
+		]
+	}
+}

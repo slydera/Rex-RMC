@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Pictures of ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
+ * Pictures of the Worldloom, a gate and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
  * {@code -Pores=aesthetium,magma} picks the ores. Without a pack, this does nothing.
  */
 public class ShaderClientGameTest implements FabricClientGameTest {
@@ -52,6 +52,8 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 				c.options.renderDistance().set(3);
 				c.options.fov().set(60);
 			});
+			loomAndGate(context, server);
+			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
 			server.runCommand("gamemode spectator @a");
@@ -67,6 +69,23 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 
 			behindThings(context, server);
 		}
+	}
+
+	private static void loomAndGate(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 180 0");
+		server.runCommand("execute as @a at @s run setblock ~1 ~ ~-4 rex:worldknot_natura[facing=south]");
+		server.runCommand("execute as @a at @s run setblock ~-1 ~ ~-3 rex:worldloom[facing=south]");
+		context.waitTicks(80);
+		context.takeScreenshot("shaders_gate_off");
+		shaders(context, true);
+		context.waitTicks(40);
+		context.takeScreenshot("shaders_gate_on");
+		server.runCommand("time set 18000");
+		context.waitTicks(40);
+		context.takeScreenshot("shaders_gate_on_night");
+		server.runCommand("time set 5000");
+		shaders(context, false);
 	}
 
 	private static void room(ClientGameTestContext context, TestServerContext server, int number, List<Ore> ores) {

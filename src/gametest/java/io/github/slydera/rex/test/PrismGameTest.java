@@ -24,6 +24,8 @@ import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
 import io.github.slydera.rex.cave.CaveRolls;
+import io.github.slydera.rex.mine.MineAccess;
+import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.Settings;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -685,6 +687,7 @@ public class PrismGameTest {
 		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
 		SENT.put(player, channel.outboundMessages());
 		player.setGameMode(GameType.SURVIVAL);
+		MineAccess.unlock(player, MineWorld.NATURA);
 		BlockPos feet = helper.absolutePos(MIDDLE.offset(0, -1, -3));
 		level.removeBlock(feet, false);
 		level.removeBlock(feet.above(), false);

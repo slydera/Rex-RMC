@@ -6,16 +6,11 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.OverShaders;
 import io.github.slydera.rex.client.ShaderPacks;
 import io.github.slydera.rex.ore.OreBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -28,13 +23,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -46,9 +38,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -71,10 +61,7 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 
 	private static final OreFinder FINDER = new OreFinder();
 	private static final Long2ObjectMap<OreView> VIEWS = new Long2ObjectOpenHashMap<>();
-	private static final SubmitNodeStorage OVER_SHADERS = new SubmitNodeStorage();
 	private static Map<String, List<OreEffect>> effects = Map.of();
-	/** What {@link #drawOverShaders} has to draw in this frame. */
-	private static CustomFeatureRenderer.@Nullable Submit forShaders;
 
 	/** An ore to draw in this frame. {@code middle} is seen from the camera. */
 	private record Shown(OreView view, Vector3f middle, float distance, float seen) {
@@ -177,7 +164,7 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 		};
 
 		if (ShaderPacks.inUse()) {
-			forShaders = new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), OreEffectType.TYPE, renderer);
+			OverShaders.submit(context.poseStack(), OreEffectType.TYPE, renderer);
 			return;
 		}
 
@@ -187,38 +174,6 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 			nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), OreEffectType.TYPE, renderer));
 		} else {
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), OreEffectType.TYPE, renderer);
-		}
-	}
-
-	/**
-	 * With a shader pack, Iris draws the world with the pack's own shaders and leaves out everything that has another one,
-	 * like our effects. So they go on top of the pack's finished picture. The depth of the world is still there, and
-	 * hides them behind blocks, creatures and the player's hand as usual.
-	 */
-	public static void drawOverShaders(CameraRenderState camera, GpuBufferSlice fog) {
-		CustomFeatureRenderer.Submit submit = forShaders;
-		forShaders = null;
-
-		if (submit == null) {
-			return;
-		}
-
-		GameRenderer game = Minecraft.getInstance().gameRenderer;
-		RenderTarget screen = game.mainRenderTarget();
-		GpuBufferSlice fogBefore = RenderSystem.getShaderFog();
-		Matrix4fStack modelView = RenderSystem.getModelViewStack();
-		modelView.pushMatrix();
-		modelView.mul(camera.viewRotationMatrix);
-		RenderSystem.setShaderFog(fog);
-		OVER_SHADERS.order(0).afterTerrain.submit(submit);
-
-		try (FeatureRenderDispatcher.PreparedFrame frame = game.featureRenderDispatcher().prepareFrame(OVER_SHADERS);
-				RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Rex ore effects", screen.getColorTextureView(),
-						Optional.empty(), screen.getDepthTextureView(), OptionalDouble.empty())) {
-			FeatureRenderDispatcher.renderAllFeatures(pass, frame);
-		} finally {
-			RenderSystem.setShaderFog(fogBefore);
-			modelView.popMatrix();
 		}
 	}
 

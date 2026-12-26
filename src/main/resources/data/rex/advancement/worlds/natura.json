@@ -1,0 +1,23 @@
+{
+	"parent": "rex:worlds/worldknot",
+	"display": {
+		"icon": {
+			"id": "minecraft:cherry_sapling"
+		},
+		"title": {
+			"translate": "advancements.rex.natura.title"
+		},
+		"description": {
+			"translate": "advancements.rex.natura.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "rex:natura"
+			}
+		}
+	}
+}

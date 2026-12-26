@@ -17,6 +17,7 @@ public final class Mines {
 		MineBlocks.init();
 		MineProtection.init();
 		MineCapacity.init();
+		MineAccess.init();
 		MineTravel.init();
 		IslandMovement.init();
 		MineCommand.init();

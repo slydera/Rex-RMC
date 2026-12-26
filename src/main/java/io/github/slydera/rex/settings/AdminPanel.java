@@ -15,6 +15,9 @@ import io.github.slydera.rex.RexActions;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.loom.Loom;
+import io.github.slydera.rex.loom.Worldknot;
+import io.github.slydera.rex.mine.MineAccess;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
@@ -45,6 +48,10 @@ public final class AdminPanel {
 	/** The detail is the type and the size, with a slash in between. */
 	public static final String CAVE = "cave";
 	public static final String RESET_MINE = "reset_mine";
+	/** Gives the item that opens a world. The detail of these three is the id of the world. */
+	public static final String KNOT = "knot";
+	public static final String UNLOCK = "unlock";
+	public static final String LOCK = "lock";
 	/** The detail is the id of the ore. */
 	public static final String ORE = "ore";
 	public static final String RANDOM_SIZE = "random";
@@ -249,10 +256,25 @@ public final class AdminPanel {
 							RexActions.give(player, pickaxe.stack());
 						}
 					}
+					case KNOT, UNLOCK, LOCK -> {
+						MineWorld world = MineWorld.byId(act.detail());
+
+						if (world != null) {
+							access(player, world, act.action());
+						}
+					}
 					default -> {
 					}
 				}
 			});
+		}
+	}
+
+	private static void access(ServerPlayer player, MineWorld world, String action) {
+		switch (action) {
+			case UNLOCK -> MineAccess.unlock(player, world);
+			case LOCK -> MineAccess.lock(player, world);
+			default -> Arrays.stream(Worldknot.values()).filter(knot -> knot.world == world).forEach(knot -> RexActions.give(player, new ItemStack(Loom.item(knot))));
 		}
 	}
 

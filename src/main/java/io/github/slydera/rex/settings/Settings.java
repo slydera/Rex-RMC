@@ -110,6 +110,10 @@ public final class Settings {
 	private static final Map<String, Setting> CAVES = new HashMap<>();
 
 	// The mine
+	/** Whether players have to go through a gate before they can travel to a mine world. */
+	public static final Setting NEEDS_GATE = toggle("gates.needed", Page.MINE, "gates", true);
+	/** Whether players can also go through gates that others have opened. */
+	public static final Setting SHARED_GATES = toggle("gates.shared", Page.MINE, "gates", true);
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
 	public static final Setting RESET_BEEP = toggle("mine.reset_beep", Page.MINE, "mine", true);
@@ -120,6 +124,7 @@ public final class Settings {
 	public static final Setting SOUND_CAVES = toggle("sounds.caves", Page.MINE, "sounds", true);
 	public static final Setting SOUND_JUMP = toggle("sounds.double_jump", Page.MINE, "sounds", true);
 	public static final Setting SOUND_WELCOME = toggle("sounds.welcome", Page.MINE, "sounds", true);
+	public static final Setting SOUND_GATES = toggle("sounds.gates", Page.MINE, "sounds", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
 	/** Whether {@link #ISLAND_SPEED} holds, so that players can turn it off without choosing how fast they are. */

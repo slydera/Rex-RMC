@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -48,11 +48,47 @@ Tools, renamed items and other things that don't stack as plain items stay out. 
 
 The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main/resources/data/rex/tags/item/tier). The tier names and colours are from the REx wiki; which Minecraft item is in which tier was picked for this mod. Nothing is above Mythic yet, the higher tiers are for later. The textures come from [`art/build_backpack_gui.py`](art/build_backpack_gui.py). The font is Montserrat, under the [SIL Open Font License](src/client/resources/assets/rex/font/montserrat_license.txt).
 
+## The way into World 1
+
+![A Worldloom and a gate to Natura](docs/gate.png)
+
+World 1 is locked until you craft your way in. It takes about as much as a first diamond pickaxe, and nothing from the Nether.
+
+**1. Craft a Worldloom** at a crafting table. The recipe is in everyone's recipe book from the start.
+
+| | | |
+|---|---|---|
+| Copper Ingot | Iron Ingot | Copper Ingot |
+| any log | Crafting Table | any log |
+| Stone Bricks | Stone Bricks | Stone Bricks |
+
+**2. Weave a Worldknot of Natura** in it. The loom starts empty, and the book on its left lists the worlds. Point at Natura to see what its knot needs, and click it to see where everything goes:
+
+![The screen of the Worldloom](docs/worldloom.png)
+
+- 4 Redstone Dust
+- 4 Copper Ingots
+- 8 Torches
+- any sapling
+- 1 Diamond
+- 8 Cobbled Deepslate
+- a Compass in the middle
+
+Point at a place to see where to find what goes there. Once a world is picked in the book, *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you. The green book button hides the list.
+
+**3. Put the knot on the ground**, somewhere 3 blocks wide and 3 high. It grows into a gate. Walk through it, and World 1 is open to you for good, also after dying: from then on `/mine join` works from everywhere. If you break the gate, you get the knot back. Friends can walk through your gate too.
+
+Without the knot, the world selector shows a padlock and what to do. This also counts for players who had been to World 1 before version 0.17.0.
+
+**For operators:** `/mine unlock <players>` and `/mine lock <players>` do it without crafting. The [admin panel](#the-admin-panel) has the same as buttons, a button for a Worldknot, and two switches: whether worlds are locked at all, and whether a gate lets everyone through or only those who wove a knot themselves.
+
+The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/rex/loom/Worldknot.java), where knots for more worlds can be added. The loom, the knot and the gate are modelled in Blender by [`art/worldloom/build.py`](art/worldloom/build.py), and the screen is drawn by [`art/worldloom/gui.py`](art/worldloom/gui.py).
+
 ## The mines
 
 ![The world selector](docs/worlds.png)
 
-`/mine join` opens the world selector. Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from.
+`/mine join` opens the world selector, once you have [found the way in](#the-way-into-world-1). Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from, or in front of the gate you went through.
 
 **World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each, with [ores](#the-ores) in all of them.
 
@@ -139,7 +175,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 Press **B** (changeable in Controls) or type `/rex settings`. They are for every player, without operator rights or cheats. They only count for whoever changes them:
 
 - **Gameplay:** tunnel mining, and the speed and double jump on the island.
-- **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, night vision and the backpack.
+- **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, night vision and the backpack.
 - **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
 
@@ -156,8 +192,8 @@ Press **B** (changeable in Controls) or type `/rex settings`. They are for every
 - **Abilities:** choose a pickaxe first, for now the Prism of Chaos. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
-- **Mine:** how many blocks can be mined before it resets, hunger, fall damage, the sounds, and the speed and double jump on the island.
-- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the pickaxe or reset the mine. A click on the picture of an ore gives a stack of it.
+- **Mine:** how many blocks can be mined before it resets, who may enter, hunger, fall damage, the sounds, and the speed and double jump on the island.
+- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the pickaxe or a Worldknot, unlock or lock World 1, or reset the mine. A click on the picture of an ore gives a stack of it.
 
 At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.
 
@@ -175,12 +211,12 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
-- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+- `./gradlew runClientGameTest` plays through every ability, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate and of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
 
-Iris leaves out everything that has a shader of its own, as the effects of the ores do. So when a shader pack is in use, `OreEffects.drawOverShaders` draws them on top of the pack's finished picture. They look the same with every pack, and the pack's own bloom and reflections don't include them.
+Iris leaves out everything that has a shader of its own, as the effects of the ores do. It also burns out what shines by itself, such as the view through a [gate](#the-way-into-world-1). So when a shader pack is in use, [`OverShaders`](src/client/java/io/github/slydera/rex/client/OverShaders.java) draws both on top of the pack's finished picture. They look the same with every pack, and the pack's own bloom and reflections don't include them.
 
 ## The 3D model
 

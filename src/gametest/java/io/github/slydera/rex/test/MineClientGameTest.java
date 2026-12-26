@@ -62,6 +62,13 @@ public class MineClientGameTest implements FabricClientGameTest {
 			Vec3 origin = context.computeOnClient(c -> c.player.position());
 
 			openSelector(context);
+			context.takeScreenshot("mine_selector_locked");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(10);
+			check(context, "Joined a locked world", context.computeOnClient(c -> c.gui.screen() instanceof WorldSelectScreen && MineWorld.of(c.level) == null));
+			server.runCommand("mine unlock @a");
+			// The selector asks again every two seconds
+			context.waitTicks(50);
 			context.takeScreenshot("mine_selector");
 			selectorSizes(context);
 			click(context, "JOIN");
@@ -144,6 +151,7 @@ public class MineClientGameTest implements FabricClientGameTest {
 
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties); var connection = server.connect()) {
 			context.waitTicks(20);
+			server.runCommand("mine unlock @a");
 			openSelector(context);
 			click(context, "JOIN");
 			arrive(context, connection);

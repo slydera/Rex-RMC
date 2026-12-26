@@ -1,0 +1,26 @@
+{
+	"parent": "rex:worlds/worldloom",
+	"display": {
+		"icon": {
+			"id": "rex:worldknot_natura"
+		},
+		"title": {
+			"translate": "advancements.rex.worldknot.title"
+		},
+		"description": {
+			"translate": "advancements.rex.worldknot.description"
+		}
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "rex:worldknot_natura"
+					}
+				]
+			}
+		}
+	}
+}

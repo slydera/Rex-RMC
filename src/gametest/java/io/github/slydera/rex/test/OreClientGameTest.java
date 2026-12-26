@@ -117,6 +117,7 @@ public class OreClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void tunnels(ClientGameTestContext context, TestServerContext server, TestSingleplayerContext singleplayer) {
+		server.runCommand("mine unlock @a");
 		server.runCommand("execute as @a run mine join natura");
 		context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
 		server.runCommand("gamemode survival @a");

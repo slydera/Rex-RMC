@@ -1,6 +1,7 @@
 package io.github.slydera.rex;
 
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.loom.Loom;
 import io.github.slydera.rex.mine.Mines;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.Ores;
@@ -25,6 +26,7 @@ public class RexMod implements ModInitializer {
 		RexItems.init();
 		Ores.init();
 		Mines.init();
+		Loom.init();
 		OreRolls.init();
 		Caves.init();
 		RexSettings.init();

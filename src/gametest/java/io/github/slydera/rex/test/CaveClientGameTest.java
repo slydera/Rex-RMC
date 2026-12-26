@@ -60,6 +60,7 @@ public class CaveClientGameTest implements FabricClientGameTest {
 				c.options.fov().set(70);
 			});
 			rocksHaveModels(context);
+			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
 			server.runCommand("gamemode creative @a");

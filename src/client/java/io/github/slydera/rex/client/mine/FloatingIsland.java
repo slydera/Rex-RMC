@@ -22,6 +22,7 @@ import net.minecraft.util.Util;
 /** A world to choose: its island, bobbing in the sky, with a name plate below. */
 final class FloatingIsland extends AbstractWidget {
 	private static final Identifier GLOW = RexMod.id("textures/gui/worlds/glow.png");
+	private static final Identifier LOCK = RexMod.id("textures/gui/worlds/lock.png");
 	private static final int PLATE_HEIGHT = 28;
 	private static final int PICTURE_SIZE = 512;
 
@@ -29,16 +30,18 @@ final class FloatingIsland extends AbstractWidget {
 	private final MineWorld world;
 	private final Identifier picture;
 	private final BooleanSupplier selected;
+	private final BooleanSupplier locked;
 	private final Runnable select;
 	private final Runnable join;
 	private float light;
 
-	FloatingIsland(Font font, int x, int y, int width, int height, MineWorld world, BooleanSupplier selected, Runnable select, Runnable join) {
+	FloatingIsland(Font font, int x, int y, int width, int height, MineWorld world, BooleanSupplier selected, BooleanSupplier locked, Runnable select, Runnable join) {
 		super(x, y, width, height, world.displayName());
 		this.font = font;
 		this.world = world;
 		this.picture = RexMod.id("textures/gui/worlds/" + world.id + ".png");
 		this.selected = selected;
+		this.locked = locked;
 		this.select = select;
 		this.join = join;
 		this.light = selected.getAsBoolean() ? 1.0F : 0.0F;
@@ -61,8 +64,13 @@ final class FloatingIsland extends AbstractWidget {
 		graphics.pose().scale(grow * size / PICTURE_SIZE, grow * size / PICTURE_SIZE);
 		int glow = PICTURE_SIZE * 5 / 4;
 		graphics.blit(RenderPipelines.GUI_TEXTURED, GLOW, -glow / 2, -glow / 2, 0.0F, 0.0F, glow, glow, glow, glow, ARGB.color(0.2F + this.light * 0.3F, this.world.rgb));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, this.picture, -PICTURE_SIZE / 2, -PICTURE_SIZE / 2, 0.0F, 0.0F, PICTURE_SIZE, PICTURE_SIZE, PICTURE_SIZE, PICTURE_SIZE);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, this.picture, -PICTURE_SIZE / 2, -PICTURE_SIZE / 2, 0.0F, 0.0F, PICTURE_SIZE, PICTURE_SIZE, PICTURE_SIZE, PICTURE_SIZE,
+				this.locked.getAsBoolean() ? 0xFF3B3557 : 0xFFFFFFFF);
 		graphics.pose().popMatrix();
+
+		if (this.locked.getAsBoolean()) {
+			graphics.blit(RenderPipelines.GUI_TEXTURED, LOCK, middle - 16, (this.getY() + plateY) / 2 - 16, 0.0F, 0.0F, 32, 32, 32, 32);
+		}
 
 		Component number = RexStyle.translated("worlds.number", this.world.number);
 		Component name = RexStyle.styled(this.world.displayName());

@@ -16,12 +16,13 @@ public final class MinePayloads {
 	}
 
 	/**
+	 * @param locked  whether the player still has to open it
 	 * @param players how many players are there
 	 * @param names   the names of the first few
 	 */
-	public record WorldInfo(String world, int players, List<String> names) {
+	public record WorldInfo(String world, boolean locked, int players, List<String> names) {
 		private static final StreamCodec<RegistryFriendlyByteBuf, WorldInfo> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(MAX_ID), WorldInfo::world, ByteBufCodecs.VAR_INT, WorldInfo::players,
+				ByteBufCodecs.stringUtf8(MAX_ID), WorldInfo::world, ByteBufCodecs.BOOL, WorldInfo::locked, ByteBufCodecs.VAR_INT, WorldInfo::players,
 				ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), WorldInfo::names, WorldInfo::new);
 	}
 
