@@ -62,6 +62,7 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set 6000");
 			server.runCommand("fill -8 %1$d -8 8 %1$d 24 minecraft:bedrock".formatted(FLOOR));
+			server.runCommand("fill -8 %1$d -8 8 %1$d 0 minecraft:amethyst_block".formatted(FLOOR));
 			server.runCommand("fill -8 %d 4 8 %d 24 minecraft:stone".formatted(FLOOR + 1, FLOOR + 6));
 			server.runCommand("tp @a 0.5 %d 1.5 0 0".formatted(FLOOR + 1));
 			server.runCommand("item replace entity @a hotbar.0 with rex:prism_of_chaos");
@@ -110,6 +111,18 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			int particles = breakBlock(context);
 			check(context, particles > 20 && heard.contains("block.stone.break"), "Normally there are " + particles + " particles and " + heard);
 			context.waitTicks(80);
+
+			// So can players and mobs walking
+			heard.clear();
+			walk(context, server);
+			check(context, heard.containsAll(List.of("block.amethyst_block.step", "block.amethyst_block.chime", "block.gravel.step", "entity.zombie.step")), "Normally walking is " + heard);
+
+			// Only the footsteps of players off
+			context.runOnClient(c -> PlayerOptions.choose(List.of(Option.SOUND_STEPS), false));
+			heard.clear();
+			walk(context, server);
+			RexMod.LOGGER.info("[options] Without footsteps: heard {}", heard);
+			check(context, heard.contains("entity.zombie.step") && heard.stream().noneMatch(sound -> sound.startsWith("block.")), "Without footsteps walking is " + heard);
 
 			// Everything off on the pages with sounds and visuals, then nothing can
 			open(context);
@@ -253,6 +266,16 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 		if (shown.size() != PlayerChoices.ALL.size() || !shown.containsAll(PlayerChoices.ALL)) {
 			throw new AssertionError("The screen has " + shown + ", but players may change " + PlayerChoices.ALL);
 		}
+	}
+
+	/** Over amethyst and back, while another player and a zombie also take a step. */
+	private static void walk(ClientGameTestContext context, TestServerContext server) {
+		context.getInput().holdKeyFor(options -> options.keyDown, 25);
+		server.runCommand("execute as @a at @s run playsound minecraft:block.gravel.step player @s");
+		server.runCommand("execute as @a at @s run playsound minecraft:entity.zombie.step hostile @s");
+		context.getInput().holdKeyFor(options -> options.keyUp, 25);
+		server.runCommand("tp @a 0.5 %d 1.5 0 0".formatted(FLOOR + 1));
+		context.waitTicks(10);
 	}
 
 	/** @return how many particles there are right after it */
