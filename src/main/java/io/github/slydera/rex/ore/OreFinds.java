@@ -9,6 +9,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.settings.RexSettings;
@@ -74,7 +75,7 @@ public final class OreFinds extends SavedData {
 
 	/** Only for the finder. */
 	public static void chime(ServerPlayer finder) {
-		OreRolls.play(finder, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.0F);
+		RexSounds.play(finder, Settings.SOUND_UNCOVERED, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 1.0F);
 	}
 
 	/** For tests: whether what goes into the file and comes back out of it still knows of the ore at this place. */
@@ -112,6 +113,12 @@ public final class OreFinds extends SavedData {
 		Component chance = Ores.chance(find.rarity);
 
 		for (ServerPlayer player : mythic ? miner.level().players() : List.of(miner)) {
+			if (mythic) {
+				RexSounds.play(player, Settings.SOUND_MINED, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8F, 1.0F);
+			} else {
+				RexSounds.play(player, Settings.SOUND_MINED, SoundEvents.TOTEM_USE, 0.5F, 1.0F);
+			}
+
 			if (!RexSettings.of(player).on(mythic ? Settings.TELL_MYTHIC : Settings.TELL_SURREAL)) {
 				continue;
 			}
@@ -123,12 +130,6 @@ public final class OreFinds extends SavedData {
 				Component place = cave.displayName().withColor(cave.rgb());
 				player.sendSystemMessage(player == miner ? Component.translatable("message.rex.ore.found_cave", name, place, chance)
 						: Component.translatable("message.rex.ore.found_by_cave", miner.getDisplayName(), name, place, chance));
-			}
-
-			if (mythic) {
-				OreRolls.play(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8F, 1.0F);
-			} else {
-				OreRolls.play(player, SoundEvents.TOTEM_USE, 0.5F, 1.0F);
 			}
 		}
 	}

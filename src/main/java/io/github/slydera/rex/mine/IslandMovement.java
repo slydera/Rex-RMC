@@ -1,7 +1,9 @@
 package io.github.slydera.rex.mine;
 
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -10,7 +12,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -53,7 +54,12 @@ public final class IslandMovement {
 		return world != null && world.blueprint().onIsland(player.position());
 	}
 
-	/** Whether the speed of the islands holds for this player. The client knows it too. */
+	/** How strong the second jump is with these settings, or 0 if there is none. */
+	public static double doubleJump(SettingValues settings) {
+		return settings.on(Settings.ISLAND_JUMPS) ? settings.get(Settings.DOUBLE_JUMP) : 0.0;
+	}
+
+	/** Whether the speed of the islands holds for this player, even if it is no faster than usual. The client knows it too. */
 	public static boolean isFast(Player player) {
 		AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
 		return speed != null && speed.hasModifier(SPEED_ID);
@@ -79,7 +85,8 @@ public final class IslandMovement {
 			return;
 		}
 
-		double bonus = RexSettings.of(player).get(Settings.ISLAND_SPEED) - 1.0;
+		SettingValues settings = RexSettings.of(player);
+		double bonus = settings.on(Settings.ISLAND_FAST) ? settings.get(Settings.ISLAND_SPEED) - 1.0 : 0.0;
 		AttributeModifier modifier = speed.getModifier(SPEED_ID);
 
 		if (modifier == null || modifier.amount() != bonus) {
@@ -93,6 +100,6 @@ public final class IslandMovement {
 		Vec3 feet = player.position();
 		player.level().sendParticles(ParticleTypes.CLOUD, feet.x, feet.y, feet.z, 14, 0.3, 0.05, 0.3, 0.06);
 		player.level().sendParticles(ParticleTypes.SMALL_GUST, feet.x, feet.y, feet.z, 3, 0.25, 0.05, 0.25, 0.0);
-		player.level().playSound(null, feet.x, feet.y, feet.z, SoundEvents.BREEZE_JUMP, SoundSource.PLAYERS, 0.5F, 1.3F);
+		RexSounds.playAt(player.level(), feet, Settings.SOUND_JUMP, SoundEvents.BREEZE_JUMP, 0.5F, 1.3F);
 	}
 }

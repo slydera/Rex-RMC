@@ -15,6 +15,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ShaderPacks;
 import io.github.slydera.rex.ore.OreBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -137,7 +138,7 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 
-		if (level == null || VIEWS.isEmpty()) {
+		if (level == null || VIEWS.isEmpty() || !Option.ORE_EFFECTS.isOn()) {
 			return;
 		}
 

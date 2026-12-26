@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import io.github.slydera.rex.ChaosStatusPayload;
 import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.client.options.Option;
 
 /** The circle at the right of the screen that shows how far Chaotization is charged, or how long it still lasts. */
 final class ChargeCircle {
@@ -107,7 +108,7 @@ final class ChargeCircle {
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (status == null || client.player == null || client.player.isSpectator()) {
+		if (status == null || client.player == null || client.player.isSpectator() || !Option.CHARGE_CIRCLE.isOn()) {
 			opacity = 0.0F;
 			return;
 		}

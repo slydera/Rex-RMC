@@ -24,6 +24,8 @@ import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
 import io.github.slydera.rex.cave.CaveRolls;
+import io.github.slydera.rex.settings.PlayerChoices;
+import io.github.slydera.rex.settings.Settings;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -281,14 +283,14 @@ public class PrismGameTest {
 		player.gameMode.destroyBlock(overChest);
 		helper.assertTrue(level.getBlockState(overChest.below()).is(Blocks.CHEST), "The chest is gone");
 
-		// Off, by the command that every player may use
-		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex tunnel off");
-		helper.assertFalse(TunnelMining.isEnabled(player), "The command did not turn it off");
+		// Off, as every player may choose
+		PlayerChoices.choose(player, Map.of(Settings.TUNNEL.id, false));
+		helper.assertFalse(TunnelMining.isEnabled(player), "It is still on");
 		BlockPos single = feet.offset(1, 1, 1);
 		player.gameMode.destroyBlock(single);
 		helper.assertTrue(level.getBlockState(single.below()).is(Blocks.STONE), "The block below goes when turned off");
-		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex tunnel");
-		helper.assertTrue(TunnelMining.isEnabled(player), "The command did not turn it on");
+		PlayerChoices.choose(player, Map.of(Settings.TUNNEL.id, true));
+		helper.assertTrue(TunnelMining.isEnabled(player), "It is still off");
 		level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), "rex charge");
 		helper.assertFalse(PrismState.get(player).ready(), "A player without permission can charge");
 		leave(player);

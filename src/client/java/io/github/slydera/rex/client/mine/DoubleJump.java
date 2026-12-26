@@ -3,7 +3,6 @@ package io.github.slydera.rex.client.mine;
 import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MinePayloads;
 import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -57,7 +56,7 @@ final class DoubleJump {
 	}
 
 	private static double strength() {
-		return RexSettings.shown().get(Settings.DOUBLE_JUMP);
+		return IslandMovement.doubleJump(RexSettings.shown());
 	}
 
 	private static void boost(LocalPlayer player) {

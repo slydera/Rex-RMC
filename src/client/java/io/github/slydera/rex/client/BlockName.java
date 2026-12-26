@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mixin.client.HudAccessor;
@@ -47,7 +48,7 @@ final class BlockName {
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (client.level == null || client.player == null || client.player.isSpectator() || MineWorld.of(client.level) == null) {
+		if (client.level == null || client.player == null || client.player.isSpectator() || !Option.BLOCK_NAMES.isOn() || MineWorld.of(client.level) == null) {
 			opacity = 0.0F;
 			return;
 		}

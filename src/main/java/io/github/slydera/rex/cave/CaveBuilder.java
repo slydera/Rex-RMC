@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
@@ -17,6 +18,7 @@ import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -354,12 +356,12 @@ public final class CaveBuilder {
 			CaveMessages.send(this.finder, this.cave, this.mouth);
 
 			if (this.cave == null) {
-				OreRolls.play(this.finder, SoundEvents.AMBIENT_CAVE.value(), 0.7F, 1.0F);
+				RexSounds.play(this.finder, Settings.SOUND_CAVES, SoundEvents.AMBIENT_CAVE.value(), 0.7F, 1.0F);
 				return;
 			}
 
-			OreRolls.play(this.finder, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);
-			OreRolls.play(this.finder, SoundEvents.BEACON_ACTIVATE, this.cave.rarity() >= 20 ? 0.8F : 0.45F, this.cave.rarity() >= 20 ? 0.7F : 1.1F);
+			RexSounds.play(this.finder, Settings.SOUND_CAVES, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);
+			RexSounds.play(this.finder, Settings.SOUND_CAVES, SoundEvents.BEACON_ACTIVATE, this.cave.rarity() >= 20 ? 0.8F : 0.45F, this.cave.rarity() >= 20 ? 0.7F : 1.1F);
 		}
 	}
 }

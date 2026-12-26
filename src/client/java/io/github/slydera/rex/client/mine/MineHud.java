@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client.mine;
 
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.mine.MinePayloads;
 import io.github.slydera.rex.mine.MineWorld;
@@ -66,7 +67,18 @@ final class MineHud {
 		lastFrame = now;
 		shown = Math.abs(filled - shown) < 0.001F ? filled : shown + (filled - shown) * step;
 
-		Font font = client.font;
+		boolean hasPanel = Option.MINE_PANEL.isOn();
+
+		if (hasPanel) {
+			panel(graphics, client.font, world, client.player.getBlockY(), filled, now);
+		}
+
+		if (!client.player.isSpectator()) {
+			nightVision(graphics, client.font, hasPanel ? TOP + HEIGHT + 2 : TOP);
+		}
+	}
+
+	private static void panel(GuiGraphicsExtractor graphics, Font font, MineWorld world, int y, float filled, long now) {
 		int x = (graphics.guiWidth() - WIDTH) / 2;
 		boolean warns = status.resetting() || filled >= NEARLY_FULL;
 		float pulse = 0.5F + 0.5F * Mth.sin(now % 1000L / 1000.0F * Mth.TWO_PI);
@@ -89,15 +101,11 @@ final class MineHud {
 		graphics.fill(left, barY, end, barY + BAR_HEIGHT, accent);
 		graphics.fill(left, barY, end, barY + 1, ARGB.srgbLerp(0.4F, accent, RexStyle.WHITE));
 
-		depth(graphics, font, world, client.player.getBlockY(), left, right);
-
-		if (!client.player.isSpectator()) {
-			nightVision(graphics, font);
-		}
+		depth(graphics, font, world, y, left, right);
 	}
 
-	/** Whether it is on now, in a small box below the panel. Only for a moment, so that it is not in the way. */
-	private static void nightVision(GuiGraphicsExtractor graphics, Font font) {
+	/** Whether it is on now, in a small box, usually below the panel. Only for a moment, so that it is not in the way. */
+	private static void nightVision(GuiGraphicsExtractor graphics, Font font, int y) {
 		float opacity = Mth.clamp((LABEL_MILLIS - NightVision.sinceSwitched()) / LABEL_FADE_MILLIS, 0.0F, 1.0F);
 
 		if (opacity <= 0.02F) {
@@ -112,7 +120,6 @@ final class MineHud {
 		int keyWidth = Math.round(font.width(key) * scale) + 6;
 		int width = keyWidth + Math.round(font.width(text) * scale) + 9;
 		int x = (graphics.guiWidth() - width) / 2;
-		int y = TOP + HEIGHT + 2;
 		RexStyle.box(graphics, x, y, width, 13, accent, ARGB.color(opacity * 0.85F, RexStyle.PANEL_TOP), ARGB.color(opacity * 0.85F, RexStyle.PANEL_BOTTOM));
 		graphics.fill(x + 2, y + 2, x + 2 + keyWidth, y + 11, accent);
 		RexStyle.small(graphics, font, key, x + 5, y + 3.2F, scale, ARGB.color(opacity, RexStyle.WHITE));

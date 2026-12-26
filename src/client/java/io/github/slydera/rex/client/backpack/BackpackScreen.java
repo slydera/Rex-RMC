@@ -11,6 +11,7 @@ import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.BackpackPayloads;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.client.backpack.BackpackList.Row;
+import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -249,7 +250,9 @@ public final class BackpackScreen extends Screen {
 	}
 
 	private void play(SoundEvent sound) {
-		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F));
+		if (Option.SOUND_BACKPACK.isOn()) {
+			this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F));
+		}
 	}
 
 	@Override

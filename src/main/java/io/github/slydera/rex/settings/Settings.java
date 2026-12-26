@@ -113,9 +113,20 @@ public final class Settings {
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
 	public static final Setting RESET_BEEP = toggle("mine.reset_beep", Page.MINE, "mine", true);
+	// What players hear. RexSounds plays them
+	public static final Setting SOUND_ABILITIES = toggle("sounds.abilities", Page.MINE, "sounds", true);
+	public static final Setting SOUND_UNCOVERED = toggle("sounds.uncovered", Page.MINE, "sounds", true);
+	public static final Setting SOUND_MINED = toggle("sounds.mined", Page.MINE, "sounds", true);
+	public static final Setting SOUND_CAVES = toggle("sounds.caves", Page.MINE, "sounds", true);
+	public static final Setting SOUND_JUMP = toggle("sounds.double_jump", Page.MINE, "sounds", true);
+	public static final Setting SOUND_WELCOME = toggle("sounds.welcome", Page.MINE, "sounds", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
+	/** Whether {@link #ISLAND_SPEED} holds, so that players can turn it off without choosing how fast they are. */
+	public static final Setting ISLAND_FAST = toggle("island.fast", Page.MINE, "island", true);
 	public static final Setting ISLAND_SPEED = add("island.speed", Page.MINE, "island", Kind.TIMES, IslandMovement.SPEED, 1.0, 10.0);
+	/** Whether {@link #DOUBLE_JUMP} holds, like {@link #ISLAND_FAST}. */
+	public static final Setting ISLAND_JUMPS = toggle("island.jumps", Page.MINE, "island", true);
 	/** Of the second jump. 0 if there is none. */
 	public static final Setting DOUBLE_JUMP = add("island.double_jump", Page.MINE, "island", Kind.TIMES, 1.0, 0.0, 5.0);
 
