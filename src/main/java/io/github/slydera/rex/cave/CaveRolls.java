@@ -17,14 +17,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Decides when mining breaks into a cave, and into which type. The game's wiki only knows the types and their rarities, not
- * how often there is a cave at all. A player who counted in a video met 6 in about 8,000 blocks, which fits for mining by
- * hand. With the Prism of Chaos, which mines about 170 blocks a second, a cave turns up about once a minute.
+ * how often there is a cave at all. A player who counted in a video met 6 in about 8,000 blocks. Here they come about twice
+ * as often. With the Prism of Chaos, which mines about 170 blocks a second, that is a cave about every 35 seconds.
  */
 public final class CaveRolls {
 	/** One in this many blocks that a player mines by hand opens a cave. */
-	public static final int BY_HAND = 1_000;
+	public static final int BY_HAND = 600;
 	/** The same for blocks mined by abilities. As they mine so many more, there would be nothing but caves otherwise. */
-	public static final int BY_ABILITY = 10_000;
+	public static final int BY_ABILITY = 6_000;
 	/** How long to wait when there is no room for a cave, in ticks. */
 	private static final int RETRY = 20;
 	private static final String ANY = "cave";

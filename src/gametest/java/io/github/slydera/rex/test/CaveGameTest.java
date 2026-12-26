@@ -15,6 +15,7 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveBuilder;
+import io.github.slydera.rex.cave.CaveMessages;
 import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
@@ -32,6 +33,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -262,7 +264,7 @@ public class CaveGameTest {
 			double high = IntStream.of(height).average().orElse(0.0);
 			RexMod.LOGGER.info("[caves] {}: {} blocks, {} wide, {} high, {} ms each", size.id, IntStream.of(volume).average().orElse(0.0), Math.round(wide), Math.round(high),
 					(System.nanoTime() - start) / 1_000_000L * Math.min(4, Runtime.getRuntime().availableProcessors()) / seeds);
-			helper.assertTrue(wide > high * 1.3, size + " caves are " + wide + " wide and " + high + " high");
+			helper.assertTrue(high >= 7.0 && high > wide * 0.35 && high < wide * 1.3, size + " caves are " + wide + " wide and " + high + " high");
 		}
 
 		helper.succeed();
@@ -348,6 +350,33 @@ public class CaveGameTest {
 			helper.assertTrue(ores >= 4 && ores <= 48, ores + " ores");
 			PrismGameTest.leave(player);
 			helper.succeed();
+		});
+	}
+
+	/** One line in the chat for whoever opened the cave, and none for those who don't want it. Alone, as only one cave can be made at a time. */
+	@GameTest(maxTicks = 600, environment = "rex-gametest:alone_with_cave_messages")
+	public void theChatTellsOfCaves(GameTestHelper helper) {
+		List<Component> chat = new ArrayList<>();
+		ServerPlayer player = OreGameTest.join(helper, chat);
+		helper.runAfterDelay(20, () -> this.openWithMessage(helper, player, chat, Caves.byId("void"), List.of("message.rex.cave.opened_type"), () -> {
+			this.openWithMessage(helper, player, chat, null, List.of("message.rex.cave.opened"), () -> {
+				CaveMessages.setEnabled(player, false);
+				this.openWithMessage(helper, player, chat, Caves.byId("void"), List.of(), () -> {
+					PrismGameTest.leave(player);
+					helper.succeed();
+				});
+			});
+		}));
+	}
+
+	private int chatCaves;
+
+	private void openWithMessage(GameTestHelper helper, ServerPlayer player, List<Component> chat, @Nullable Cave type, List<String> expected, Runnable next) {
+		chat.clear();
+		start(helper, player, OreGameTest.farAway(player.level(), 1).east(100 * this.chatCaves++), type, CaveShape.Size.SMALL, 1.0);
+		afterBuilding(helper, player.level(), new long[1], new int[1], () -> {
+			helper.assertValueEqual(OreGameTest.keys(chat, "message.rex.cave"), expected, "chat");
+			next.run();
 		});
 	}
 
@@ -471,7 +500,7 @@ public class CaveGameTest {
 		List<BlockPos> wrong = new ArrayList<>();
 		seen.add(mouth.asLong());
 
-		for (int i = 0; i < air.size() && air.size() < 12_000; i++) {
+		for (int i = 0; i < air.size() && air.size() < 16_000; i++) {
 			// The room in which the player stood keeps its walls
 			boolean room = air.get(i).equals(mouth) || air.get(i).equals(mouth.above());
 

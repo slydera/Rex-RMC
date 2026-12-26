@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveBuilder;
+import io.github.slydera.rex.cave.CaveMessages;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.MineWorld;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /rex tunnel [on|off]} for everyone, and operator commands to try things without waiting for luck:
+ * {@code /rex tunnel [on|off]} and {@code /rex cavemessages [on|off]} for everyone, and operator commands to try things without waiting for luck:
  * {@code /rex ability <name>}, {@code /rex charge} and {@code /rex cave <type> [size]}.
  */
 final class RexCommand {
@@ -57,6 +58,10 @@ final class RexCommand {
 					.then(ability)
 					.then(Commands.literal("charge").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(context -> charge(context.getSource())))
 					.then(cave)
+					.then(Commands.literal("cavemessages")
+							.executes(context -> caveMessages(context.getSource(), !CaveMessages.isEnabled(context.getSource().getPlayerOrException())))
+							.then(Commands.literal("on").executes(context -> caveMessages(context.getSource(), true)))
+							.then(Commands.literal("off").executes(context -> caveMessages(context.getSource(), false))))
 					.then(Commands.literal("tunnel")
 							.executes(context -> tunnel(context.getSource(), !TunnelMining.isEnabled(context.getSource().getPlayerOrException())))
 							.then(Commands.literal("on").executes(context -> tunnel(context.getSource(), true)))
@@ -102,6 +107,12 @@ final class RexCommand {
 	private static int tunnel(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
 		TunnelMining.setEnabled(source.getPlayerOrException(), enabled);
 		source.sendSuccess(() -> Component.translatable(enabled ? "commands.rex.tunnel.on" : "commands.rex.tunnel.off"), false);
+		return 1;
+	}
+
+	private static int caveMessages(CommandSourceStack source, boolean enabled) throws CommandSyntaxException {
+		CaveMessages.setEnabled(source.getPlayerOrException(), enabled);
+		source.sendSuccess(() -> Component.translatable(enabled ? "commands.rex.cavemessages.on" : "commands.rex.cavemessages.off"), false);
 		return 1;
 	}
 

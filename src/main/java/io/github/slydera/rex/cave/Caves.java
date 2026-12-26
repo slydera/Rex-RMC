@@ -52,6 +52,7 @@ public final class Caves {
 
 	public static void init() {
 		CaveOre.init();
+		CaveMessages.init();
 		CaveBuilder.init();
 		CaveRolls.init();
 	}
