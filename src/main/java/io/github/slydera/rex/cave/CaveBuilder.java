@@ -6,13 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
+import io.github.slydera.rex.ore.OreFinds;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -204,7 +204,7 @@ public final class CaveBuilder {
 		private final List<BlockPos> backing = new ArrayList<>();
 		/** Common ores in the walls, on top of those that are rolled. */
 		private final Map<BlockPos, Ore> veins;
-		private final List<OreTable.Entry> finds = new ArrayList<>();
+		private boolean hasRareOres;
 		private int step;
 		private int next;
 
@@ -274,7 +274,11 @@ public final class CaveBuilder {
 				this.next = 0;
 
 				if (this.step == 3) {
-					this.tellOfOres();
+					// One chime is enough for all of them
+					if (this.hasRareOres) {
+						OreFinds.chime(this.finder);
+					}
+
 					return true;
 				}
 
@@ -320,7 +324,8 @@ public final class CaveBuilder {
 
 						if (entry != null) {
 							wall = table.state(entry.ore(), pos);
-							this.finds.add(entry);
+							OreFinds.add(this.level, pos, entry, this.cave);
+							this.hasRareOres |= OreFinds.isRare(entry.ore());
 						} else if (this.veins.containsKey(pos)) {
 							wall = table.state(this.veins.get(pos), pos);
 						}
@@ -347,18 +352,6 @@ public final class CaveBuilder {
 
 			OreRolls.play(this.finder, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);
 			OreRolls.play(this.finder, SoundEvents.BEACON_ACTIVATE, this.cave.rarity() >= 20 ? 0.8F : 0.45F, this.cave.rarity() >= 20 ? 0.7F : 1.1F);
-		}
-
-		/** A large cave can have many Master ores. One chime is enough for them. */
-		private void tellOfOres() {
-			boolean chimed = false;
-
-			for (OreTable.Entry find : this.finds) {
-				if (find.ore().tier() != OreTier.MASTER || !chimed) {
-					OreRolls.announce(this.finder, find, this.cave);
-					chimed |= find.ore().tier() == OreTier.MASTER;
-				}
-			}
 		}
 	}
 }

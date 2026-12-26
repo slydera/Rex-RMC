@@ -30,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -621,11 +622,22 @@ public class PrismGameTest {
 
 	/** A connected survival player in a two block high gap, holding the pickaxe and looking along +Z at the middle. */
 	static ServerPlayer player(GameTestHelper helper) {
+		return player(helper, new ArrayList<>());
+	}
+
+	/** @param chat gets everything that the player is told */
+	static ServerPlayer player(GameTestHelper helper, List<Component> chat) {
 		// Nearly all tests want to know what is where
 		CaveRolls.enabled = false;
 		ServerLevel level = helper.getLevel();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "prism-tester"), false);
-		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {
+			@Override
+			public void sendSystemMessage(Component message) {
+				chat.add(message);
+				super.sendSystemMessage(message);
+			}
+		};
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
 		new EmbeddedChannel(connection);
 		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);

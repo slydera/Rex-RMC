@@ -3,6 +3,7 @@ package io.github.slydera.rex.test;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,12 +21,15 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.cave.Cave;
+import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
+import io.github.slydera.rex.ore.OreFinds;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
@@ -34,6 +38,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -263,6 +269,73 @@ public class OreGameTest {
 		});
 	}
 
+	/** The chat hears of an ore when it is mined, not when it comes to light, and only once. */
+	@GameTest(maxTicks = 200)
+	public void rareOresAreToldOfWhenMined(GameTestHelper helper) {
+		List<Component> chat = new ArrayList<>();
+		List<Component> othersChat = new ArrayList<>();
+		ServerPlayer player = join(helper, chat);
+		ServerPlayer other = join(helper, othersChat);
+		ServerLevel level = player.level();
+		TunnelMining.setEnabled(player, false);
+		BlockPos start = farAway(level, 0);
+		player.snapTo(Vec3.atBottomCenterOf(start));
+
+		helper.runAfterDelay(60, () -> {
+			enter(level, start);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			BlockPos pos = start.east();
+			Ore surreal = Ores.ALL.stream().filter(ore -> ore.tier() == OreTier.SURREAL && ore.layers().contains(0)).findFirst().orElseThrow();
+			Ore mythic = Ores.ALL.stream().filter(ore -> ore.tier() == OreTier.MYTHIC && ore.layers().contains(0)).findFirst().orElseThrow();
+			chat.clear();
+			othersChat.clear();
+
+			OreRolls.reveal(player, pos, surreal, 0);
+			helper.assertTrue(keys(chat).isEmpty(), "Told before it was mined: " + chat);
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat), List.of("message.rex.ore.found"), "chat after a Surreal ore");
+			helper.assertTrue(keys(othersChat).isEmpty(), "Others were told of a Surreal ore: " + othersChat);
+
+			// Put back by the player, it is no find
+			level.setBlockAndUpdate(pos, surreal.state(0));
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat).size(), 1, "messages after mining it again");
+
+			OreRolls.reveal(player, pos, mythic, 0);
+			helper.assertTrue(keys(chat).size() == 1 && keys(othersChat).isEmpty(), "Told before it was mined: " + chat + othersChat);
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat), List.of("message.rex.ore.found", "message.rex.ore.found"), "chat after a Mythic ore");
+			helper.assertValueEqual(keys(othersChat), List.of("message.rex.ore.found_by"), "chat of the others");
+
+			// In a cave, where the pickaxe mines the block below as well, in the same way as abilities do
+			Cave cave = Caves.byId("frozen");
+			Ore cryotic = ore("cryotic");
+			level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(pos, cave.oreAt(cryotic, pos));
+			OreFinds.add(level, pos, new OreTable.Entry(cryotic, cryotic.rarity()), cave);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RexItems.PRISM_OF_CHAOS));
+			TunnelMining.setEnabled(player, true);
+			chat.clear();
+			othersChat.clear();
+			helper.assertTrue(player.gameMode.destroyBlock(pos.above()) && level.getBlockState(pos).isAir(), "Could not mine the ore below");
+			helper.assertTrue(keys(chat).contains("message.rex.ore.found_cave"), "chat in a cave: " + chat);
+			helper.assertTrue(keys(othersChat).contains("message.rex.ore.found_by_cave"), "chat of the others: " + othersChat);
+
+			// The save keeps those that nobody has mined
+			OreRolls.reveal(player, pos, surreal, 0);
+			helper.assertTrue(OreFinds.isSaved(level, pos), "The save forgets the ore");
+			level.removeBlock(pos, false);
+			PrismGameTest.leave(player);
+			PrismGameTest.leave(other);
+			helper.succeed();
+		});
+	}
+
+	/** What the chat says about ores. */
+	private static List<String> keys(List<Component> chat) {
+		return chat.stream().map(message -> message.getContents() instanceof TranslatableContents text ? text.getKey() : message.getString()).filter(key -> key.startsWith("message.rex.ore")).toList();
+	}
+
 	static Result roll(OreTable table, double luck, int rolls) {
 		// Always the same numbers, so that the test can't fail by chance
 		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(table.cave == null ? table.layer + 1 : table.cave.rarity() * 100L);
@@ -294,7 +367,11 @@ public class OreGameTest {
 	}
 
 	static ServerPlayer join(GameTestHelper helper) {
-		ServerPlayer player = PrismGameTest.player(helper);
+		return join(helper, new ArrayList<>());
+	}
+
+	static ServerPlayer join(GameTestHelper helper, List<Component> chat) {
+		ServerPlayer player = PrismGameTest.player(helper, chat);
 		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
 		player.hasChangedDimension();
 		player.setNoGravity(true);

@@ -20,12 +20,10 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,6 +50,7 @@ public final class OreRolls {
 			MineWorld world = MineWorld.of(level);
 
 			if (world != null && player instanceof ServerPlayer serverPlayer) {
+				OreFinds.onMined(serverPlayer, pos, state);
 				double luck = luck(serverPlayer);
 
 				for (Direction direction : Direction.values()) {
@@ -101,7 +100,12 @@ public final class OreRolls {
 
 		if (entry != null) {
 			level.setBlock(pos, table.state(entry.ore(), pos), QUIETLY);
-			announce(player, entry, table.cave);
+			OreFinds.add(level, pos, entry, table.cave);
+
+			// An ability mines it right away, and then the chat has more to say
+			if (OreFinds.isRare(entry.ore()) && (mined != null || entry.ore().tier() == OreTier.MASTER)) {
+				OreFinds.chime(player);
+			}
 		}
 	}
 
@@ -117,10 +121,14 @@ public final class OreRolls {
 		return cave == null ? null : table(world, cave);
 	}
 
-	/** Puts the ore there, and tells of it if it is a rare one. */
+	/** Puts the ore there, as if it had been found. */
 	public static void reveal(ServerPlayer finder, BlockPos pos, Ore ore, int layer) {
 		finder.level().setBlock(pos, ore.state(layer), QUIETLY);
-		announce(finder, new OreTable.Entry(ore, ore.rarity()), null);
+		OreFinds.add(finder.level(), pos, new OreTable.Entry(ore, ore.rarity()), null);
+
+		if (OreFinds.isRare(ore)) {
+			OreFinds.chime(finder);
+		}
 	}
 
 	/** Whether nobody could see this block, apart from the side that was mined just now. */
@@ -134,41 +142,6 @@ public final class OreRolls {
 		}
 
 		return true;
-	}
-
-	/**
-	 * A Master ore only chimes, as the Prism of Chaos finds several a minute. A Surreal one also tells the finder in the
-	 * chat, and a Mythic one everybody in the mine.
-	 */
-	public static void announce(ServerPlayer finder, OreTable.Entry entry, @Nullable Cave cave) {
-		Ore ore = entry.ore();
-
-		if (ore.tier().compareTo(OreTier.MASTER) < 0) {
-			return;
-		}
-
-		for (ServerPlayer player : ore.tier().compareTo(OreTier.MYTHIC) >= 0 ? finder.level().players() : List.of(finder)) {
-			if (ore.tier() != OreTier.MASTER) {
-				Component name = ore.block().getName().withColor(ore.tier().rgb);
-				Component chance = Ores.chance(entry.rarity());
-
-				if (cave == null) {
-					player.sendSystemMessage(player == finder ? Component.translatable("message.rex.ore.found", name, chance)
-							: Component.translatable("message.rex.ore.found_by", finder.getDisplayName(), name, chance));
-				} else {
-					Component place = cave.displayName().withColor(cave.rgb());
-					player.sendSystemMessage(player == finder ? Component.translatable("message.rex.ore.found_cave", name, place, chance)
-							: Component.translatable("message.rex.ore.found_by_cave", finder.getDisplayName(), name, place, chance));
-				}
-			}
-
-			SoundEvent sound = switch (ore.tier()) {
-				case MASTER -> SoundEvents.AMETHYST_BLOCK_CHIME;
-				case SURREAL -> SoundEvents.TOTEM_USE;
-				default -> SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
-			};
-			play(player, sound, ore.tier() == OreTier.SURREAL ? 0.5F : 0.8F, 1.0F);
-		}
 	}
 
 	/** Only for this player. */
