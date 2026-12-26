@@ -13,7 +13,7 @@ A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx
 
 Get it from the Tools tab, with `/give @s rex:prism_of_chaos`, or by crafting it: a netherite pickaxe in the centre, a nether star above, an echo shard below, prismarine crystals at the sides and amethyst shards in the corners.
 
-It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
+It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. These extra blocks never set off abilities. `/rex tunnel` turns them on or off for you.
 
 Each block you mine can also set off:
 
@@ -101,7 +101,7 @@ The ores are listed in [`ores.json`](src/main/resources/ores.json). [`art/ores`]
 
 ![The caves](docs/caves.png)
 
-While you mine, you sometimes break into a cave. It opens from the block you mined and leads away from you, and is anything from a small hollow of 150 blocks to a row of halls with 9,000. About half of them are made of the rock of the layers and have their ores. The others are one of the eight special types of World 1, in any layer, with walls of their own block and their own list of ores, many of which are more common there than in the layers. Five ores are found nowhere else.
+While you mine, you sometimes break into a cave. It opens from the block you mined and leads away from you, and is anything from a single hall of 450 blocks to a row of halls with 12,000. Most are 9 to 21 blocks high. About half of them are made of the rock of the layers and have their ores. The others are one of the eight special types of World 1, in any layer, with walls of their own block and their own list of ores, many of which are more common there than in the layers. Five ores are found nowhere else.
 
 | Cave | Made of | 1 in | Ores only found there |
 |---|---|---|---|
@@ -118,13 +118,14 @@ The other cave ores of World 1 are Exotic or rarer, and those tiers are not in y
 
 **How a cave is rolled**
 
-- Each block that you mine by hand has a chance of 1 in 1,000 to open a cave, each one mined by an ability 1 in 10,000. The wiki doesn't say how often REx has caves. In a [video](https://www.youtube.com/watch?v=iBR1UJbTwjc), a player counted 6 in about 8,000 blocks. Abilities mine so many blocks that they need a lower chance: together it is about one cave a minute if you mine without a break with the Prism of Chaos.
+- Each block that you mine by hand has a chance of 1 in 600 to open a cave, each one mined by an ability 1 in 6,000. The wiki doesn't say how often REx has caves. In a [video](https://www.youtube.com/watch?v=iBR1UJbTwjc), a player counted 6 in about 8,000 blocks. Abilities mine so many blocks that they need a lower chance: together it is a cave about every 35 seconds if you mine without a break with the Prism of Chaos.
 - Then the type is rolled, with the rarities of the [wiki](https://rex-reincarnated.fandom.com/wiki/Caves) in the table. Luck changes neither of the two.
 - Both have the same protection from droughts as the ores.
 - The walls are rolled for ores when the cave opens, with the luck of the block that opened it. More of the cave's rock is behind them, and is rolled when you uncover it, like all rock.
 - On top of that, small veins of the layer's Common ores fill the walls until about a quarter of them is ore. REx doesn't have that, but bare walls look dull. They change nothing about the chances of rarer ores.
 - Minecraft's own ores are set in the rock of the cave there. They drop the same as elsewhere.
 - Caves never run into each other. If there is no room where you found one, it opens as soon as there is.
+- A grey line in the chat tells you, and only you, when you open a cave and how far away it is, as abilities often open them out of sight. `/rex cavemessages` turns it off or on for you.
 - The mine's capacity only counts what you mine, not the caves. A reset removes them.
 
 The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.java`](src/main/java/io/github/slydera/rex/cave/CaveRolls.java) and, for the sizes, [`CaveShape.java`](src/main/java/io/github/slydera/rex/cave/CaveShape.java).

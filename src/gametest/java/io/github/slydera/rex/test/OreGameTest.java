@@ -333,7 +333,11 @@ public class OreGameTest {
 
 	/** What the chat says about ores. */
 	private static List<String> keys(List<Component> chat) {
-		return chat.stream().map(message -> message.getContents() instanceof TranslatableContents text ? text.getKey() : message.getString()).filter(key -> key.startsWith("message.rex.ore")).toList();
+		return keys(chat, "message.rex.ore");
+	}
+
+	static List<String> keys(List<Component> chat, String start) {
+		return chat.stream().map(message -> message.getContents() instanceof TranslatableContents text ? text.getKey() : message.getString()).filter(key -> key.startsWith(start)).toList();
 	}
 
 	static Result roll(OreTable table, double luck, int rolls) {
