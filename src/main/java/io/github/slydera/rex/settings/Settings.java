@@ -14,6 +14,7 @@ import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.CaveVeins;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreTable;
@@ -113,6 +114,9 @@ public final class Settings {
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
+	public static final Setting ISLAND_SPEED = add("island.speed", Page.MINE, "island", Kind.TIMES, IslandMovement.SPEED, 1.0, 10.0);
+	/** Of the second jump. 0 if there is none. */
+	public static final Setting DOUBLE_JUMP = add("island.double_jump", Page.MINE, "island", Kind.TIMES, 1.0, 0.0, 5.0);
 
 	static {
 		for (OreTier tier : OreTier.values()) {

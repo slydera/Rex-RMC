@@ -1,12 +1,11 @@
 package io.github.slydera.rex.client.panel;
 
-import io.github.slydera.rex.ore.OreItem;
 import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.RexSettings;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-/** Opens the admin panel when the server says so, and writes the rarities that hold right now on the ores. */
+/** Opens the admin panel when the server says so, and keeps what holds for this player. */
 public final class PanelClient {
 	private PanelClient() {
 	}
@@ -19,7 +18,7 @@ public final class PanelClient {
 				context.client().gui.setScreen(new AdminScreen(state));
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(PanelPayloads.Values.TYPE, (values, context) -> OreItem.shown = RexSettings.received(values));
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> OreItem.shown = null);
+		ClientPlayNetworking.registerGlobalReceiver(PanelPayloads.Values.TYPE, (values, context) -> RexSettings.show(values));
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> RexSettings.show(null));
 	}
 }

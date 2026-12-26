@@ -140,7 +140,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 - **Abilities:** the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
-- **Mine:** how many blocks can be mined before it resets, hunger and fall damage.
+- **Mine:** how many blocks can be mined before it resets, hunger, fall damage, and the speed and double jump on the island.
 - **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the pickaxe or reset the mine. A click on the picture of an ore gives a stack of it.
 
 At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.

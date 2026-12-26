@@ -41,6 +41,6 @@ abstract class PlayerMixin {
 	@ModifyReturnValue(method = "getFlyingSpeed", at = @At("RETURN"))
 	private float rex$jumpAsFastAsRunning(float speed) {
 		Player player = (Player) (Object) this;
-		return !player.getAbilities().flying && IslandMovement.isFast(player) ? speed * (float) IslandMovement.SPEED : speed;
+		return player.getAbilities().flying ? speed : speed * (float) IslandMovement.speed(player);
 	}
 }

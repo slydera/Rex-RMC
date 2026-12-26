@@ -15,7 +15,6 @@ import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.client.panel.AdminScreen;
-import io.github.slydera.rex.ore.OreItem;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.RexSettings;
@@ -131,7 +130,7 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			click(context, window.left + 76 + 10, window.listTop() + FIRST_ROW);
 			context.waitTicks(4);
 			context.takeScreenshot("panel_ore");
-			check(context, context.computeOnClient(c -> OreItem.shown.rarity(Ores.byId("amber"), Ores.byId("amber").rarity())) == 50.0, "The ore does not know its new rarity");
+			check(context, context.computeOnClient(c -> RexSettings.shown().rarity(Ores.byId("amber"), Ores.byId("amber").rarity())) == 50.0, "The ore does not know its new rarity");
 			check(context, server.computeOnServer(minecraft -> Backpack.get(minecraft.getPlayerList().getPlayers().getFirst()).count(Ores.byId("amber").block().asItem())) == 64, "Clicking an ore gave none");
 
 			// Mining one block now builds a pyramid, every time
@@ -192,7 +191,7 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			Set<String> after = saved(server);
 			check(context, before.size() == 3 && after.equals(before), "After opening the world again " + before + " was " + after);
 			context.waitTicks(20);
-			check(context, context.computeOnClient(c -> OreItem.shown.rarity(Ores.byId("amber"), Ores.byId("amber").rarity())) == 50.0, "The ore forgot its rarity");
+			check(context, context.computeOnClient(c -> RexSettings.shown().rarity(Ores.byId("amber"), Ores.byId("amber").rarity())) == 50.0, "The ore forgot its rarity");
 			open(context);
 
 			// All back to normal takes two clicks

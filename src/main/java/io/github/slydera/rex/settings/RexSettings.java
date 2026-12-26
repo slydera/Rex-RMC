@@ -2,6 +2,7 @@ package io.github.slydera.rex.settings;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
@@ -54,6 +55,9 @@ public final class RexSettings {
 
 	private static final Map<ServerPlayer, SettingValues> VALUES = new WeakHashMap<>();
 	private static @Nullable SettingValues shared;
+
+	/** In a player's own game: what the server says that holds for them. */
+	private static volatile @Nullable SettingValues shown;
 
 	private RexSettings() {
 	}
@@ -189,15 +193,20 @@ public final class RexSettings {
 		server.getPlayerList().getPlayers().forEach(RexSettings::tell);
 	}
 
-	/** The game of a player only needs this for what it writes on ores. */
+	/** The game of a player needs this for what it writes on ores and for the second jump on the islands. */
 	private static void tell(ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, PanelPayloads.Values.TYPE)) {
 			ServerPlayNetworking.send(player, new PanelPayloads.Values(of(player).changed()));
 		}
 	}
 
-	/** For a player's own game, which gets to know what the server has worked out. */
-	public static SettingValues received(PanelPayloads.Values values) {
-		return new SettingValues(values.changed(), Map.of());
+	/** For a player's own game: what the server says that holds for them. */
+	public static SettingValues shown() {
+		return Objects.requireNonNullElse(shown, SettingValues.NORMAL);
+	}
+
+	/** Only for a player's own game. @param values null after leaving the server */
+	public static void show(PanelPayloads.@Nullable Values values) {
+		shown = values == null ? null : new SettingValues(values.changed(), Map.of());
 	}
 }
