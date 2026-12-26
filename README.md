@@ -108,6 +108,11 @@ Needs Java 25.
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
 - `./gradlew runClientGameTest` plays through every ability, the backpack, the mines and the ores, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+
+## Shader packs
+
+Iris leaves out everything that has a shader of its own, as the effects of the ores do. So when a shader pack is in use, `OreEffects.drawOverShaders` draws them on top of the pack's finished picture. They look the same with every pack, and the pack's own bloom and reflections don't include them.
 
 ## The 3D model
 
