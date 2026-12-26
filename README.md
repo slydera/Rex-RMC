@@ -179,7 +179,7 @@ Press **B** (changeable in Controls) or type `/rex settings`. They are for every
   - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
   - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
   - *Tunnel mining*.
-- **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, night vision and the backpack.
+- **Sounds:** each kind has its own switch: breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, night vision and the backpack.
 - **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
 
