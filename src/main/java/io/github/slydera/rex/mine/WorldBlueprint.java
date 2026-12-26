@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,6 +42,9 @@ public final class WorldBlueprint {
 	private static final int SECTION_BLOCKS = 16 * 16 * 16;
 	/** Thickness of the bedrock above and below the endless layers. */
 	private static final int BEDROCK = 2;
+	/** Width of the kerb around the mine's mouth, and how far up the hollow above it reaches. */
+	private static final double KERB = 1.6;
+	private static final int HOLLOW = 35;
 	private static final Map<MineWorld, WorldBlueprint> LOADED = new EnumMap<>(MineWorld.class);
 
 	private final String id;
@@ -146,6 +150,16 @@ public final class WorldBlueprint {
 		double x = pos.getX();
 		double z = pos.getZ();
 		return x * x + z * z <= (double) this.mineRadius[y] * this.mineRadius[y];
+	}
+
+	/** Whether this is on or above the island, and not in the mine, in the hollow right above its mouth or below the ground. */
+	public boolean onIsland(Vec3 pos) {
+		if (pos.y <= this.rockTop() || this.inMine(BlockPos.containing(pos))) {
+			return false;
+		}
+
+		double mouth = this.mineRadius[this.layerTop - 1 - this.minY()] + KERB;
+		return pos.y > this.layerTop + HOLLOW || pos.horizontalDistanceSqr() > mouth * mouth;
 	}
 
 	/** Where the first layer starts. Players above it are at the surface. */

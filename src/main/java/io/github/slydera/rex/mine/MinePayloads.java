@@ -87,4 +87,15 @@ public final class MinePayloads {
 			return TYPE;
 		}
 	}
+
+	/** To the server: I have jumped a second time in the air. */
+	public record DoubleJump() implements CustomPacketPayload {
+		public static final Type<DoubleJump> TYPE = new Type<>(RexMod.id("double_jump"));
+		static final StreamCodec<RegistryFriendlyByteBuf, DoubleJump> CODEC = StreamCodec.unit(new DoubleJump());
+
+		@Override
+		public Type<DoubleJump> type() {
+			return TYPE;
+		}
+	}
 }

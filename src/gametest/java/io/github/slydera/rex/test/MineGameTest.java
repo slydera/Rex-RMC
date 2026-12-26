@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -25,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -323,6 +325,41 @@ public class MineGameTest {
 
 		helper.assertValueEqual(food.getFoodLevel(), 15, "food after hard work");
 		finish(helper, player);
+	}
+
+	@GameTest(maxTicks = 200)
+	public void playersAreOnlyFastOnTheIsland(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		double usual = player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+		int top = WORLD.blueprint().layerTop();
+		player.setNoGravity(true);
+		Map<Vec3, Boolean> places = new LinkedHashMap<>();
+		places.put(WORLD.spawn, true);
+		places.put(new Vec3(0.5, top + 1, 22.0), true);
+		places.put(new Vec3(0.5, top + 1, 18.0), false);
+		places.put(new Vec3(-12.0, top, 12.0), false);
+		places.put(new Vec3(0.5, top + 10, 0.5), false);
+		places.put(new Vec3(100.5, 150.0, 100.5), true);
+		places.put(new Vec3(0.5, top - 30, 0.5), false);
+		places.put(new Vec3(300.5, top - 200, 0.5), false);
+		places.put(WORLD.spawn.add(1.0, 0.0, 0.0), true);
+		int delay = 0;
+
+		for (Map.Entry<Vec3, Boolean> place : places.entrySet()) {
+			helper.runAfterDelay(delay, () -> player.snapTo(place.getKey()));
+			helper.runAfterDelay(delay + 3, () -> helper.assertValueEqual(
+					player.getAttributeValue(Attributes.MOVEMENT_SPEED), place.getValue() ? usual * 2.0 : usual, "speed at " + place.getKey()));
+			delay += 5;
+		}
+
+		helper.runAfterDelay(delay, () -> {
+			helper.assertTrue(MineTravel.leave(player), "Could not leave");
+			player.hasChangedDimension();
+		});
+		helper.runAfterDelay(delay + 3, () -> {
+			helper.assertValueEqual(player.getAttributeValue(Attributes.MOVEMENT_SPEED), usual, "speed after leaving");
+			finish(helper, player);
+		});
 	}
 
 	@GameTest
