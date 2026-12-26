@@ -99,13 +99,13 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 			check(context, "Store all took sticks", () -> inventory(context, Items.STICK) == 9);
 			context.takeScreenshot("backpack_rarity");
 
-			// The first row is the rarest: echo shards. A right click takes one, a shift click the rest
-			click(context, window[0] + 60, window[1] + 70, 3);
+			// The first rows are Mythic: diamonds, ancient debris and echo shards. A right click takes one, a shift click the rest
+			click(context, window[0] + 60, window[1] + 110, 3);
 			context.waitTicks(3);
 			check(context, "A right click did not take one", () -> inventory(context, Items.ECHO_SHARD) == 1 && count(context, Items.ECHO_SHARD) == 1);
 			// The test input can't tell the mouse that shift is held
 			context.runOnClient(c -> c.gui.screen().mouseClicked(
-					new MouseButtonEvent(window[0] + 60, window[1] + 70, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1)), false));
+					new MouseButtonEvent(window[0] + 60, window[1] + 110, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 1)), false));
 			context.waitTicks(3);
 			check(context, "A shift click did not take the rest", () -> inventory(context, Items.ECHO_SHARD) == 2 && count(context, Items.ECHO_SHARD) == 0);
 
@@ -186,7 +186,7 @@ public class BackpackClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		context.getInput().setCursorPos(0, 0);
 		context.takeScreenshot("backpack_ore_rarity");
-		click(context, window[0] + 60, window[1] + 130, 1);
+		click(context, window[0] + 60, window[1] + 90, 1);
 		context.getInput().setCursorPos(0, 0);
 		context.takeScreenshot("backpack_ore_rarity_picked");
 

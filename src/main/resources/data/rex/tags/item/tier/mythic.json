@@ -5,6 +5,19 @@
 		"minecraft:sculk",
 		"minecraft:sculk_catalyst",
 		"minecraft:sculk_sensor",
-		"minecraft:sculk_shrieker"
+		"minecraft:sculk_shrieker",
+		"minecraft:diamond_ore",
+		"minecraft:deepslate_diamond_ore",
+		"minecraft:diamond",
+		"minecraft:diamond_block",
+		"minecraft:ancient_debris",
+		"minecraft:netherite_scrap",
+		"minecraft:netherite_ingot",
+		"minecraft:netherite_block",
+		"minecraft:reinforced_deepslate",
+		"minecraft:echo_shard",
+		"minecraft:nether_star",
+		"minecraft:beacon",
+		"minecraft:dragon_egg"
 	]
 }

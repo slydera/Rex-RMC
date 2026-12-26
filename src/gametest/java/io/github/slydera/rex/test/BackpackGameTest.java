@@ -189,13 +189,18 @@ public class BackpackGameTest {
 		helper.assertValueEqual(OreTier.of(Items.OAK_LOG), OreTier.COMMON, "tier of oak logs");
 		helper.assertFalse(OreTier.isListed(Items.OAK_LOG), "Oak logs count as an ore");
 		helper.assertTrue(OreTier.isListed(Items.RAW_IRON), "Iron does not count as an ore");
-		helper.assertValueEqual(OreTier.of(Items.DIAMOND), OreTier.EXOTIC, "tier of diamonds");
-		helper.assertValueEqual(OreTier.of(Items.ANCIENT_DEBRIS), OreTier.TRANSCENDENT, "tier of ancient debris");
+		helper.assertValueEqual(OreTier.of(Items.DIAMOND), OreTier.MYTHIC, "tier of diamonds");
+		helper.assertValueEqual(OreTier.of(Items.ANCIENT_DEBRIS), OreTier.MYTHIC, "tier of ancient debris");
 
 		for (OreTier tier : OreTier.values()) {
-			// The mines have no exquisite ores yet
-			boolean used = tier == OreTier.COMMON || tier == OreTier.EXQUISITE || BuiltInRegistries.ITEM.stream().anyMatch(item -> OreTier.of(item) == tier);
-			helper.assertTrue(used, "No item is " + tier);
+			List<Item> items = BuiltInRegistries.ITEM.stream().filter(item -> OreTier.of(item) == tier).toList();
+
+			// The higher tiers are for later
+			if (tier.compareTo(OreTier.MYTHIC) > 0) {
+				helper.assertTrue(items.isEmpty(), items + " are " + tier);
+			} else {
+				helper.assertFalse(items.isEmpty(), "No item is " + tier);
+			}
 		}
 
 		helper.succeed();
