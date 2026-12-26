@@ -79,18 +79,18 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			}
 
 			// A click on a line reaches the server
-			page(context, Option.Page.GAMEPLAY);
-			clickRow(context, 0);
+			page(context, Option.Page.MINING);
+			clickRow(context, 1);
 			context.takeScreenshot("options_tunnel_off");
 			check(context, !context.computeOnClient(c -> Option.TUNNEL.isOn()), "The switch did not move");
 			check(context, own(server).equals(Map.of(Settings.TUNNEL.id, 0.0)), "The server has " + own(server));
-			clickRow(context, 0);
+			clickRow(context, 1);
 			check(context, own(server).isEmpty(), "Turning it back on left " + own(server));
 
-			// With the keyboard: past the four pages, reset, all off and all on to the first line
+			// With the keyboard: past the five pages, reset, all off and all on to the first line
 			page(context, Option.Page.CHAT);
 
-			for (int i = 0; i < 8 && context.computeOnClient(c -> Option.CHAT_CAVES.isOn()); i++) {
+			for (int i = 0; i < 9 && context.computeOnClient(c -> Option.CHAT_CAVES.isOn()); i++) {
 				context.getInput().pressKey(InputConstants.KEY_TAB);
 				boolean onRow = context.computeOnClient(c -> c.gui.screen().getFocused() instanceof AbstractContainerWidget);
 
@@ -194,7 +194,7 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			click(context, window.left + 38, window.bottom - 13);
 			context.waitTicks(4);
 			check(context, own(server).isEmpty(), "Reset left " + own(server));
-			check(context, context.computeOnClient(c -> List.of(Option.values()).stream().allMatch(Option::isOn)), "Not everything is on again");
+			check(context, context.computeOnClient(c -> List.of(Option.values()).stream().allMatch(option -> option.isOn() == option.normal)), "Not everything is as at first");
 
 			// With some on and some off, for the picture in the README
 			page(context, Option.Page.SOUNDS);
