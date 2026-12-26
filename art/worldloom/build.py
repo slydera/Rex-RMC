@@ -15,21 +15,20 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import bpy
 import build_prism as kit
 from build_prism import Part, V, TAU, mix
 from mathutils import Matrix
+import gate
+from shapes import GOLD, GOLD_DARK, GOLD_LIGHT, THREADS, WHITE, Crisp, voxels
 
 ASSETS = HERE.parent.parent / "src/client/resources/assets/rex"
 TEXTURES = ASSETS / "textures/block/worldloom"
 rng = np.random.default_rng(5)
 
-# The colours of the six threads, the same as in the screen: clockwise from the back
-THREADS = [(255, 74, 74), (255, 163, 58), (255, 226, 74), (91, 215, 91), (74, 168, 255), (180, 92, 255)]
 GEMS = [(8, 2.5), (12.76, 5.25), (12.76, 10.75), (8, 13.5), (3.24, 10.75), (3.24, 5.25)]
 PEGS = [6.4, 9.6, 11.2, 8.0, 4.8, 3.6]
-WHITE, GOLD, GOLD_LIGHT, GOLD_DARK = (255, 255, 255), (217, 160, 58), (247, 215, 116), (138, 90, 28)
 
 
 # ---------------------------------------------------------------- textures of the frame
@@ -238,13 +237,6 @@ def build_threads():
 
 
 # ---------------------------------------------------------------- the knot
-class Crisp(Part):
-    """A part in which faces of the same direction have exactly the same shade."""
-    def __init__(self, name, layer, **options):
-        super().__init__(name, layer, **options)
-        self.rng.uniform = lambda low, high: 0
-
-
 INLAY, LIGHT = (24, 92, 60), (150, 255, 120)
 
 
@@ -323,14 +315,7 @@ def small_natura(part, size):
             for z in range(-4, 5):
                 if (x / 3.7) ** 2 + ((y - 5.6) / 2.3) ** 2 + (z / 3.7) ** 2 <= 1 + r.uniform(-.18, .12):
                     blocks[x, y, z] = pinks[int(r.choice(4, p=(.35, .35, .2, .1)))]
-    for (x, y, z), color in blocks.items():
-        middle = V((x, y - .8, z)) * size
-        for axis in range(3):
-            for sign in (1, -1):
-                out, a, b = V(), V(), V()
-                out[axis], a[(axis + 1) % 3], b[(axis + 2) % 3] = sign, 1, 1
-                if (x + int(out.x), y + int(out.y), z + int(out.z)) not in blocks:
-                    part.face([middle + (out + a * i + b * j) * size / 2 for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))], color, middle)
+    voxels(part, blocks, size, (0, -.8 * size, 0))
 
 
 def build_knot():
@@ -355,129 +340,6 @@ def build_knot():
     return [gold, inlay, light, world, shine]
 
 
-# ---------------------------------------------------------------- the gate: roots of the World Tree that climb into an arch
-LEAF, LEAF_DARK, LEAF_LIGHT = (108, 198, 68), (52, 122, 44), (168, 236, 108)
-BLOSSOM, BLOSSOM_LIGHT, BLOSSOM_DARK = (255, 172, 214), (255, 222, 239), (238, 128, 190)
-
-
-def flower(part, glow, centre, size, facing, turn=0.0):
-    """Five petals round a gold bud."""
-    q = facing.to_track_quat("Z", "Y")
-    centre = V(centre)
-    for k in range(5):
-        a = TAU * k / 5 + turn
-        out, along = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
-        inner, tip = out * size * .16, out * size + V((0, 0, size * .22))
-        left, right = out * size * .62 + along * size * .4 + V((0, 0, size * .16)), out * size * .62 - along * size * .4 + V((0, 0, size * .16))
-        points = [centre + q @ p for p in (inner, right, tip, left)]
-        for side in (1, -1):
-            part.face(points, [mix(BLOSSOM_DARK, BLOSSOM, .4), BLOSSOM, BLOSSOM_LIGHT, BLOSSOM], centre - facing * side * 9)
-    part.ico(size * .24, GOLD_LIGHT, centre + facing * size * .1)
-    glow.ico(size * .13, (255, 240, 170), centre + facing * size * .28)
-
-
-RADIUS, LEG = 1.24, 1.62
-ARC = LEG + RADIUS * math.pi / 2
-BARK, BARK_LIGHT, BARK_DARK = (196, 170, 128), (232, 212, 170), (128, 100, 70)
-
-
-def arch(s, side):
-    """A point of the arch, s blocks from the ground on that side, and the direction out of it."""
-    if s <= LEG:
-        return V((side * RADIUS, s, 0)), V((side, 0, 0))
-    a = (s - LEG) / RADIUS
-    out = V((side * math.cos(a), math.sin(a), 0))
-    return V((0, LEG, 0)) + out * RADIUS, out
-
-
-def grow_order(part):
-    """Sorts the faces from the ground up, so that the game can let the gate grow by drawing the first ones."""
-    def height(f):
-        p = sum((part.v[i] for i in f), V()) / len(f)
-        return LEG + math.atan2(p.y - LEG, abs(p.x)) * RADIUS if p.y > LEG else p.y
-    order = sorted(range(len(part.f)), key=lambda i: height(part.f[i]))
-    part.f, part.c = [part.f[i] for i in order], [part.c[i] for i in order]
-    return part
-
-
-def build_gate():
-    wood, crown, gold = Part("roots", "solid", seed=11), Part("crown", "solid", seed=12), Part("gold", "solid", seed=13)
-    glow, shine = Part("lights", "glow"), Part("halo", "translucent")
-    r = np.random.default_rng(9)
-    for side in (1, -1):
-        for strand in range(4):
-            points, radii = [], []
-            steps = 46
-            for i in range(steps + 1):
-                s = -.12 + (ARC + .1 + .12) * i / steps
-                p, out = arch(max(s, 0), side)
-                if s < 0:
-                    p.y = s
-                turn = TAU * strand / 4 + s * 2.1 * side
-                foot = max(0, 1 - max(s, 0) / .7) ** 2
-                spread = .1 + .1 * foot
-                points.append(p + out * math.cos(turn) * spread + V((0, 0, 1)) * math.sin(turn) * spread * 1.25)
-                radii.append((.105 - .035 * i / steps + .03 * foot) * (1 + .12 * math.sin(i * 1.7 + strand * 2)))
-            shades = ((BARK, BARK_DARK), (BARK_LIGHT, BARK), (BARK, BARK_LIGHT), (BARK_DARK, BARK))[strand]
-            wood.tube(points, radii, 6, lambda i, j, c=shades: c[0] if (i * 7 + j * 3) % 5 else c[1])
-        # Roots that hold on to the ground
-        for k, (dx, dz) in enumerate(((.2, .75), (.24, -.7), (-.22, .55), (-.18, -.6), (.26, .15))):
-            start = V((side * RADIUS, .42, 0))
-            end = V((side * (RADIUS + dx), -.05, dz))
-            bend = start.lerp(end, .55) + V((0, .13, 0))
-            curve = [start * (1 - t) ** 2 + bend * 2 * t * (1 - t) + end * t * t for t in np.linspace(0, 1, 8)]
-            wood.tube(curve, [.1 - .075 * i / 7 for i in range(8)], 5, lambda i, j: BARK if (i + j) % 3 else BARK_DARK)
-        # Gold bands with a gem in the colour of each thread
-        for band, s in enumerate((.95, LEG + .3, LEG + 1.05)):
-            p, out = arch(s, side)
-            along = V((0, 1, 0)) if s <= LEG else V((-out.y * side, abs(out.x), 0))
-            m = Matrix((out, along, out.cross(along))).transposed()
-            gold.torus(.235, .045, 10, 5, lambda i, j: GOLD_LIGHT if j in (0, 1) else GOLD if j < 4 else GOLD_DARK, m, p)
-            color = THREADS[band if side < 0 else 3 + band]
-            for face in (1, -1):
-                spot = p + V((0, 0, .265 * face))
-                gold.gem(spot, .1, .1, 4, GOLD)
-                glow.gem(spot + V((0, 0, .045 * face)), .075, .065, 6, lambda i, j, c=color: mix(c, WHITE, .45 if j % 2 else .1))
-                shine.gem(spot + V((0, 0, .045 * face)), .14, .12, 6, color + (60,))
-        # Leaves on the legs
-        for i in range(26):
-            s = .5 + (ARC - .9) * i / 26 + r.uniform(-.05, .05)
-            p, out = arch(s, side)
-            turn = r.uniform(0, TAU)
-            away = (out * math.cos(turn) + V((0, 0, 1)) * math.sin(turn)).normalized()
-            up = (V((0, 1, 0)) + away * .6 + V(tuple(r.uniform(-.3, .3, 3)))).normalized()
-            across = up.cross(away).normalized()
-            size = r.uniform(.1, .17)
-            base = p + away * .17
-            tip = base + up * size * 1.5 + away * size * .5
-            mid = base + up * size * .7 + away * size * .45
-            green = (LEAF, LEAF_LIGHT, LEAF_DARK)[i % 3]
-            for flip in (1, -1):
-                crown.face([base, mid + across * size * .45, tip, mid - across * size * .45], [mix(green, LEAF_DARK, .5), green, mix(green, LEAF_LIGHT, .6), green], base - away * flip * 9)
-    # The crown of blossoms, as on the World Tree
-    for i in range(64):
-        a = math.radians(90 + (i - 31.5) / 31.5 * 60) + r.uniform(-.03, .03)
-        high = math.cos(a - math.pi / 2) ** 2
-        out = V((math.cos(a), math.sin(a), 0))
-        distance = RADIUS + r.uniform(.05, .2 + .16 * high)
-        p = V((0, LEG, 0)) + out * distance + V((0, 0, r.uniform(-.24, .24)))
-        size = r.uniform(.085, .13) + .045 * high
-        tone = (BLOSSOM, BLOSSOM_LIGHT, BLOSSOM_DARK, (216, 158, 246))[int(r.choice(4, p=(.45, .3, .15, .1)))]
-        crown.ico(size, lambda p, tone=tone, size=size: mix(mix(tone, BLOSSOM_DARK, .35), BLOSSOM_LIGHT, max(0, min(1, .5 + .5 * p.y / size))), p, squash=.8)
-    for i in range(9):
-        a = math.radians(38 + 104 * i / 8)
-        for face in (1, -1):
-            out = V((math.cos(a), math.sin(a), 0))
-            flower(crown, glow, V((0, LEG, 0)) + out * (RADIUS + r.uniform(0, .14)) + V((0, 0, face * r.uniform(.27, .33))), r.uniform(.1, .14), V((0, 0, face)), r.uniform(0, 1))
-    # The heart of the arch hangs in the middle of the crown
-    heart = V((0, LEG + RADIUS + .02, 0))
-    for face in (1, -1):
-        gold.gem(heart + V((0, 0, .32 * face)), .24, .17, 4, lambda i, j: GOLD_LIGHT if j % 2 else GOLD)
-        glow.gem(heart + V((0, 0, .39 * face)), .17, .12, 4, lambda i, j: (150, 255, 110) if j % 2 else (226, 255, 200))
-        shine.gem(heart + V((0, 0, .39 * face)), .3, .24, 4, (108, 230, 80, 60))
-    return [grow_order(p) for p in (wood, crown, gold, glow, shine)]
-
-
 def soften(mesh, part):
     """Turns the normals of a part mostly up, as games do with leaves, so that the light doesn't make its sides grey."""
     path = Path(kit.OUT) / f"{mesh}.json"
@@ -497,8 +359,10 @@ def main():
     kit.export("worldloom_core", kit.to_blender("worldloom_core", build_core(), (0, 0, CORE_Y / 16)))
     kit.export("worldloom_threads", kit.to_blender("worldloom_threads", build_threads(), (0, 0, 0)))
     kit.export("worldknot_natura", kit.to_blender("worldknot_natura", build_knot(), (1.6, 0, .7)))
-    kit.export("world_gate_natura", kit.to_blender("world_gate_natura", build_gate(), (4.6, 0, 0)))
-    soften("world_gate_natura", "crown")
+    for name, parts in gate.build().items():
+        kit.export(name, kit.to_blender(name, parts, (6, 0, 0)))
+    for name, part in gate.SOFT:
+        soften(name, part)
     sc = bpy.context.scene
     sc.name = "Worldloom"
     sc.world = bpy.data.worlds.new("World")
@@ -514,7 +378,7 @@ def main():
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    cam.location, cam.rotation_euler = (2.6, -9, 1.6), (math.pi / 2, 0, 0)
+    cam.location, cam.rotation_euler = (3.4, -14, 2.2), (math.pi / 2, 0, 0)
     sc.render.engine = "CYCLES"
     sc.cycles.device, sc.cycles.samples = "CPU", 24
     sc.cycles.transparent_max_bounces = 24
@@ -524,7 +388,7 @@ def main():
     if os.environ.get("PREVIEW"):
         kit.render("/tmp/loom_block.png", (2.2, -4, 2.9), (0, 0, .75), 2.1, (640, 700))
         kit.render("/tmp/loom_knot.png", (1.9, -4, 1), (1.6, 0, .7), 1.15, (480, 480))
-        kit.render("/tmp/loom_gate.png", (6.2, -6, 2.6), (4.6, 0, 1.55), 3.9, (800, 800))
+        kit.render("/tmp/loom_gate.png", (7.6, -9, 3.6), (6, 0, 2.3), 6.4, (900, 800))
 
 
 if __name__ == "__main__":

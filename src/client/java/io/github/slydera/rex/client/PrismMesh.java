@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import net.minecraft.util.GsonHelper;
 
@@ -88,8 +90,30 @@ final class PrismMesh {
 				GsonHelper.getAsBoolean(json, "tinted", false),
 				GsonHelper.getAsBoolean(json, "rainbow", false),
 				vector(json, "spin"),
-				vector(json, "pivot")
+				vector(json, "pivot"),
+				times(json, quads.size()),
+				GsonHelper.getAsBoolean(json, "pulse", false)
 		);
+	}
+
+	private static float @Nullable [] times(JsonObject json, int quads) {
+		if (!json.has("times")) {
+			return null;
+		}
+
+		JsonArray array = GsonHelper.getAsJsonArray(json, "times");
+
+		if (array.size() != quads) {
+			throw new JsonParseException("Expected " + quads + " times, found " + array.size());
+		}
+
+		float[] times = new float[quads];
+
+		for (int i = 0; i < quads; i++) {
+			times[i] = array.get(i).getAsFloat();
+		}
+
+		return times;
 	}
 
 	private static int channel(JsonArray quad, int index) {
@@ -134,12 +158,28 @@ final class PrismMesh {
 	 * @param geometry x, y, z, nx, ny, nz for each vertex, four vertices to a quad
 	 * @param colors ARGB for each vertex
 	 * @param spin degrees per second about each axis, through {@code pivot}
+	 * @param times when each quad appears while the mesh grows, from 0 to 1 and in order. Without it, all appear evenly
+	 * @param pulse whether light runs through it, in the order of {@code times}
 	 */
-	record Part(float[] geometry, int[] colors, boolean tinted, boolean rainbow, Vector3f spin, Vector3f pivot) {
+	record Part(float[] geometry, int[] colors, boolean tinted, boolean rainbow, Vector3f spin, Vector3f pivot, float @Nullable [] times, boolean pulse) {
 		static final int STRIDE = 6;
 
 		boolean spins() {
 			return this.spin.lengthSquared() > 0.0F;
+		}
+
+		/** The number of quads that are there when this much of the mesh has grown. */
+		int quads(float grown) {
+			int all = this.colors.length / 4;
+
+			if (grown >= 1.0F) {
+				return all;
+			} else if (this.times == null) {
+				return Math.round(all * grown);
+			}
+
+			int found = Arrays.binarySearch(this.times, grown);
+			return found < 0 ? -found - 1 : found;
 		}
 	}
 }

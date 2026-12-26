@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
@@ -35,6 +36,10 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 	private static final Identifier TEXTURE = RexClient.id("textures/misc/white.png");
 	private static final int WHITE = 0xFFFFFF;
 	private static final double RAINBOW_SECONDS = 4.0;
+	private static final double PULSES_PER_SECOND = 0.45;
+	/** What has only just grown glows like hot metal, for this part of the whole time. */
+	private static final float FRESH = 0.07F;
+	private static final int HOT = 0xFFF6C8;
 	/** Covers every effect mesh, including the beam that reaches to z = 1. */
 	private static final Vector3fc[] EFFECT_CORNERS = PrismMesh.boxCorners(new Vector3f(-0.5F), new Vector3f(0.5F, 1.0F, 1.0F));
 
@@ -71,22 +76,22 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 			int outlineColor
 	) {
 		if (argument != null) {
-			submit(argument.mesh(), argument.tint(), 1.0F, poseStack, collector, lightCoords, overlayCoords, hasFoil, outlineColor);
+			submit(argument.mesh(), argument.tint(), 1.0F, poseStack, collector, lightCoords, overlayCoords, hasFoil, outlineColor, false);
 		}
 	}
 
 	/**
 	 * Also for block entities.
 	 *
-	 * @param shown how much of each part to draw, from 0 to 1, beginning with its first faces
+	 * @param shown how much of the mesh has grown, from 0 to 1
 	 */
 	public static void submit(String name, int tint, float shown, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords) {
-		submit(name, tint, shown, poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, false, 0);
+		submit(name, tint, shown, poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, false, 0, !ShaderPacks.inShadows());
 	}
 
 	private static void submit(
 			String name, int tint, float shown, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil,
-			int outlineColor
+			int outlineColor, boolean inLevel
 	) {
 		PrismMesh mesh = PrismMeshes.get(name);
 
@@ -113,21 +118,25 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 			// The eyes type hides back faces, so the translucent layer adds them itself
 			boolean bothSides = layer == PrismMesh.Layer.TRANSLUCENT;
 			collector.submitCustomGeometry(
-					poseStack, type, (pose, buffer) -> draw(parts, shown, pose, buffer, tint, light, overlayCoords, seconds, 0, bothSides)
+					poseStack, type, (pose, buffer) -> draw(parts, shown, pose, buffer, tint, light, overlayCoords, seconds, 0, bothSides, inLevel && layer == PrismMesh.Layer.SOLID)
 			);
 
 			if (outlineColor != 0 && layer != PrismMesh.Layer.TRANSLUCENT) {
 				collector.submitCustomGeometry(
-						poseStack, RenderTypes.outline(TEXTURE), (pose, buffer) -> draw(parts, shown, pose, buffer, WHITE, light, overlayCoords, seconds, outlineColor, false)
+						poseStack, RenderTypes.outline(TEXTURE), (pose, buffer) -> draw(parts, shown, pose, buffer, WHITE, light, overlayCoords, seconds, outlineColor, false, false)
 				);
 			}
 		}
 	}
 
-	/** Draws the parts, all in {@code flatColor} when that is not 0. */
+	/**
+	 * Draws the parts, all in {@code flatColor} when that is not 0.
+	 *
+	 * @param inLevel whether the pose starts at the camera, so that what faces away from it can be left out
+	 */
 	private static void draw(
 			PrismMesh.Part[] parts, float shown, PoseStack.Pose pose, VertexConsumer buffer, int tint, int light, int overlay, double seconds, int flatColor,
-			boolean bothSides
+			boolean bothSides, boolean inLevel
 	) {
 		Matrix4f position = new Matrix4f();
 		Matrix3f normal = new Matrix3f();
@@ -144,20 +153,20 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 				position.translate(pivot).mul(new Matrix4f(rotation)).translate(-pivot.x, -pivot.y, -pivot.z);
 			}
 
-			int vertices = Math.round(part.colors().length / 4 * shown) * 4;
+			int vertices = part.quads(shown) * 4;
 			int partTint = part.tinted() ? tint : WHITE;
 			float hueShift = (float) (seconds / RAINBOW_SECONDS % 1.0);
-			drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, false, vertices);
+			drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, false, vertices, shown, seconds, inLevel);
 
 			if (bothSides) {
-				drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, true, vertices);
+				drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, true, vertices, shown, seconds, false);
 			}
 		}
 	}
 
 	private static void drawPart(
 			PrismMesh.Part part, Matrix4f m, Matrix3f n, VertexConsumer buffer, int tint, int light, int overlay, float hueShift, int flatColor,
-			boolean reversed, int vertices
+			boolean reversed, int vertices, float shown, double seconds, boolean inLevel
 	) {
 		float[] geometry = part.geometry();
 		int[] colors = part.colors();
@@ -166,6 +175,11 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 		int tintBlue = tint & 255;
 
 		for (int index = 0; index < vertices; index++) {
+			if (inLevel && (index & 3) == 0 && facesAway(geometry, index * PrismMesh.Part.STRIDE, m)) {
+				index += 3;
+				continue;
+			}
+
 			// Flipping the low two bits walks each quad backwards
 			int vertex = reversed ? index ^ 3 : index;
 			int i = vertex * PrismMesh.Part.STRIDE;
@@ -176,6 +190,7 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 			float ny = geometry[i + 4];
 			float nz = geometry[i + 5];
 			int color = colors[vertex];
+			float time = part.times() == null ? 0.0F : part.times()[vertex / 4];
 
 			if (flatColor != 0) {
 				color = flatColor;
@@ -189,6 +204,14 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 							| (color >> 16 & 255) * tintRed / 255 << 16
 							| (color >> 8 & 255) * tintGreen / 255 << 8
 							| (color & 255) * tintBlue / 255;
+				}
+
+				if (part.pulse()) {
+					color = pulse(color, time, seconds);
+				}
+
+				if (shown < 1.0F && shown - time < FRESH && part.times() != null) {
+					color = ARGB.srgbLerp((shown - time) / FRESH, color & 0xFF000000 | HOT, color);
 				}
 			}
 
@@ -206,6 +229,25 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 					color, x + z, y, overlay, light, normalX * scale, normalY * scale, normalZ * scale
 			);
 		}
+	}
+
+	/** Whether the camera, which is at the origin, only sees the back of this quad. Its normals may be softened, so this goes by its corners. */
+	private static boolean facesAway(float[] geometry, int quad, Matrix4f m) {
+		int b = quad + PrismMesh.Part.STRIDE;
+		int c = b + PrismMesh.Part.STRIDE;
+		int d = c + PrismMesh.Part.STRIDE;
+		Vector3f corner = m.transformPosition(geometry[quad], geometry[quad + 1], geometry[quad + 2], new Vector3f());
+		Vector3f across = m.transformDirection(geometry[c] - geometry[quad], geometry[c + 1] - geometry[quad + 1], geometry[c + 2] - geometry[quad + 2], new Vector3f());
+		Vector3f other = m.transformDirection(geometry[d] - geometry[b], geometry[d + 1] - geometry[b + 1], geometry[d + 2] - geometry[b + 2], new Vector3f());
+		return across.cross(other).dot(corner) > 0.0F;
+	}
+
+	/** Two short waves of light at a time, on their way to the end of the mesh. */
+	private static int pulse(int color, float time, double seconds) {
+		float place = (float) ((time * 2.0 - seconds * PULSES_PER_SECOND) % 1.0 + 1.0) % 1.0F;
+		float wave = place > 0.7F ? (place - 0.7F) / 0.3F : Math.max(0.0F, 1.0F - place / 0.08F);
+		int dimmed = ARGB.srgbLerp(0.12F, color, color & 0xFF000000);
+		return ARGB.srgbLerp(wave * wave * 0.85F, dimmed, color | WHITE);
 	}
 
 	private static float angle(float degreesPerSecond, double seconds) {

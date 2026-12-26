@@ -128,19 +128,50 @@ def clouds(size, scale, seed):
 def sky():
     """The morning behind the island of Natura."""
     size = 256
-    stops = [(0, "#141a52"), (.25, "#3a4bb0"), (.42, "#8f8fe0"), (.52, "#ffc6a8"), (.6, "#ffe6b0"), (.72, "#c9a6e8"), (1, "#5a3f9c")]
+    stops = [(0, "#0b1040"), (.22, "#1c2a86"), (.4, "#4a4fc4"), (.52, "#b87ad6"), (.6, "#ff9fa0"), (.66, "#ffd08c"), (.74, "#c77fd0"), (.86, "#5b3fa8"), (1, "#2c2170")]
     y = np.linspace(0, 1, size)
     picture = np.stack([np.interp(y, [s for s, _ in stops], [rgb(c)[i] for _, c in stops]) for i in range(3)], -1)[:, None].repeat(size, 1)
     stretched = np.asarray(Image.fromarray((clouds(size, 4, 3) * 255).astype(np.uint8)).resize((size, size // 2)), dtype=float) / 255
     cloud = np.concatenate([stretched, stretched[::-1]])
-    amount = np.clip((cloud - .5) * 3, 0, 1) * np.interp(y, [.3, .55, .9], [.1, .75, .9])[:, None]
+    amount = np.clip((cloud - .5) * 3, 0, 1) * np.interp(y, [.3, .6, .9], [.05, .5, .55])[:, None]
     picture = picture + (np.array([255, 240, 246]) - picture) * amount[..., None]
     rng = np.random.default_rng(8)
     for _ in range(90):
         sx, sy = rng.integers(0, size), int(rng.random() ** 1.6 * size * .36)
         picture[sy, sx] = 255
     Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8)).save(TEXTURES / "loom/sky_natura.png")
-    (TEXTURES / "loom/sky_natura.png.mcmeta").write_text(json.dumps({"texture": {"blur": True, "clamp": True}}) + "\n")
+    smooth("sky_natura")
+
+
+def smooth(name):
+    (TEXTURES / f"loom/{name}.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+
+
+def portal():
+    """What moves in a gate: threads of light, which repeat to all sides, a bank of mist, and a soft glow."""
+    size = 256
+    y, x = np.mgrid[0:size, 0:size] / size
+    # Bent by one noise, so that the threads of the other one curl
+    bend, base = clouds(size, 3, 21), clouds(size, 4, 22)
+    rows = (y * size + bend * 70).astype(int) % size
+    cols = (x * size + np.roll(bend, 90, axis=0) * 50).astype(int) % size
+    ridge = 1 - np.abs(base[rows, cols] * 2 - 1)
+    alpha = np.clip(ridge ** 7 * 1.15 + ridge ** 2 * .16, 0, 1)
+    save("threads", np.full((size, size, 3), 255), alpha)
+
+    puffs = np.clip((clouds(size, 4, 31) - .3) * 2, 0, 1)
+    top = np.clip((y - .12) / .5, 0, 1) * np.clip((1 - y) / .12, 0, 1)
+    tint = np.array([255, 214, 236]) + (np.array([255, 252, 246]) - np.array([255, 214, 236])) * puffs[..., None]
+    save("mist", tint, np.clip(top * (puffs * .95 + top * .25), 0, 1))
+
+    away = np.hypot(x - .5, y - .5) * 2
+    save("glow", np.full((size, size, 3), 255), np.clip(1 - away, 0, 1) ** 1.5)
+
+
+def save(name, colors, alpha):
+    picture = np.dstack([colors, alpha * 255])
+    Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8), "RGBA").save(TEXTURES / f"loom/{name}.png")
+    smooth(name)
 
 
 LOCK = ["................", ".....######.....", "....#gggggg#....", "...#gG####gg#...", "...#gG#..#gg#...", "...#gG#..#gg#...", "..############..", ".#yyyyyyyyyyyy#.",
@@ -160,4 +191,5 @@ def lock():
 screen()
 book()
 sky()
+portal()
 lock()

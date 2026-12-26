@@ -76,13 +76,13 @@ World 1 is locked until you craft your way in. It takes about as much as a first
 
 Point at a place to see where to find what goes there. Once a world is picked in the book, *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you. The green book button hides the list.
 
-**3. Put the knot on the ground**, somewhere 3 blocks wide and 3 high. It grows into a gate. Walk through it, and World 1 is open to you for good, also after dying: from then on `/mine join` works from everywhere. If you break the gate, you get the knot back. Friends can walk through your gate too.
+**3. Put the knot on the ground**, somewhere 5 blocks wide and 5 high. The knot rises, a ring of woven gold grows around it, its six gems light up one pair after the other, and with a flash the way is open. That takes about 5 seconds. Walk through it, and World 1 is open to you for good, also after dying: from then on `/mine join` works from everywhere. If you break the gate, you get the knot back. Friends can walk through your gate too.
 
 Without the knot, the world selector shows a padlock and what to do. This also counts for players who had been to World 1 before version 0.17.0.
 
 **For operators:** `/mine unlock <players>` and `/mine lock <players>` do it without crafting. The [admin panel](#the-admin-panel) has the same as buttons, a button for a Worldknot, and two switches: whether worlds are locked at all, and whether a gate lets everyone through or only those who wove a knot themselves.
 
-The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/rex/loom/Worldknot.java), where knots for more worlds can be added. The loom, the knot and the gate are modelled in Blender by [`art/worldloom/build.py`](art/worldloom/build.py), and the screen is drawn by [`art/worldloom/gui.py`](art/worldloom/gui.py).
+The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/rex/loom/Worldknot.java), where knots for more worlds can be added. The ring of the gate takes the colour of its world. What grows on it (`world_gate_<world>` and `world_gate_<world>_bloom`) and the sky behind it are made for each world. The loom, the knot and the gate are modelled in Blender by [`art/worldloom/build.py`](art/worldloom/build.py) and [`gate.py`](art/worldloom/gate.py), and the screen is drawn by [`art/worldloom/gui.py`](art/worldloom/gui.py).
 
 ## The mines
 
