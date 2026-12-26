@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 import com.mojang.math.Transformation;
 import io.github.slydera.rex.settings.Settings;
@@ -13,7 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec3;
 
-/** Every 14th Color Shotgun: the shards merge into a prism in front of the player, which fires one thick beam. */
+/** Every 14th Color Shotgun: the shards merge into a prism in front of the player, which fires one thick beam around what the player aims at. */
 public final class PrismBeam extends ActiveEffect {
 	private record Target(BlockPos pos, double distance) {
 	}
@@ -28,6 +29,7 @@ public final class PrismBeam extends ActiveEffect {
 	private final List<Display.ItemDisplay> shards = new ArrayList<>();
 	private List<Target> targets = List.of();
 	private int nextTarget;
+	private Set<BlockPos> onCrosshair = Set.of();
 	private Display.ItemDisplay prism;
 	private Display.ItemDisplay beam;
 
@@ -47,6 +49,11 @@ public final class PrismBeam extends ActiveEffect {
 		}
 
 		PrismVisuals.sound(this.level, this.center, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.2F);
+	}
+
+	@Override
+	protected boolean spares(BlockPos pos) {
+		return this.onCrosshair.contains(pos);
 	}
 
 	@Override
@@ -72,6 +79,8 @@ public final class PrismBeam extends ActiveEffect {
 		if (firing <= PrismConfig.PRISM_BEAM_FIRE_TICKS) {
 			float reach = (float) firing / PrismConfig.PRISM_BEAM_FIRE_TICKS;
 			this.showBeam(1.0F, reach, firing);
+
+			this.onCrosshair = Crosshair.blocksAhead(this.player, PRISM_DISTANCE + this.length);
 
 			while (this.nextTarget < this.targets.size() && this.targets.get(this.nextTarget).distance() <= reach * this.length) {
 				this.mine(this.targets.get(this.nextTarget++).pos(), this.settings.get(Settings.BEAM_LUCK));

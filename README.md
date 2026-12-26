@@ -20,7 +20,7 @@ Each block you mine can also set off:
 | Ability | Chance | Luck | What it does |
 |---|---|---|---|
 | Light Refraction | 1 in 16 | x2.25 | A ray that bounces up to 7 times, mining what it hits |
-| Color Shotgun | 1 in 85 | x2 | Seven glass shards; every 14th time, one thick beam (x2.5) |
+| Color Shotgun | 1 in 85 | x2 | Seven glass shards; every 14th time, one thick beam (x2.5). They leave the blocks on your crosshair, so that you can keep mining |
 | Prism Burst | 1 in 85 | up to x6.75 | A spinning prism that shoots up to 8 orbs, which fly in straight lines for up to 2.5 seconds, up to about 12 blocks far |
 | Pyramidical Rupture | 1 in 135 | x2 | Mines out a pyramid 12 blocks high and 9 wide |
 
