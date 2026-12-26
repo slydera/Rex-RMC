@@ -2,6 +2,7 @@ package io.github.slydera.rex.ore;
 
 import java.security.SecureRandom;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.random.RandomGenerator;
@@ -11,20 +12,21 @@ import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.PrismConfig;
+import io.github.slydera.rex.cave.Cave;
+import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -34,8 +36,9 @@ import org.jspecify.annotations.Nullable;
 public final class OreRolls {
 	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE;
 	/** Seeded with noise from the computer itself, so that neither the world's seed nor the time tell what comes next. */
-	private static final RandomGenerator RANDOM = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(new SecureRandom().generateSeed(32));
+	public static final RandomGenerator RANDOM = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(new SecureRandom().generateSeed(32));
 	private static final Map<MineWorld, List<OreTable>> TABLES = new EnumMap<>(MineWorld.class);
+	private static final Map<MineWorld, Map<Cave, OreTable>> CAVE_TABLES = new EnumMap<>(MineWorld.class);
 
 	private OreRolls() {
 	}
@@ -47,7 +50,8 @@ public final class OreRolls {
 			MineWorld world = MineWorld.of(level);
 
 			if (world != null && player instanceof ServerPlayer serverPlayer) {
-				double luck = BlockMiner.isMining() ? BlockMiner.miningLuck() : AbilityManager.holdsPickaxe(serverPlayer) ? PrismConfig.PICKAXE_LUCK : 1.0;
+				OreFinds.onMined(serverPlayer, pos, state);
+				double luck = luck(serverPlayer);
 
 				for (Direction direction : Direction.values()) {
 					roll(serverPlayer, world, pos.relative(direction), pos, luck);
@@ -58,6 +62,15 @@ public final class OreRolls {
 
 	public static List<OreTable> tables(MineWorld world) {
 		return TABLES.computeIfAbsent(world, OreTable::of);
+	}
+
+	public static OreTable table(MineWorld world, Cave cave) {
+		return CAVE_TABLES.computeIfAbsent(world, w -> new HashMap<>()).computeIfAbsent(cave, c -> OreTable.of(world, c));
+	}
+
+	/** The luck of the block that is just being mined. */
+	public static double luck(ServerPlayer player) {
+		return BlockMiner.isMining() ? BlockMiner.miningLuck() : AbilityManager.holdsPickaxe(player) ? PrismConfig.PICKAXE_LUCK : 1.0;
 	}
 
 	/** For abilities, which also reach blocks that nobody has seen yet. */
@@ -77,26 +90,49 @@ public final class OreRolls {
 			return;
 		}
 
-		int layer = world.blueprint().layerOf(level.getBlockState(pos));
+		OreTable table = tableOf(world, level.getBlockState(pos));
 
-		if (layer < 0 || !isHidden(level, pos, mined)) {
+		if (table == null || !isHidden(level, pos, mined)) {
 			return;
 		}
 
-		Ore ore = tables(world).get(layer).roll(luck, OreDroughts.get(player), RANDOM.nextDouble());
+		OreTable.Entry entry = table.roll(luck, OreDroughts.get(player), RANDOM.nextDouble());
 
-		if (ore != null) {
-			reveal(player, pos, ore, layer);
+		if (entry != null) {
+			level.setBlock(pos, table.state(entry.ore(), pos), QUIETLY);
+			OreFinds.add(level, pos, entry, table.cave);
+
+			// An ability mines it right away, and then the chat has more to say
+			if (OreFinds.isRare(entry.ore()) && (mined != null || entry.ore().tier() == OreTier.MASTER)) {
+				OreFinds.chime(player);
+			}
 		}
 	}
 
-	/** Puts the ore there, and tells of it if it is a rare one. */
-	public static void reveal(ServerPlayer finder, BlockPos pos, Ore ore, int layer) {
-		finder.level().setBlock(pos, ore.state(layer), QUIETLY);
-		announce(finder, ore);
+	/** The rock itself tells which ores can be in it. Null if this isn't rock. */
+	private static @Nullable OreTable tableOf(MineWorld world, BlockState state) {
+		int layer = world.blueprint().layerOf(state);
+
+		if (layer >= 0) {
+			return tables(world).get(layer);
+		}
+
+		Cave cave = Caves.of(state);
+		return cave == null ? null : table(world, cave);
 	}
 
-	private static boolean isHidden(ServerLevel level, BlockPos pos, @Nullable BlockPos mined) {
+	/** Puts the ore there, as if it had been found. */
+	public static void reveal(ServerPlayer finder, BlockPos pos, Ore ore, int layer) {
+		finder.level().setBlock(pos, ore.state(layer), QUIETLY);
+		OreFinds.add(finder.level(), pos, new OreTable.Entry(ore, ore.rarity()), null);
+
+		if (OreFinds.isRare(ore)) {
+			OreFinds.chime(finder);
+		}
+	}
+
+	/** Whether nobody could see this block, apart from the side that was mined just now. */
+	public static boolean isHidden(ServerLevel level, BlockPos pos, @Nullable BlockPos mined) {
 		for (Direction direction : Direction.values()) {
 			BlockPos side = pos.relative(direction);
 
@@ -108,34 +144,9 @@ public final class OreRolls {
 		return true;
 	}
 
-	/**
-	 * A Master ore only chimes, as the Prism of Chaos finds several a minute. A Surreal one also tells the finder in the
-	 * chat, and a Mythic one everybody in the mine.
-	 */
-	private static void announce(ServerPlayer finder, Ore ore) {
-		if (ore.tier().compareTo(OreTier.MASTER) < 0) {
-			return;
-		}
-
-		for (ServerPlayer player : ore.tier().compareTo(OreTier.MYTHIC) >= 0 ? finder.level().players() : List.of(finder)) {
-			if (ore.tier() != OreTier.MASTER) {
-				Component name = ore.block().getName().withColor(ore.tier().rgb);
-				Component chance = Ores.chance(ore.rarity());
-				player.sendSystemMessage(player == finder ? Component.translatable("message.rex.ore.found", name, chance)
-						: Component.translatable("message.rex.ore.found_by", finder.getDisplayName(), name, chance));
-			}
-
-			sound(player, ore.tier());
-		}
-	}
-
-	private static void sound(ServerPlayer player, OreTier tier) {
-		SoundEvent sound = switch (tier) {
-			case MASTER -> SoundEvents.AMETHYST_BLOCK_CHIME;
-			case SURREAL -> SoundEvents.TOTEM_USE;
-			default -> SoundEvents.UI_TOAST_CHALLENGE_COMPLETE;
-		};
+	/** Only for this player. */
+	public static void play(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
 		player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
-				player.getX(), player.getY(), player.getZ(), tier == OreTier.SURREAL ? 0.5F : 0.8F, 1.0F, player.getRandom().nextLong()));
+				player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
 	}
 }

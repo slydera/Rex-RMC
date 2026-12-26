@@ -115,12 +115,12 @@ public final class EndlessRock {
 	}
 
 	/** Unlike the game's own methods, this knows the difference between cave air and other air in sections that have only air. */
-	private static BlockState blockAt(LevelChunk chunk, BlockPos pos) {
+	public static BlockState blockAt(LevelChunk chunk, BlockPos pos) {
 		return chunk.getSection(chunk.getSectionIndex(pos.getY())).getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
 
-	/** What hangs from the island gives way to rock too. */
-	private static boolean isUnmade(BlockState state) {
+	/** Whether this only holds the place of rock. What hangs from the island gives way to rock too. */
+	public static boolean isUnmade(BlockState state) {
 		return state.is(Blocks.CAVE_AIR) || state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT)
 				|| state.is(Blocks.WATER) && state.getValue(LiquidBlock.LEVEL) == WATERFALL_LEVEL;
 	}

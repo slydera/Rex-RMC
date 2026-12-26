@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.slydera.rex.AbilityManager;
+import io.github.slydera.rex.cave.CaveBuilder;
+import io.github.slydera.rex.ore.OreFinds;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -108,6 +110,8 @@ public final class MineCapacity {
 
 			if (!state.resetting() && state.mined() >= world.capacity) {
 				state.startReset();
+				CaveBuilder.stop(level);
+				OreFinds.clear(level);
 				level.players().forEach(MineTravel::announceReset);
 			}
 

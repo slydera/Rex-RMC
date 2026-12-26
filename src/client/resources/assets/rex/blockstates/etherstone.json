@@ -1,0 +1,196 @@
+{
+	"variants": {
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/etherstone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/etherstone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/etherstone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/etherstone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/etherstone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/etherstone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/etherstone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/etherstone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/etherstone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/etherstone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/etherstone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/etherstone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/etherstone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/etherstone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/etherstone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/etherstone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/etherstone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/etherstone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/etherstone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/etherstone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/etherstone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/etherstone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/etherstone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/etherstone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/etherstone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/etherstone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/etherstone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/etherstone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/etherstone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/etherstone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/etherstone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/etherstone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/etherstone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/etherstone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/etherstone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/etherstone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/etherstone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/etherstone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/etherstone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/etherstone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/etherstone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/etherstone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/etherstone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/etherstone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/etherstone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/etherstone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/etherstone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/etherstone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/etherstone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/etherstone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/etherstone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/etherstone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/etherstone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/etherstone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/etherstone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/etherstone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/etherstone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/etherstone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/etherstone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/etherstone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/etherstone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/etherstone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/etherstone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/etherstone_333"
+		}
+	}
+}
