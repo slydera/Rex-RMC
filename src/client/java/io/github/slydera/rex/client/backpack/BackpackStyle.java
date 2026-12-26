@@ -25,6 +25,11 @@ final class BackpackStyle {
 		return translated("tier." + tier.id);
 	}
 
+	/** "Rare, 1 in 2,500", or only the tier of what isn't an ore of the mines. */
+	static Component tierAndRarity(BackpackList.Row row) {
+		return row.rarity() == null ? tierName(row.tier()) : translated("tier_and_rarity", tierName(row.tier()), row.rarity());
+	}
+
 	/** The tier's colour, light enough to read on a dark row. */
 	static int textColor(OreTier tier) {
 		int color = ARGB.opaque(tier.rgb);

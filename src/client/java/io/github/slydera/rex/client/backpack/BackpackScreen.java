@@ -14,6 +14,10 @@ import io.github.slydera.rex.client.backpack.BackpackList.Row;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
+import io.github.slydera.rex.ore.Ore;
+import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -51,7 +55,7 @@ public final class BackpackScreen extends Screen {
 	}
 
 	private enum Sort {
-		RARITY(Comparator.comparing(Row::tier).reversed().thenComparing(Comparator.comparingLong(Row::count).reversed())),
+		RARITY(Comparator.comparing(Row::tier).thenComparingDouble(Row::oneIn).reversed().thenComparing(Comparator.comparingLong(Row::count).reversed())),
 		AMOUNT(Comparator.comparingLong(Row::count).reversed()),
 		NAME((a, b) -> 0),
 		/** The rows come in this order. */
@@ -90,6 +94,7 @@ public final class BackpackScreen extends Screen {
 	private StyledButton takeStack;
 	private StyledButton takeFill;
 	private int shownVersion;
+	private SettingValues shownSettings;
 	private long total;
 
 	/** @param fromInventory whether closing it goes back to the inventory */
@@ -201,6 +206,7 @@ public final class BackpackScreen extends Screen {
 	/** Builds the rows again from the backpack, the filter, the search and the sorting. */
 	private void refresh(boolean pickFirst) {
 		this.shownVersion = ClientBackpack.version();
+		this.shownSettings = RexSettings.shown();
 		this.total = 0;
 		String query = this.search.getValue().strip().toLowerCase(Locale.ROOT);
 		List<Row> rows = new ArrayList<>();
@@ -214,7 +220,10 @@ public final class BackpackScreen extends Screen {
 
 			if (filter.matches(item, tier) && (name.getString().toLowerCase(Locale.ROOT).contains(query)
 					|| BackpackStyle.tierName(tier).getString().toLowerCase(Locale.ROOT).startsWith(query))) {
-				rows.add(new Row(item, icon, tier, name, entry.getValue()));
+				Ore ore = Ores.of(item);
+				double oneIn = ore == null ? 0.0 : this.shownSettings.rarity(ore, ore.rarity());
+				Component rarity = ore == null ? null : oneIn <= 0.0 ? BackpackStyle.translated("never") : RexStyle.styled(Ores.chance(ore, this.shownSettings));
+				rows.add(new Row(item, icon, tier, name, entry.getValue(), oneIn, rarity));
 			}
 		}
 
@@ -262,7 +271,7 @@ public final class BackpackScreen extends Screen {
 			return;
 		}
 
-		if (this.shownVersion != ClientBackpack.version()) {
+		if (this.shownVersion != ClientBackpack.version() || this.shownSettings != RexSettings.shown()) {
 			// Picking another item here would make the next click on "Take" move the wrong thing
 			this.refresh(false);
 		}
@@ -322,7 +331,7 @@ public final class BackpackScreen extends Screen {
 		}
 	}
 
-	/** The chosen item, large, with its tier and count. */
+	/** The chosen item, large, with its tier, rarity and count. */
 	private void card(GuiGraphicsExtractor graphics, @Nullable Row row) {
 		int border = row == null ? RexStyle.VIOLET : ARGB.opaque(row.tier().rgb);
 		RexStyle.box(graphics, this.sideX, this.cardY, SIDE_WIDTH, this.cardHeight, border, RexStyle.CARD, 0xFF130F1D);
@@ -349,11 +358,18 @@ public final class BackpackScreen extends Screen {
 
 		int textX = x + size + 6;
 		int textWidth = this.sideX + SIDE_WIDTH - 5 - textX;
-		int textY = y + (size - 32) / 2;
+		int textY = y + (size - (row.rarity() == null ? 32 : 42)) / 2;
 		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, row.name(), textWidth), textX, textY, RexStyle.WHITE);
 		graphics.text(this.font, BackpackStyle.tierName(row.tier()), textX, textY + 11, BackpackStyle.textColor(row.tier()), false);
+		int countY = textY + 23;
+
+		if (row.rarity() != null) {
+			graphics.text(this.font, RexStyle.fit(this.font, row.rarity(), textWidth), textX, textY + 21, BackpackStyle.textColor(row.tier()), false);
+			countY += 10;
+		}
+
 		Component count = RexStyle.text("x" + RexStyle.count(row.count(), row.count() >= 1_000_000_000_000L));
-		graphics.text(this.font, RexStyle.fit(this.font, count, textWidth), textX, textY + 23, RexStyle.WHITE, false);
+		graphics.text(this.font, RexStyle.fit(this.font, count, textWidth), textX, countY, RexStyle.WHITE, false);
 
 		if (hints) {
 			int hintY = this.cardY + space - HINTS.length * 9 - 2;

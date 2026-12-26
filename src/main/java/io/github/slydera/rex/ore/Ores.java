@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,6 +16,7 @@ import com.google.gson.Gson;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.settings.SettingValues;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
@@ -26,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -55,6 +58,9 @@ public final class Ores {
 
 	public static final List<Ore> ALL = load();
 	private static final Map<String, Ore> BY_ID = ALL.stream().collect(Collectors.toMap(Ore::id, ore -> ore));
+	/** What Minecraft's own ores drop instead of themselves. */
+	private static final Map<String, Item> DROPS = Map.of("copper", Items.RAW_COPPER, "iron", Items.RAW_IRON, "emerald", Items.EMERALD, "coal", Items.COAL, "gold", Items.RAW_GOLD);
+	private static final Map<Item, Ore> BY_ITEM = byItem();
 
 	private Ores() {
 	}
@@ -72,6 +78,33 @@ public final class Ores {
 
 	public static @Nullable Ore byId(String id) {
 		return BY_ID.get(id);
+	}
+
+	/** The ore that somebody has mined to get this item, or null if it is from no ore of the mines. */
+	public static @Nullable Ore of(Item item) {
+		return BY_ITEM.get(item);
+	}
+
+	private static Map<Item, Ore> byItem() {
+		Map<Item, Ore> items = new HashMap<>();
+
+		for (Ore ore : ALL) {
+			items.put(ore.block().asItem(), ore);
+			items.put(ore.darkBlock().asItem(), ore);
+			Item drop = DROPS.get(ore.id());
+
+			if (drop != null) {
+				items.put(drop, ore);
+			}
+		}
+
+		return items;
+	}
+
+	/** How rare the ore is with these settings, as text. */
+	public static MutableComponent chance(Ore ore, SettingValues settings) {
+		double rarity = settings.rarity(ore, ore.rarity());
+		return chance(rarity <= 0.0 ? 0 : new OreTable.Entry(ore, rarity).rarity());
 	}
 
 	/** "1 in 48,750", or "Never" for 0. */
@@ -113,7 +146,7 @@ public final class Ores {
 
 		Block block = Blocks.register(ResourceKey.create(Registries.BLOCK, RexMod.id(entry.id)), p -> new OreBlock(entry.id, p), properties);
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, RexMod.id(entry.id));
-		Item item = Registry.register(BuiltInRegistries.ITEM, key, new OreItem(block, tier, entry.rarity, entry.cave, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, new OreItem(block, tier, entry.cave, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 		Item.BY_BLOCK.put(block, item);
 		return block;
 	}

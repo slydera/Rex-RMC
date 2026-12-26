@@ -39,6 +39,8 @@
 	"gui.rex.backpack.empty": "Nothing here yet. Mine some blocks!",
 	"gui.rex.backpack.no_match": "No matches",
 	"gui.rex.backpack.narration": "%s, %s, %s",
+	"gui.rex.backpack.never": "Never",
+	"gui.rex.backpack.tier_and_rarity": "%s, %s",
 	"gui.rex.backpack.tier.layer": "Layer",
 	"gui.rex.backpack.tier.common": "Common",
 	"gui.rex.backpack.tier.uncommon": "Uncommon",
