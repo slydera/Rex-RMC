@@ -10,6 +10,8 @@ import net.minecraft.world.phys.Vec3;
 /** Mines a pyramid around the block, one layer per tick from the bottom up. */
 public final class PyramidicalRupture extends ActiveEffect {
 	private final int height;
+	/** Blocks from the middle of the bottom layer to its sides. */
+	private final int baseReach;
 	/** A little larger than the hole, so its faces don't flicker against the blocks. */
 	private final float width;
 	private final BlockPos base;
@@ -18,10 +20,16 @@ public final class PyramidicalRupture extends ActiveEffect {
 	PyramidicalRupture(ServerPlayer player, BlockPos origin) {
 		super(player);
 		this.height = this.settings.whole(Settings.PYRAMID_HEIGHT);
-		this.width = this.height * 2 - 1 + 0.1F;
-		this.base = origin.below(this.height / 2);
+		this.baseReach = this.settings.whole(Settings.PYRAMID_BASE) / 2;
+		this.width = this.baseReach * 2 + 1 + 0.1F;
+		this.base = origin.below(Math.min(this.height / 2, PrismConfig.PYRAMID_DEPTH));
 		this.pyramid = this.spawn("pyramid", 0xB45CFF, Vec3.atBottomCenterOf(this.base), PrismVisuals.scale(this.width, 0.05F, this.width));
 		PrismVisuals.sound(this.level, Vec3.atCenterOf(origin), SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.7F);
+	}
+
+	/** How far a layer goes from its middle to its sides. The bottom layer is 0, and the top one is a single block. */
+	public static int reach(int baseReach, int height, int layer) {
+		return height == 1 ? baseReach : Math.round((float) baseReach * (height - 1 - layer) / (height - 1));
 	}
 
 	@Override
@@ -34,7 +42,7 @@ public final class PyramidicalRupture extends ActiveEffect {
 		}
 
 		if (layer >= 0 && layer < this.height) {
-			int reach = this.height - 1 - layer;
+			int reach = reach(this.baseReach, this.height, layer);
 			BlockPos middle = this.base.above(layer);
 
 			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, 0, -reach), middle.offset(reach, 0, reach))) {

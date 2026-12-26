@@ -258,6 +258,7 @@ public class SettingsGameTest {
 		player.snapTo(Vec3.atBottomCenterOf(middle.offset(0, 1, -4)));
 		RexSettings.setFor(player, Settings.PYRAMID_CHANCE, 1.0);
 		RexSettings.setFor(player, Settings.PYRAMID_HEIGHT, 2.0);
+		RexSettings.setFor(player, Settings.PYRAMID_BASE, 3.0);
 		RexSettings.setFor(player, Settings.PICKAXE_REACH, 6.0);
 		helper.assertTrue(player.gameMode.destroyBlock(middle), "Could not mine");
 		helper.runAfterDelay(30, () -> {
@@ -268,7 +269,7 @@ public class SettingsGameTest {
 				air += helper.getLevel().getBlockState(pos).isAir() ? 1 : 0;
 			}
 
-			helper.assertValueEqual(air, 10, "blocks that a pyramid of height 2 mines");
+			helper.assertValueEqual(air, 10, "blocks that a pyramid 2 high and 3 wide mines");
 			// The pickaxe itself, which this player's hands know nothing of, has the normal reach
 			double normally = 1.0 + PrismConfig.REACH_BONUS;
 			double block = player.getAttributeBaseValue(Attributes.BLOCK_INTERACTION_RANGE);

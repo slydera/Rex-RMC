@@ -71,8 +71,13 @@ public abstract class ActiveEffect {
 		this.displays.remove(display);
 	}
 
+	/** Whether this leaves the block alone. */
+	protected boolean spares(BlockPos pos) {
+		return false;
+	}
+
 	protected final boolean mine(BlockPos pos, double luck) {
-		if (!AbilityManager.mineByAbility(this.player, pos, this.tool, luck)) {
+		if (this.spares(pos) || !AbilityManager.mineByAbility(this.player, pos, this.tool, luck)) {
 			return false;
 		}
 

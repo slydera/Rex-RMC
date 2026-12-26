@@ -2,6 +2,7 @@ package io.github.slydera.rex;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import com.mojang.math.Transformation;
 import io.github.slydera.rex.settings.Settings;
@@ -12,7 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec3;
 
-/** Seven shards, one of each rainbow colour, that fly out in a cone and mine what they pass through. */
+/** Seven shards, one of each rainbow colour, that fly out in a cone and mine what they pass through, except what the player aims at. */
 public final class ColorShotgun extends ActiveEffect {
 	private static final class Shard {
 		private final Display.ItemDisplay display;
@@ -29,6 +30,7 @@ public final class ColorShotgun extends ActiveEffect {
 	}
 
 	private final List<Shard> shards = new ArrayList<>();
+	private Set<BlockPos> onCrosshair = Set.of();
 
 	ColorShotgun(ServerPlayer player, Vec3 look) {
 		super(player);
@@ -61,7 +63,14 @@ public final class ColorShotgun extends ActiveEffect {
 	}
 
 	@Override
+	protected boolean spares(BlockPos pos) {
+		return this.onCrosshair.contains(pos);
+	}
+
+	@Override
 	protected boolean tick() {
+		this.onCrosshair = Crosshair.blocksAhead(this.player, this.settings.perTick(Settings.SHARD_SPEED) * this.settings.ticks(Settings.SHOTGUN_TIME));
+
 		for (int i = this.shards.size() - 1; i >= 0; i--) {
 			Shard shard = this.shards.get(i);
 			shard.pos = shard.pos.add(shard.direction.scale(this.settings.perTick(Settings.SHARD_SPEED)));
@@ -90,6 +99,6 @@ public final class ColorShotgun extends ActiveEffect {
 
 	/** Bedrock, chests, protected blocks and the edge of the loaded world stop a shard. */
 	private boolean isStopped(BlockPos pos) {
-		return !BlockMiner.isReady(this.level, pos) || !this.level.getBlockState(pos).getCollisionShape(this.level, pos).isEmpty();
+		return !BlockMiner.isReady(this.level, pos) || !this.spares(pos) && !this.level.getBlockState(pos).getCollisionShape(this.level, pos).isEmpty();
 	}
 }

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Mines a few more blocks with each block mined by hand, so that players can walk straight on. They can turn it off. */
 public final class TunnelMining {
@@ -72,9 +73,9 @@ public final class TunnelMining {
 	/**
 	 * The lowest layer of a tunnel at the player's height. What is below it is floor, and stays.
 	 *
-	 * @param mined is gone already, but was floor if it is below the player
+	 * @param mined is gone already, but was floor if it is below the player. Null if no block was just mined
 	 */
-	private static int feetLevel(ServerPlayer player, BlockPos mined) {
+	static int feetLevel(ServerPlayer player, @Nullable BlockPos mined) {
 		// Half a block up, for floors that are a little lower than a full block
 		BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.5, player.getZ());
 

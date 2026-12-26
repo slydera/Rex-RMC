@@ -1,6 +1,7 @@
 package io.github.slydera.rex.test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,9 +21,11 @@ import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.PrismVisuals;
+import io.github.slydera.rex.PyramidicalRupture;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.mine.MineAccess;
 import io.github.slydera.rex.mine.MineWorld;
@@ -46,6 +49,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -55,6 +59,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Every test works in its own cube of blocks around {@link #MIDDLE}, far enough from the next test for all abilities. */
@@ -62,7 +68,7 @@ public class PrismGameTest {
 	private static final BlockPos MIDDLE = new BlockPos(4, 24, 4);
 	private static final int REACH = 12;
 	private static final int PADDING = 56;
-	private static final int PYRAMID_REACH = PrismConfig.PYRAMID_HEIGHT - 1;
+	private static final int PYRAMID_REACH = PrismConfig.PYRAMID_BASE / 2;
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void refractionMinesAtMostEight(GameTestHelper helper) {
@@ -113,6 +119,74 @@ public class PrismGameTest {
 	public void everyFourteenthShotgunIsABeam(GameTestHelper helper) {
 		// The area holds 9 blocks of the beam's length; about 12.6 blocks per step
 		runInStone(helper, Ability.COLOR_SHOTGUN, 80, PrismConfig.PRISM_BEAM_EVERY - 1);
+	}
+
+	/** It used to mine everything on the crosshair, and without a block to mine the way in front of the player stayed blocked. */
+	@GameTest(maxTicks = 300)
+	public void shotgunLeavesTheCrosshairAlone(GameTestHelper helper) {
+		float[] pitches = {0.0F, -4.0F, -10.0F, 4.0F, 8.0F, 8.0F, 14.0F, 14.0F, 0.0F, -4.0F, -10.0F, 8.0F};
+		int beams = 8;
+		List<ServerPlayer> players = new ArrayList<>();
+		List<ActiveEffect> effects = new ArrayList<>();
+		int[] tick = {0};
+		int[] stuck = new int[pitches.length];
+
+		for (int i = 0; i < pitches.length; i++) {
+			ServerPlayer player = player(helper);
+
+			for (Ability ability : Ability.values()) {
+				RexSettings.setFor(player, ability.chance, 0.0);
+			}
+
+			player.setNoGravity(true);
+			player.snapTo(3000.5 + i * 32, 160.0, 3000.5, 0.0F, pitches[i]);
+			player.setYHeadRot(0.0F);
+			// What the pickaxe does in the hand of a real player, which this one's hands know nothing of
+			player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE).setBaseValue(9.0);
+			players.add(player);
+		}
+
+		helper.onEachTick(() -> {
+			// Chunks need some time to load
+			int time = ++tick[0] - 100;
+
+			for (int i = 0; i < players.size() && time >= 0 && time <= 120; i++) {
+				ServerPlayer player = players.get(i);
+				ServerLevel level = player.level();
+
+				if (time == 0) {
+					BlockPos feet = player.blockPosition();
+					BlockPos.betweenClosed(feet.offset(-9, -9, -2), feet.offset(9, 14, 44)).forEach(pos -> level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+					level.removeBlock(feet, false);
+					level.removeBlock(feet.above(), false);
+					continue;
+				}
+
+				// Somebody who keeps the mouse button and W pressed
+				double before = player.getZ();
+				boolean canMine = player.pick(player.blockInteractionRange(), 1.0F, false) instanceof BlockHitResult hit
+						&& hit.getType() == HitResult.Type.BLOCK && player.gameMode.destroyBlock(hit.getBlockPos());
+
+				if (time == 5 || time == 55) {
+					PrismState.set(player, PrismState.get(player).withShotguns(i >= beams ? PrismConfig.PRISM_BEAM_EVERY - 1 : 0));
+					effects.add(Ability.COLOR_SHOTGUN.start(player, player.blockPosition()));
+				}
+
+				player.move(MoverType.SELF, new Vec3(0.0, -0.4, 0.216));
+
+				if (!canMine && player.getZ() - before < 0.05) {
+					stuck[i]++;
+				}
+			}
+		});
+		helper.runAfterDelay(290, () -> {
+			log("shotguns and beams around the crosshair mined " + effects.stream().map(ActiveEffect::minedBlocks).toList() + ", stuck " + Arrays.toString(stuck));
+			players.forEach(PrismGameTest::leave);
+			helper.assertTrue(effects.stream().allMatch(effect -> effect.minedBlocks() > 50), "The shotgun mines too little");
+			// A moment at a corner is normal; it was 50 to 100 ticks
+			helper.assertTrue(Arrays.stream(stuck).allMatch(ticks -> ticks <= 20), "A player got stuck: " + Arrays.toString(stuck));
+			helper.succeed();
+		});
 	}
 
 	@GameTest(maxTicks = 400, padding = PADDING, skyAccess = true)
@@ -170,8 +244,8 @@ public class PrismGameTest {
 			assertEnded(helper, player, List.of(pyramid));
 			helper.assertBlockPresent(Blocks.CHEST, chest);
 			helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
-			int bottom = -(PrismConfig.PYRAMID_HEIGHT / 2);
-			int top = bottom + PYRAMID_REACH;
+			int bottom = -PrismConfig.PYRAMID_DEPTH;
+			int top = bottom + PrismConfig.PYRAMID_HEIGHT - 1;
 			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(PYRAMID_REACH, bottom, PYRAMID_REACH));
 			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(PYRAMID_REACH + 1, bottom, PYRAMID_REACH));
 			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(0, top, 0));
@@ -616,7 +690,8 @@ public class PrismGameTest {
 	private static int pyramidVolume() {
 		int volume = 0;
 
-		for (int reach = 0; reach <= PYRAMID_REACH; reach++) {
+		for (int layer = 0; layer < PrismConfig.PYRAMID_HEIGHT; layer++) {
+			int reach = PyramidicalRupture.reach(PYRAMID_REACH, PrismConfig.PYRAMID_HEIGHT, layer);
 			volume += (2 * reach + 1) * (2 * reach + 1);
 		}
 
