@@ -100,7 +100,7 @@ public final class OreRolls {
 		OreTable.Entry entry = table.roll(luck, OreDroughts.get(player), RANDOM.nextDouble());
 
 		if (entry != null) {
-			level.setBlock(pos, table.state(entry.ore()), QUIETLY);
+			level.setBlock(pos, table.state(entry.ore(), pos), QUIETLY);
 			announce(player, entry, table.cave);
 		}
 	}

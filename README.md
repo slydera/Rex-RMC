@@ -122,6 +122,8 @@ The other cave ores of World 1 are Exotic or rarer, and those tiers are not in y
 - Then the type is rolled, with the rarities of the [wiki](https://rex-reincarnated.fandom.com/wiki/Caves) in the table. Luck changes neither of the two.
 - Both have the same protection from droughts as the ores.
 - The walls are rolled for ores when the cave opens, with the luck of the block that opened it. More of the cave's rock is behind them, and is rolled when you uncover it, like all rock.
+- On top of that, small veins of the layer's Common ores fill the walls until about a quarter of them is ore. REx doesn't have that, but bare walls look dull. They change nothing about the chances of rarer ores.
+- Minecraft's own ores are set in the rock of the cave there. They drop the same as elsewhere.
 - Caves never run into each other. If there is no room where you found one, it opens as soon as there is.
 - The mine's capacity only counts what you mine, not the caves. A reset removes them.
 

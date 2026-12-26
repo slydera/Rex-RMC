@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "rex:block/cave/goldstone"
+		"model": "rex:block/cave/goldstone_000"
 	}
 }

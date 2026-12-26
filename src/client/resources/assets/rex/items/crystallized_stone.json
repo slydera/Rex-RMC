@@ -1,6 +1,6 @@
 {
 	"model": {
 		"type": "minecraft:model",
-		"model": "rex:block/cave/crystallized_stone"
+		"model": "rex:block/cave/crystallized_stone_000"
 	}
 }

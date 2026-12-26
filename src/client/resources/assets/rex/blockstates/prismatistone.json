@@ -1,90 +1,196 @@
 {
 	"variants": {
-		"": [
-			{
-				"model": "rex:block/cave/prismatistone"
-			},
-			{
-				"model": "rex:block/cave/prismatistone",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_1"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_1",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_2"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_2",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_3"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_3",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_4"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_4",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_5"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_5",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_6"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_6",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_7"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_7",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_8"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_8",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_9"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_9",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_10"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_10",
-				"y": 180
-			},
-			{
-				"model": "rex:block/cave/prismatistone_11"
-			},
-			{
-				"model": "rex:block/cave/prismatistone_11",
-				"y": 180
-			}
-		]
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/prismatistone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/prismatistone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/prismatistone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/prismatistone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/prismatistone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/prismatistone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/prismatistone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/prismatistone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/prismatistone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/prismatistone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/prismatistone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/prismatistone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/prismatistone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/prismatistone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/prismatistone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/prismatistone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/prismatistone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/prismatistone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/prismatistone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/prismatistone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/prismatistone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/prismatistone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/prismatistone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/prismatistone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/prismatistone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/prismatistone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/prismatistone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/prismatistone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/prismatistone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/prismatistone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/prismatistone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/prismatistone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/prismatistone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/prismatistone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/prismatistone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/prismatistone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/prismatistone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/prismatistone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/prismatistone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/prismatistone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/prismatistone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/prismatistone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/prismatistone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/prismatistone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/prismatistone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/prismatistone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/prismatistone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/prismatistone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/prismatistone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/prismatistone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/prismatistone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/prismatistone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/prismatistone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/prismatistone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/prismatistone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/prismatistone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/prismatistone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/prismatistone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/prismatistone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/prismatistone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/prismatistone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/prismatistone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/prismatistone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/prismatistone_333"
+		}
 	}
 }

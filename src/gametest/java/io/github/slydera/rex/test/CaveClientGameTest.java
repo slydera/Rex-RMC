@@ -3,6 +3,7 @@ package io.github.slydera.rex.test;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Opens every kind of cave and takes pictures from its mouth and from inside. {@code -Pcaves=frozen,normal} picks some of them. */
@@ -103,8 +105,6 @@ public class CaveClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		MineClientGameTest.waitForChunks(context, singleplayer.getConnection());
 		server.runCommand("execute as @a at @s run rex cave %s large".formatted(id));
-		context.waitTicks(15);
-		context.takeScreenshot("cave_" + id + "_label");
 		int blocks = waitUntilOpen(context, server, start);
 		RexMod.LOGGER.info("[caves] The {} cave has {} blocks of air", id, blocks);
 
@@ -120,7 +120,34 @@ public class CaveClientGameTest implements FabricClientGameTest {
 		// Also gives the motes time to appear
 		context.waitTicks(60);
 		context.takeScreenshot("cave_" + id + "_inside");
+		wallsAreClosed(context, server, id, start);
 		context.runOnClient(c -> c.gui.hud.toggle());
+	}
+
+	/** Nobody may look through a wall into rock that is not made yet, neither on the server nor in the player's game. */
+	private static void wallsAreClosed(ClientGameTestContext context, TestServerContext server, String id, BlockPos start) {
+		Map<BlockPos, BlockState> cave = server.computeOnServer(minecraft -> {
+			ServerLevel level = minecraft.getLevel(WORLD.level);
+			Map<BlockPos, BlockState> states = new HashMap<>();
+
+			for (BlockPos pos : air(level, start)) {
+				states.put(pos, level.getBlockState(pos));
+
+				for (Direction direction : Direction.values()) {
+					states.computeIfAbsent(pos.relative(direction), level::getBlockState);
+				}
+			}
+
+			return states;
+		});
+		List<BlockPos> missing = server.computeOnServer(minecraft -> cave.keySet().stream().filter(pos -> EndlessRock.isMissing(minecraft.getLevel(WORLD.level), pos)).toList());
+		List<String> different = context.computeOnClient(c -> cave.entrySet().stream().filter(entry -> c.level.getBlockState(entry.getKey()) != entry.getValue())
+				.map(entry -> entry.getKey().toShortString() + ": " + c.level.getBlockState(entry.getKey()) + " instead of " + entry.getValue()).toList());
+		RexMod.LOGGER.info("[caves] {}: {} blocks, {} missing {}, {} different {}", id, cave.size(), missing.size(), missing.stream().limit(5).toList(), different.size(), different.stream().limit(5).toList());
+
+		if (!missing.isEmpty() || !different.isEmpty()) {
+			throw new AssertionError(missing.size() + " missing and " + different.size() + " different blocks in the " + id + " cave");
+		}
 	}
 
 	/** Caves open over some ticks. Returns how many blocks of air there are in the end. */

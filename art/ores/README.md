@@ -4,7 +4,7 @@ Every ore of World 1 up to Mythic, modelled in Blender after its picture on the 
 
 - `stone.py`, `basalt.py` ... `core.py`: one function for each ore of a layer. An ore that is in several layers is in the file of the first one.
 - `caves.py`: the ores that are only in caves. In `ores.json` they have `cave` and an empty `layers`.
-- `cave_rocks.py`: what the walls of the special caves are made of. These are plain Minecraft cubes and need none of the tools below.
+- `cave_rocks.py`: what the walls of the special caves are made of, and Minecraft's own ores in these rocks. Each rock is one large picture over 4 x 4 blocks, so that cracks and veins run on from block to block. These are plain Minecraft cubes and need none of the tools below.
 - `orekit.py`: the tools for them. Colours, patterns, meshes, and Blender's unwrapping and shadows.
 - `build.py`: writes the models and textures. `python3 art/ores/build.py ruby` makes one ore, without a name it makes everything.
 - `fx.py`: the live effects: glow, fog, rings, sparks, flames, lightning. The looks are drawn by `src/client/resources/assets/rex/shaders/include/ore_fx.glsl`.

@@ -127,6 +127,12 @@
 		"rex:etherstone",
 		"rex:prismatistone",
 		"rex:voidstone",
-		"rex:goldstone"
+		"rex:goldstone",
+		"rex:cave_copper",
+		"rex:cave_quartz",
+		"rex:cave_iron",
+		"rex:cave_emerald",
+		"rex:cave_coal",
+		"rex:cave_gold"
 	]
 }

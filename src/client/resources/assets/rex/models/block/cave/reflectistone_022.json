@@ -1,0 +1,52 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"north": "rex:block/cave/reflectistone_3_1",
+		"south": "rex:block/cave/reflectistone_0_1",
+		"west": "rex:block/cave/reflectistone_2_1",
+		"east": "rex:block/cave/reflectistone_1_1",
+		"up": "rex:block/cave/reflectistone_top_0_2",
+		"down": "rex:block/cave/reflectistone_0_1",
+		"particle": "rex:block/cave/reflectistone_0_1"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"north": {
+					"texture": "#north",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#south",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#west",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#east",
+					"cullface": "east"
+				},
+				"up": {
+					"texture": "#up",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#down",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

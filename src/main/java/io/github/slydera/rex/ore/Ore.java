@@ -20,10 +20,10 @@ public record Ore(String id, String name, OreTier tier, int rarity, List<Integer
 	private static final List<Integer> DARK_LAYERS = List.of(1, 4, 6, 7, 8);
 
 	public BlockState state(int layer) {
-		return this.state(DARK_LAYERS.contains(layer));
+		return (DARK_LAYERS.contains(layer) ? this.darkBlock : this.block).defaultBlockState();
 	}
 
-	public BlockState state(boolean dark) {
-		return (dark ? this.darkBlock : this.block).defaultBlockState();
+	public boolean isVanilla() {
+		return !(this.block instanceof OreBlock);
 	}
 }

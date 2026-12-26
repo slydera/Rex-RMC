@@ -11,19 +11,17 @@ import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
+import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
-import io.github.slydera.rex.ore.Ores;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -49,10 +47,6 @@ public final class CaveBuilder {
 	/** So much rock stays between caves and the bedrock, or the scenery at the surface. */
 	private static final int MARGIN = 4;
 	private static final int SURFACE_MARGIN = 8;
-	/** Who else is told of a cave, in blocks. */
-	private static final double NEAR = 48.0;
-	/** Everybody in the mine hears of caves that are rarer than this. */
-	private static final int FAMOUS = 100;
 
 	private static final Map<ServerLevel, Build> BUILDING = new HashMap<>();
 
@@ -102,7 +96,7 @@ public final class CaveBuilder {
 			List<BlockPos> hollow = shape.grow(site::isOpen, site::isRock);
 
 			if (hollow.size() >= shape.volume * LEAST) {
-				BUILDING.put(level, new Build(finder, world, site, mouth.immutable(), hollow, cave, luck));
+				BUILDING.put(level, new Build(finder, world, site, mouth, hollow, cave, luck));
 				return true;
 			}
 		}
@@ -199,7 +193,6 @@ public final class CaveBuilder {
 		private final ServerPlayer finder;
 		private final ServerLevel level;
 		private final MineWorld world;
-		private final BlockPos mouth;
 		private final @Nullable Cave cave;
 		private final double luck;
 		/** The places that become air, those closest to the mouth first. */
@@ -209,6 +202,8 @@ public final class CaveBuilder {
 		/** The blocks that one will see. */
 		private final List<BlockPos> walls = new ArrayList<>();
 		private final List<BlockPos> backing = new ArrayList<>();
+		/** Common ores in the walls, on top of those that are rolled. */
+		private final Map<BlockPos, Ore> veins;
 		private final List<OreTable.Entry> finds = new ArrayList<>();
 		private int step;
 		private int next;
@@ -217,7 +212,6 @@ public final class CaveBuilder {
 			this.finder = finder;
 			this.level = finder.level();
 			this.world = world;
-			this.mouth = mouth;
 			this.cave = cave;
 			this.luck = luck;
 			this.hollow = hollow;
@@ -233,6 +227,7 @@ public final class CaveBuilder {
 			}
 
 			around(hollow, site, seen, this.walls);
+			this.veins = CaveVeins.grow(world, this.walls, cave, luck);
 
 			if (cave != null) {
 				around(this.walls, site, seen, this.backing);
@@ -312,11 +307,11 @@ public final class CaveBuilder {
 				}
 				case 1 -> {
 					if (OreRolls.isHidden(this.level, pos, null)) {
-						this.set(pos, this.cave.rock().defaultBlockState());
+						this.set(pos, this.cave.rockAt(pos));
 					}
 				}
 				case 2 -> {
-					BlockState wall = this.cave != null ? this.cave.rock().defaultBlockState() : isUnmade ? this.world.blueprint().rock(pos.getY()) : state;
+					BlockState wall = this.cave != null ? this.cave.rockAt(pos) : isUnmade ? this.world.blueprint().rock(pos.getY()) : state;
 
 					// What somebody could see already was rolled when it was uncovered
 					if (OreRolls.isHidden(this.level, pos, null)) {
@@ -324,8 +319,10 @@ public final class CaveBuilder {
 						OreTable.Entry entry = table.roll(this.luck, OreDroughts.get(this.finder), OreRolls.RANDOM.nextDouble());
 
 						if (entry != null) {
-							wall = table.state(entry.ore());
+							wall = table.state(entry.ore(), pos);
 							this.finds.add(entry);
+						} else if (this.veins.containsKey(pos)) {
+							wall = table.state(this.veins.get(pos), pos);
 						}
 					}
 
@@ -341,27 +338,11 @@ public final class CaveBuilder {
 			this.level.setBlock(pos, state, QUIETLY);
 		}
 
-		/** At the moment when it opens. */
+		/** Only a sound, at the moment when it opens: the cave itself is hard to miss. */
 		private void tellOfCave() {
 			if (this.cave == null) {
 				OreRolls.play(this.finder, SoundEvents.AMBIENT_CAVE.value(), 0.7F, 1.0F);
 				return;
-			}
-
-			boolean famous = this.cave.rarity() > FAMOUS;
-
-			for (ServerPlayer player : this.level.players()) {
-				boolean mine = player == this.finder;
-
-				if ((mine || player.distanceToSqr(Vec3.atCenterOf(this.mouth)) < NEAR * NEAR) && ServerPlayNetworking.canSend(player, CavePayloads.Opened.TYPE)) {
-					ServerPlayNetworking.send(player, new CavePayloads.Opened(this.cave.id(), mine));
-				}
-
-				if (famous) {
-					player.sendSystemMessage(Component.translatable("message.rex.cave.found_by", this.finder.getDisplayName(),
-							this.cave.displayName().withColor(this.cave.rgb()), Ores.chance(this.cave.rarity())));
-					OreRolls.play(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0F, 0.8F);
-				}
 			}
 
 			OreRolls.play(this.finder, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 0.6F);

@@ -1,30 +1,196 @@
 {
 	"variants": {
-		"": [
-			{
-				"model": "rex:block/cave/celestone",
-				"weight": 2
-			},
-			{
-				"model": "rex:block/cave/celestone_1",
-				"weight": 2
-			},
-			{
-				"model": "rex:block/cave/celestone_2",
-				"weight": 1
-			},
-			{
-				"model": "rex:block/cave/celestone_3",
-				"weight": 1
-			},
-			{
-				"model": "rex:block/cave/celestone_4",
-				"weight": 1
-			},
-			{
-				"model": "rex:block/cave/celestone_5",
-				"weight": 1
-			}
-		]
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/celestone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/celestone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/celestone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/celestone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/celestone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/celestone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/celestone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/celestone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/celestone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/celestone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/celestone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/celestone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/celestone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/celestone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/celestone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/celestone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/celestone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/celestone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/celestone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/celestone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/celestone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/celestone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/celestone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/celestone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/celestone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/celestone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/celestone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/celestone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/celestone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/celestone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/celestone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/celestone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/celestone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/celestone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/celestone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/celestone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/celestone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/celestone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/celestone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/celestone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/celestone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/celestone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/celestone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/celestone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/celestone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/celestone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/celestone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/celestone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/celestone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/celestone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/celestone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/celestone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/celestone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/celestone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/celestone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/celestone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/celestone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/celestone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/celestone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/celestone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/celestone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/celestone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/celestone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/celestone_333"
+		}
 	}
 }

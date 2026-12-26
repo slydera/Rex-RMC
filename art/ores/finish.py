@@ -80,7 +80,8 @@ def main():
             "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"rex:{ore['id']}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     for tier in TIERS:
         write(DATA / f"rex/tags/item/ores/{tier}.json", {"values": [f"rex:{ore['id']}" for ore in own if ore["tier"] == tier]})
-    write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"rex:{name}" for name in [ore["id"] for ore in own] + [cave["rock"] for cave in json.loads(CAVES.read_text())]]})
+    write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"rex:{name}" for name in [ore["id"] for ore in own] + [cave["rock"] for cave in json.loads(CAVES.read_text())]
+                                                                                            + [f"cave_{ore['id']}" for ore in ores if "block" in ore]]})
 
     names = {f"block.rex.{ore['id']}": ore["name"] for ore in own}
     texts = {key: text for key, text in json.loads(LANG.read_text()).items() if key not in names}

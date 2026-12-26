@@ -1,18 +1,196 @@
 {
 	"variants": {
-		"": [
-			{
-				"model": "rex:block/cave/crystallized_stone"
-			},
-			{
-				"model": "rex:block/cave/crystallized_stone_1"
-			},
-			{
-				"model": "rex:block/cave/crystallized_stone_2"
-			},
-			{
-				"model": "rex:block/cave/crystallized_stone_3"
-			}
-		]
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/crystallized_stone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/crystallized_stone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/crystallized_stone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/crystallized_stone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/crystallized_stone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/crystallized_stone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/crystallized_stone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/crystallized_stone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/crystallized_stone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/crystallized_stone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/crystallized_stone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/crystallized_stone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/crystallized_stone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/crystallized_stone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/crystallized_stone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/crystallized_stone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/crystallized_stone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/crystallized_stone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/crystallized_stone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/crystallized_stone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/crystallized_stone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/crystallized_stone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/crystallized_stone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/crystallized_stone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/crystallized_stone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/crystallized_stone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/crystallized_stone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/crystallized_stone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/crystallized_stone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/crystallized_stone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/crystallized_stone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/crystallized_stone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/crystallized_stone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/crystallized_stone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/crystallized_stone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/crystallized_stone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/crystallized_stone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/crystallized_stone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/crystallized_stone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/crystallized_stone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/crystallized_stone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/crystallized_stone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/crystallized_stone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/crystallized_stone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/crystallized_stone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/crystallized_stone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/crystallized_stone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/crystallized_stone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/crystallized_stone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/crystallized_stone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/crystallized_stone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/crystallized_stone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/crystallized_stone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/crystallized_stone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/crystallized_stone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/crystallized_stone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/crystallized_stone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/crystallized_stone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/crystallized_stone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/crystallized_stone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/crystallized_stone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/crystallized_stone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/crystallized_stone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/crystallized_stone_333"
+		}
 	}
 }

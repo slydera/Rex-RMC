@@ -8,6 +8,7 @@ import java.util.stream.IntStream;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.mine.MineWorld;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -71,8 +72,13 @@ public final class OreTable {
 	}
 
 	/** What the ore looks like here. */
-	public BlockState state(Ore ore) {
-		return this.cave == null ? ore.state(this.layer) : ore.state(this.cave.dark());
+	public BlockState state(Ore ore, BlockPos pos) {
+		return this.cave == null ? ore.state(this.layer) : this.cave.oreAt(ore, pos);
+	}
+
+	/** Which share of the blocks is Common ore, without droughts. */
+	public double commonChance(double luck) {
+		return this.entries.stream().filter(Entry::isCommon).mapToDouble(entry -> entry.chance(luck)).sum();
 	}
 
 	/**

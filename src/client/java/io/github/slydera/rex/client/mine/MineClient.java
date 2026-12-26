@@ -11,7 +11,7 @@ public final class MineClient {
 	public static void init() {
 		MineHud.init();
 		NightVision.init();
-		CaveLabel.init();
+		CaveColors.init();
 		ClientPlayNetworking.registerGlobalReceiver(MinePayloads.Worlds.TYPE, (worlds, context) -> {
 			if (context.client().gui.screen() instanceof WorldSelectScreen screen) {
 				screen.update(worlds);

@@ -1,8 +1,0 @@
-{
-	"parent": "minecraft:block/cube_bottom_top",
-	"textures": {
-		"side": "rex:block/cave/prismatistone_4",
-		"top": "rex:block/cave/prismatistone_top_4",
-		"bottom": "rex:block/cave/prismatistone_4"
-	}
-}

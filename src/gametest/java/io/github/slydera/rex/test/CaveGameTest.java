@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import io.github.slydera.rex.OreTier;
@@ -34,6 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -53,6 +55,15 @@ public class CaveGameTest {
 
 	/** What one can see of a cave. */
 	private record Look(int air, Map<BlockState, Integer> walls, List<BlockPos> wrong) {
+		Set<Block> blocks() {
+			return walls.keySet().stream().map(BlockState::getBlock).collect(Collectors.toSet());
+		}
+
+		/** Which share of the walls is not bare rock. */
+		double ores() {
+			int bare = walls.entrySet().stream().filter(wall -> Caves.of(wall.getKey()) != null || WORLD.blueprint().layerOf(wall.getKey()) >= 0).mapToInt(Map.Entry::getValue).sum();
+			return 1.0 - (double) bare / walls.values().stream().mapToInt(Integer::intValue).sum();
+		}
 	}
 
 	@GameTest
@@ -98,6 +109,34 @@ public class CaveGameTest {
 		Set<String> expected = new HashSet<>();
 		EXCLUSIVES.forEach((cave, ore) -> expected.add(cave + " " + ore));
 		helper.assertValueEqual(exclusives, expected, "ores that are only in caves");
+		PrismGameTest.leave(player);
+		helper.succeed();
+	}
+
+	/** Apart from the rock around them, Minecraft's ores in caves are the same as elsewhere. */
+	@GameTest
+	public void minecraftsOresKeepTheirDrops(GameTestHelper helper) {
+		ServerPlayer player = PrismGameTest.player(helper);
+		ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
+		int vanilla = 0;
+
+		for (Ore ore : Ores.ALL) {
+			if (ore.isVanilla()) {
+				BlockState state = Caves.byId("gilded").oreAt(ore, new BlockPos(5, -6, 7));
+				vanilla++;
+				helper.assertFalse(state.is(ore.block()), ore.id() + " is in grey stone");
+				helper.assertTrue(state.getBlock().asItem() == ore.block().asItem(), ore.id() + " has the item " + state.getBlock().asItem());
+				helper.assertValueEqual(state.getBlock().getName(), ore.block().getName(), "name of " + state);
+				helper.assertTrue(tool.isCorrectToolForDrops(state), state + " needs another tool");
+				Set<Item> drops = new HashSet<>();
+				Set<Item> expected = new HashSet<>();
+				Block.getDrops(state, helper.getLevel(), player.blockPosition(), null, player, tool).forEach(drop -> drops.add(drop.getItem()));
+				Block.getDrops(ore.block().defaultBlockState(), helper.getLevel(), player.blockPosition(), null, player, tool).forEach(drop -> expected.add(drop.getItem()));
+				helper.assertTrue(!drops.isEmpty() && drops.equals(expected), ore.id() + " drops " + drops + " instead of " + expected);
+			}
+		}
+
+		helper.assertValueEqual(vanilla, 6, "ores of Minecraft");
 		PrismGameTest.leave(player);
 		helper.succeed();
 	}
@@ -259,12 +298,15 @@ public class CaveGameTest {
 			RexMod.LOGGER.info("[caves] A {} {} cave: {} blocks of air, {} of wall. Planned in {} ms, built in {} ticks, the slowest took {} ms", size.id, name, look.air,
 					look.walls.values().stream().mapToInt(Integer::intValue).sum(), planned / 1_000_000L, ticks[0], slowest[0] / 1_000_000L);
 			helper.assertTrue(look.air >= size.min * 0.6 && look.air <= size.max + 2, name + " has " + look.air + " blocks of air");
+			RexMod.LOGGER.info("[caves] {}% of the walls of {} are ores: {}", Math.round(look.ores() * 100.0), name, look.blocks());
+			// With the luck of 300 for the rarest ores there are more
+			helper.assertTrue(look.ores() > 0.12 && (luck > 2.0 || look.ores() < 0.45), look.ores() + " of the walls of " + name + " are ores");
 			helper.assertTrue(look.wrong.isEmpty(), look.wrong.size() + " wrong walls in " + name + ", such as " + (look.wrong.isEmpty() ? "" : player.level().getBlockState(look.wrong.getFirst()) + " at " + look.wrong.getFirst()));
 
 			if (type != null) {
-				helper.assertTrue(look.walls.containsKey(type.rock().defaultBlockState()), "No " + type.rock());
+				helper.assertTrue(look.blocks().contains(type.rock()), "No " + type.rock());
 				String exclusive = EXCLUSIVES.get(type.id());
-				helper.assertTrue(exclusive == null || look.walls.containsKey(OreGameTest.ore(exclusive).state(type.dark())), "No " + exclusive + " in " + look.walls);
+				helper.assertTrue(exclusive == null || look.blocks().contains(OreGameTest.ore(exclusive).block()), "No " + exclusive + " in " + look.walls);
 			}
 
 			this.openNext(helper, player, types, index + 1);
@@ -456,7 +498,7 @@ public class CaveGameTest {
 				int layer = WORLD.blueprint().layer(side.getY());
 				boolean plain = state == WORLD.blueprint().rock(side.getY()) || isOre(OreRolls.tables(WORLD).get(layer), state);
 
-				if (cave == null ? !plain || state.is(Blocks.BEDROCK) : !state.is(cave.rock()) && !isOre(OreRolls.table(WORLD, cave), state) && !(room && plain)) {
+				if (cave == null ? !plain || state.is(Blocks.BEDROCK) : !state.is(cave.rock()) && !isOre(OreRolls.table(WORLD, cave), state) && !isVein(layer, cave, state) && !(room && plain)) {
 					wrong.add(side);
 				}
 			}
@@ -500,7 +542,12 @@ public class CaveGameTest {
 	}
 
 	private static boolean isOre(OreTable table, BlockState state) {
-		return table.entries.stream().anyMatch(entry -> table.state(entry.ore()) == state);
+		return table.entries.stream().anyMatch(entry -> table.state(entry.ore(), BlockPos.ZERO).is(state.getBlock()));
+	}
+
+	/** The Common ores of a layer are in the walls of its caves too, in the rock of the cave. */
+	private static boolean isVein(int layer, Cave cave, BlockState state) {
+		return OreRolls.tables(WORLD).get(layer).entries.stream().filter(entry -> entry.ore().tier() == OreTier.COMMON).anyMatch(entry -> cave.oreAt(entry.ore(), BlockPos.ZERO).is(state.getBlock()));
 	}
 
 	private static List<OreTable> tables() {

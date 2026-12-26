@@ -39,7 +39,6 @@ public final class Caves {
 		String rockName;
 		int light;
 		String sound;
-		boolean dark;
 		double others;
 		Map<String, Integer> ores;
 	}
@@ -52,7 +51,7 @@ public final class Caves {
 	}
 
 	public static void init() {
-		CavePayloads.init();
+		CaveOre.init();
 		CaveBuilder.init();
 		CaveRolls.init();
 	}
@@ -85,7 +84,7 @@ public final class Caves {
 
 		try (Reader reader = Files.newBufferedReader(FabricLoader.getInstance().getModContainer(RexMod.MOD_ID).orElseThrow().findPath("caves.json").orElseThrow(), StandardCharsets.UTF_8)) {
 			for (Entry entry : new Gson().fromJson(reader, Entry[].class)) {
-				caves.add(new Cave(entry.id, entry.name, entry.rarity, Integer.parseInt(entry.color, 16), register(entry), entry.dark, Map.copyOf(entry.ores), entry.others));
+				caves.add(new Cave(entry.id, entry.name, entry.rarity, Integer.parseInt(entry.color, 16), register(entry), Map.copyOf(entry.ores), entry.others));
 			}
 		} catch (IOException e) {
 			throw new UncheckedIOException("Could not read the caves", e);

@@ -7,9 +7,12 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
  * What a special cave is made of. The air next to it carries a few motes that belong to the cave. They are Minecraft's own
@@ -19,12 +22,36 @@ public final class CaveRock extends Block {
 	/** The game asks about 40 blocks of a cave's walls in each tick, so this makes about 15 motes a second. */
 	private static final int CHANCE = 50;
 
+	/**
+	 * Where the block is, in steps of {@link #TILES}. The rock is one large picture over so many blocks, and each block shows
+	 * its part of it, see {@code art/ores/cave_rocks.py}.
+	 */
+	static final int TILES = 4;
+	static final IntegerProperty X = IntegerProperty.create("x", 0, TILES - 1);
+	static final IntegerProperty Y = IntegerProperty.create("y", 0, TILES - 1);
+	static final IntegerProperty Z = IntegerProperty.create("z", 0, TILES - 1);
+
 	/** The id of the cave. */
 	public final String cave;
 
 	public CaveRock(String cave, Properties properties) {
 		super(properties);
 		this.cave = cave;
+	}
+
+	/** The state with the part of the picture for this place. */
+	static BlockState at(BlockState state, BlockPos pos) {
+		return state.setValue(X, Math.floorMod(pos.getX(), TILES)).setValue(Y, Math.floorMod(pos.getY(), TILES)).setValue(Z, Math.floorMod(pos.getZ(), TILES));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(X, Y, Z);
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		return at(this.defaultBlockState(), context.getClickedPos());
 	}
 
 	@Override
