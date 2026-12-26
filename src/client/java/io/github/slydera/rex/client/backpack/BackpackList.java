@@ -24,8 +24,13 @@ import org.jspecify.annotations.Nullable;
 final class BackpackList extends AbstractWidget {
 	static final int ROW_HEIGHT = 20;
 	private static final int BAR_WIDTH = 4;
+	private static final float SMALL = 0.65F;
 
-	record Row(Item item, ItemStack icon, OreTier tier, Component name, long count) {
+	/**
+	 * @param oneIn  the ore is 1 in this many blocks. 0 if this isn't an ore of the mines, or never comes
+	 * @param rarity the same as text, or null if this isn't an ore of the mines
+	 */
+	record Row(Item item, ItemStack icon, OreTier tier, Component name, long count, double oneIn, @Nullable Component rarity) {
 	}
 
 	private final Font font;
@@ -145,12 +150,34 @@ final class BackpackList extends AbstractWidget {
 		graphics.fill(x + 2, y + 1, x + 20, y + ROW_HEIGHT - 1, 0x50000000);
 		graphics.item(row.icon(), x + 3, y + 2);
 
-		Component count = RexStyle.text(RexStyle.count(row.count(), width < 180));
+		boolean narrow = width < 180;
+		Component count = RexStyle.text(RexStyle.count(row.count(), narrow));
 		int countX = x + width - 5 - this.font.width(count);
 		RexStyle.outlined(graphics, this.font, count, countX, y + 6, RexStyle.WHITE);
-		Component name = RexStyle.fit(this.font, row.name(), countX - x - 28);
-		RexStyle.outlined(graphics, this.font, name, x + 23, y + 2, RexStyle.WHITE);
-		RexStyle.small(graphics, this.font, BackpackStyle.tierName(row.tier()), x + 23, y + 12, 0.65F, 0xE0FFFFFF);
+		int textX = x + 23;
+		int space = countX - 5 - textX;
+		Component name = RexStyle.fit(this.font, row.name(), space);
+		RexStyle.outlined(graphics, this.font, name, textX, y + 2, RexStyle.WHITE);
+		Component below = BackpackStyle.tierName(row.tier());
+
+		if (row.rarity() != null) {
+			int rarityX = textX + this.font.width(name) + 4;
+
+			if (!narrow && rarityX + this.smallWidth(row.rarity()) <= textX + space) {
+				// On the same line as the name, which is larger
+				RexStyle.small(graphics, this.font, row.rarity(), rarityX, y + 4.5F, SMALL, 0xE0FFFFFF);
+			} else {
+				// Under the name, where the colour alone has to tell the tier if there is no room for both
+				Component both = BackpackStyle.tierAndRarity(row);
+				below = this.smallWidth(both) <= space ? both : row.rarity();
+			}
+		}
+
+		RexStyle.small(graphics, this.font, below, textX, y + 12, SMALL, 0xE0FFFFFF);
+	}
+
+	private float smallWidth(Component text) {
+		return this.font.width(text) * SMALL;
 	}
 
 	@Override
@@ -226,6 +253,6 @@ final class BackpackList extends AbstractWidget {
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		Row row = this.selectedRow();
 		output.add(NarratedElementType.TITLE, row == null ? this.getMessage()
-				: Component.translatable("gui.rex.backpack.narration", row.name(), row.count(), BackpackStyle.tierName(row.tier())));
+				: Component.translatable("gui.rex.backpack.narration", row.name(), row.count(), BackpackStyle.tierAndRarity(row)));
 	}
 }

@@ -95,6 +95,9 @@ public class OreGameTest {
 				List<ItemStack> drops = Block.getDrops(state, helper.getLevel(), player.blockPosition(), null, player, new ItemStack(Items.DIAMOND_PICKAXE));
 				helper.assertFalse(drops.isEmpty(), ore.id() + " drops nothing");
 				drops.forEach(drop -> helper.assertValueEqual(OreTier.of(drop.getItem()), ore.tier(), "tier of " + drop));
+				// The backpack tells the rarity of what is in it
+				drops.forEach(drop -> helper.assertTrue(Ores.of(drop.getItem()) == ore, drop + " is not known to be from " + ore.id()));
+				helper.assertTrue(Ores.of(state.getBlock().asItem()) == ore, state + " is not known to be " + ore.id());
 				helper.assertTrue(new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(state), ore.id() + " needs another tool");
 			}
 		}
