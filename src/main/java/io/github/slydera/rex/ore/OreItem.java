@@ -10,16 +10,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
+import org.jspecify.annotations.Nullable;
 
 /** An ore in the inventory, which tells how rare it is. */
 final class OreItem extends BlockItem {
 	private final OreTier tier;
 	private final int rarity;
+	private final @Nullable String cave;
 
-	OreItem(Block block, OreTier tier, int rarity, Properties properties) {
+	OreItem(Block block, OreTier tier, int rarity, @Nullable String cave, Properties properties) {
 		super(block, properties);
 		this.tier = tier;
 		this.rarity = rarity;
+		this.cave = cave;
 	}
 
 	@Override
@@ -27,5 +30,9 @@ final class OreItem extends BlockItem {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(this.tier.displayName().withColor(this.tier.rgb));
 		builder.accept(Ores.chance(this.rarity).withStyle(ChatFormatting.GRAY));
+
+		if (this.cave != null) {
+			builder.accept(Component.translatable("gui.rex.ore.only_in", Component.translatable("cave.rex." + this.cave)).withStyle(ChatFormatting.GRAY));
+		}
 	}
 }

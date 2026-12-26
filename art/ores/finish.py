@@ -1,7 +1,7 @@
 """Makes everything around the models that the game needs, and ores.blend: python3 art/ores/finish.py [--no-blend]
 
 Reads the list of ores in src/main/resources/ores.json and the models that build.py wrote. Ores without a model are left
-out and named at the end. build.py runs this after it has made all ores.
+out and named at the end. build.py runs this after it has made all ores. The rocks of the caves come from cave_rocks.py.
 """
 import json
 import math
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/client/resources/assets/rex"
 DATA = ROOT / "src/main/resources/data"
 SHEET = ROOT / "src/main/resources/ores.json"
+CAVES = ROOT / "src/main/resources/caves.json"
 MODELS = ASSETS / "models/block/ore"
 TEXTURES = ASSETS / "textures/block/ore"
 ICONS = ASSETS / "textures/item/ore"  # from icons.py
@@ -79,7 +80,7 @@ def main():
             "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"rex:{ore['id']}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     for tier in TIERS:
         write(DATA / f"rex/tags/item/ores/{tier}.json", {"values": [f"rex:{ore['id']}" for ore in own if ore["tier"] == tier]})
-    write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"rex:{ore['id']}" for ore in own]})
+    write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"rex:{name}" for name in [ore["id"] for ore in own] + [cave["rock"] for cave in json.loads(CAVES.read_text())]]})
 
     names = {f"block.rex.{ore['id']}": ore["name"] for ore in own}
     texts = {key: text for key, text in json.loads(LANG.read_text()).items() if key not in names}
@@ -187,15 +188,15 @@ def label(text, size, color, location):
 
 
 def blend(ores, models):
-    """Every ore in rows, one or more for each layer in which they first appear, from common to rare."""
+    """Every ore in rows, one or more for each layer in which they first appear, from common to rare. Those of the caves come last."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "Ores"
     columns, step = 10, 2.0
     y = 0.0
     with tempfile.TemporaryDirectory() as folder:
-        for number, title in enumerate(LAYERS):
-            here = sorted((ore for ore in ores if ore["layers"][0] == number), key=lambda ore: ore["rarity"])
+        for number, title in enumerate((*LAYERS, "Caves")):
+            here = sorted((ore for ore in ores if (ore["layers"] or [len(LAYERS)])[0] == number), key=lambda ore: ore["rarity"])
             if not here:
                 continue
             collection = bpy.data.collections.new(f"{number + 1} {title}")

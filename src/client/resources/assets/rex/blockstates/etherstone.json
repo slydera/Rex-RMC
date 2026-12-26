@@ -1,0 +1,66 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/etherstone"
+			},
+			{
+				"model": "rex:block/cave/etherstone",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/etherstone",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/etherstone",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/etherstone_1"
+			},
+			{
+				"model": "rex:block/cave/etherstone_1",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/etherstone_1",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/etherstone_1",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/etherstone_2"
+			},
+			{
+				"model": "rex:block/cave/etherstone_2",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/etherstone_2",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/etherstone_2",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/etherstone_3"
+			},
+			{
+				"model": "rex:block/cave/etherstone_3",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/etherstone_3",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/etherstone_3",
+				"y": 270
+			}
+		]
+	}
+}

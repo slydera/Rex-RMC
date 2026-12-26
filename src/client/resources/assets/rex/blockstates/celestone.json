@@ -1,0 +1,30 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/celestone",
+				"weight": 2
+			},
+			{
+				"model": "rex:block/cave/celestone_1",
+				"weight": 2
+			},
+			{
+				"model": "rex:block/cave/celestone_2",
+				"weight": 1
+			},
+			{
+				"model": "rex:block/cave/celestone_3",
+				"weight": 1
+			},
+			{
+				"model": "rex:block/cave/celestone_4",
+				"weight": 1
+			},
+			{
+				"model": "rex:block/cave/celestone_5",
+				"weight": 1
+			}
+		]
+	}
+}

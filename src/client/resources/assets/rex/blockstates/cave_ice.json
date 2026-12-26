@@ -1,0 +1,18 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/cave_ice"
+			},
+			{
+				"model": "rex:block/cave/cave_ice_1"
+			},
+			{
+				"model": "rex:block/cave/cave_ice_2"
+			},
+			{
+				"model": "rex:block/cave/cave_ice_3"
+			}
+		]
+	}
+}

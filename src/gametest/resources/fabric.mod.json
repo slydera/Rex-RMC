@@ -6,7 +6,7 @@
 	"environment": "*",
 	"mixins": ["rex-gametest.mixins.json"],
 	"entrypoints": {
-		"fabric-gametest": ["io.github.slydera.rex.test.PrismGameTest", "io.github.slydera.rex.test.BackpackGameTest", "io.github.slydera.rex.test.MineGameTest", "io.github.slydera.rex.test.OreGameTest"],
-		"fabric-client-gametest": ["io.github.slydera.rex.test.BackpackClientGameTest", "io.github.slydera.rex.test.PrismClientGameTest", "io.github.slydera.rex.test.MineClientGameTest", "io.github.slydera.rex.test.MineDigClientGameTest", "io.github.slydera.rex.test.OreClientGameTest", "io.github.slydera.rex.test.OreEffectClientGameTest"]
+		"fabric-gametest": ["io.github.slydera.rex.test.PrismGameTest", "io.github.slydera.rex.test.BackpackGameTest", "io.github.slydera.rex.test.MineGameTest", "io.github.slydera.rex.test.OreGameTest", "io.github.slydera.rex.test.CaveGameTest"],
+		"fabric-client-gametest": ["io.github.slydera.rex.test.BackpackClientGameTest", "io.github.slydera.rex.test.PrismClientGameTest", "io.github.slydera.rex.test.MineClientGameTest", "io.github.slydera.rex.test.MineDigClientGameTest", "io.github.slydera.rex.test.OreClientGameTest", "io.github.slydera.rex.test.OreEffectClientGameTest", "io.github.slydera.rex.test.CaveClientGameTest"]
 	}
 }

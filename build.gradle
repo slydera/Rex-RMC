@@ -26,6 +26,8 @@ loom.runs.named('clientGameTest') {
 	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
 	// -Pores=aesthetium,magma for OreEffectClientGameTest
 	property 'rex.ores', project.findProperty('ores') ?: ''
+	// -Pcaves=frozen,normal for CaveClientGameTest
+	property 'rex.caves', project.findProperty('caves') ?: ''
 }
 
 dependencies {

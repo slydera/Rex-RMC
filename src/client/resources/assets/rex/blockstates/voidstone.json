@@ -1,0 +1,66 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/voidstone"
+			},
+			{
+				"model": "rex:block/cave/voidstone",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/voidstone",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/voidstone",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/voidstone_1"
+			},
+			{
+				"model": "rex:block/cave/voidstone_1",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/voidstone_1",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/voidstone_1",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/voidstone_2"
+			},
+			{
+				"model": "rex:block/cave/voidstone_2",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/voidstone_2",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/voidstone_2",
+				"y": 270
+			},
+			{
+				"model": "rex:block/cave/voidstone_3"
+			},
+			{
+				"model": "rex:block/cave/voidstone_3",
+				"y": 90
+			},
+			{
+				"model": "rex:block/cave/voidstone_3",
+				"y": 180
+			},
+			{
+				"model": "rex:block/cave/voidstone_3",
+				"y": 270
+			}
+		]
+	}
+}

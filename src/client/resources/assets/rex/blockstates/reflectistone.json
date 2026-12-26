@@ -1,0 +1,21 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/reflectistone",
+				"weight": 4
+			},
+			{
+				"model": "rex:block/cave/reflectistone_1",
+				"weight": 4
+			},
+			{
+				"model": "rex:block/cave/reflectistone_2",
+				"weight": 4
+			},
+			{
+				"model": "rex:block/cave/reflectistone_3"
+			}
+		]
+	}
+}

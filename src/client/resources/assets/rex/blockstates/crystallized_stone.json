@@ -1,0 +1,18 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/crystallized_stone"
+			},
+			{
+				"model": "rex:block/cave/crystallized_stone_1"
+			},
+			{
+				"model": "rex:block/cave/crystallized_stone_2"
+			},
+			{
+				"model": "rex:block/cave/crystallized_stone_3"
+			}
+		]
+	}
+}

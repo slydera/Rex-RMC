@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, and a **mine** with 121 ores of the game.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, and a **mine** with 126 ores of the game and its caves.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -71,11 +71,11 @@ The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`
 
 ![Some of the ores](docs/ores.png)
 
-The mine has every ore of REx's World 1 up to the Mythic tier: 121 of them, each in the layers where the [wiki](https://rex-reincarnated.fandom.com/wiki/World_1) has it and as rare as there. Copper, iron, coal, gold, emerald and quartz are Minecraft's blocks. The other 115 are new ones, modelled after their pictures on the wiki, and those that are spheres in REx are spheres here too. They are in a creative tab of their own, and the item shows its tier and rarity.
+The mine has every ore of REx's World 1 up to the Mythic tier: 121 in the layers and 5 that are only in [caves](#the-caves). Each is in the layers where the [wiki](https://rex-reincarnated.fandom.com/wiki/World_1) has it and as rare as there. Copper, iron, coal, gold, emerald and quartz are Minecraft's blocks. The other 120 are new ones, modelled after their pictures on the wiki, and those that are spheres in REx are spheres here too. They are in a creative tab of their own, and the item shows its tier and rarity.
 
 Rare ones glow, burn, spark and swirl like in REx. These effects are drawn live with a shader, for the ores within 40 blocks that you can see. Minecraft's own **Particles** setting thins out the sparks, and on *Minimal* only the glow and the rings are left.
 
-| Tier | Ores | 1 in |
+| Tier | Ores of the layers | 1 in |
 |---|---|---|
 | Common | 24 | 25 to 750 |
 | Uncommon | 23 | 1,000 to 8,500 |
@@ -97,9 +97,37 @@ Exotic and higher tiers are not in yet. The rock of the layers itself has the ti
 
 The ores are listed in [`ores.json`](src/main/resources/ores.json). [`art/ores`](art/ores) has the scripts that model them in Blender and says how to add more.
 
+## The caves
+
+While you mine, you sometimes break into a cave. It opens from the block you mined and leads away from you, and is anything from a small hollow of 150 blocks to a row of halls with 9,000. About half of them are made of the rock of the layers and have their ores. The others are one of the eight special types of World 1, in any layer, with walls of their own block and their own list of ores, many of which are more common there than in the layers. Five ores are found nowhere else.
+
+| Cave | Made of | 1 in | Ores only found there |
+|---|---|---|---|
+| Frozen | Ice | 8 | Cryotic (Mythic, 1 in 206,000) |
+| Metallic | Reflectistone | 11 | Reflectix (Master, 1 in 4,000) |
+| Geode | Crystallized Stone | 12 | |
+| Elemental | Celestone | 17 | Intoxium (Surreal, 1 in 25,000) |
+| Divine | Etherstone | 20 | Divinessence (Surreal, 1 in 16,000) |
+| Prismatic | Prismatistone | 27 | Opal (Surreal, 1 in 9,900) |
+| Void | Voidstone | 35 | |
+| Gilded | Goldstone | 5,700 | none yet, but every ore of all layers is in it, 2.5 times as rare as there |
+
+The other cave ores of World 1 are Exotic or rarer, and those tiers are not in yet: Teslarium, Drusentyl, Altovite, Hallowed Prism, Ophanim, π, Void Reaver, Cerlustrium, Empress of Light and Machina.
+
+**How a cave is rolled**
+
+- Each block that you mine by hand has a chance of 1 in 1,000 to open a cave, each one mined by an ability 1 in 10,000. The wiki doesn't say how often REx has caves, so these numbers were picked for this mod: about one a minute if you mine without a break with the Prism of Chaos.
+- Then the type is rolled, with the rarities of the [wiki](https://rex-reincarnated.fandom.com/wiki/Caves) in the table. Luck changes neither of the two.
+- Both have the same protection from droughts as the ores.
+- The walls are rolled for ores when the cave opens, with the luck of the block that opened it. More of the cave's rock is behind them, and is rolled when you uncover it, like all rock.
+- Caves never run into each other. If there is no room where you found one, it opens as soon as there is.
+- The mine's capacity only counts what you mine, not the caves. A reset removes them.
+
+The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.java`](src/main/java/io/github/slydera/rex/cave/CaveRolls.java) and, for the sizes, [`CaveShape.java`](src/main/java/io/github/slydera/rex/cave/CaveShape.java).
+
 ## Trying it out
 
-Operators can use `/rex ability refraction|shotgun|prism_beam|burst|pyramid` and `/rex charge`.
+Operators can use `/rex ability refraction|shotgun|prism_beam|burst|pyramid`, `/rex charge` and, in the mine, `/rex cave normal|frozen|metallic|geode|elemental|divine|prismatic|void|gilded` with `small`, `medium`, `large` or `huge` behind it if you like.
 
 ## Build
 
@@ -107,7 +135,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines and the ores, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the backpack, the mines, the ores and the caves, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 
 ## The 3D model
 

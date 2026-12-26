@@ -19,6 +19,7 @@ from orekit import MODELS, TEXTURES
 
 SHADERS = TEXTURES.parents[2] / "shaders"
 ORES = {ore["id"]: ore for ore in json.loads((Path(__file__).resolve().parents[2] / "src/main/resources/ores.json").read_text())}
+CAVES = {cave["id"]: cave["rock"] for cave in json.loads((Path(__file__).resolve().parents[2] / "src/main/resources/caves.json").read_text())}
 ROCKS = ("stone", "smooth_basalt", "granite", "diorite", "obsidian", "calcite", "netherrack", "red_concrete", "shroomlight")
 BODY_V = """#version 330
 in vec3 place; in vec2 at; in float light; out vec2 uv; out float shade; uniform mat4 view; uniform mat4 proj;
@@ -114,7 +115,8 @@ class Studio:
         if wall:
             open_ = (3,)
             jar = Path("/tmp/w/mcs/assets/minecraft/textures/block")
-            path = jar / f"{rock or ROCKS[ORES[name]['layers'][0]]}.png"
+            layers = ORES[name]["layers"]
+            path = jar / f"{rock or ROCKS[layers[0]]}.png" if rock or layers else TEXTURES.parent / f"cave/{CAVES[ORES[name]['cave']]}.png"
             rows = []
             for x in range(-4, 5):
                 for y in range(-3, 4):

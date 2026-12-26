@@ -21,6 +21,7 @@ import io.github.slydera.rex.PrismVisuals;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.cave.CaveRolls;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -620,6 +621,8 @@ public class PrismGameTest {
 
 	/** A connected survival player in a two block high gap, holding the pickaxe and looking along +Z at the middle. */
 	static ServerPlayer player(GameTestHelper helper) {
+		// Nearly all tests want to know what is where
+		CaveRolls.enabled = false;
 		ServerLevel level = helper.getLevel();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "prism-tester"), false);
 		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());

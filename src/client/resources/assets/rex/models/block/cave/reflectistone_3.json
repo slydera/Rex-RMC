@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"side": "rex:block/cave/reflectistone_gleam",
+		"top": "rex:block/cave/reflectistone_top",
+		"bottom": "rex:block/cave/reflectistone_bottom"
+	}
+}

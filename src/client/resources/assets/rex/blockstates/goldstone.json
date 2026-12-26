@@ -1,0 +1,18 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "rex:block/cave/goldstone"
+			},
+			{
+				"model": "rex:block/cave/goldstone_1"
+			},
+			{
+				"model": "rex:block/cave/goldstone_2"
+			},
+			{
+				"model": "rex:block/cave/goldstone_3"
+			}
+		]
+	}
+}

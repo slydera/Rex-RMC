@@ -13,6 +13,7 @@ import java.util.Map;
 import com.google.gson.Gson;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.cave.Caves;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
@@ -44,6 +45,8 @@ public final class Ores {
 		boolean opaque;
 		int light;
 		String sound = "stone";
+		/** The only type of cave with this ore. */
+		@Nullable String cave;
 	}
 
 	private static final Map<String, SoundType> SOUNDS = Map.of("stone", SoundType.STONE, "metal", SoundType.METAL, "glass", SoundType.GLASS,
@@ -58,7 +61,10 @@ public final class Ores {
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, RexMod.id("ores"), FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.rex.ores"))
 				.icon(() -> new ItemStack(ALL.getLast().block()))
-				.displayItems((parameters, output) -> ALL.forEach(ore -> output.accept(ore.block())))
+				.displayItems((parameters, output) -> {
+					ALL.forEach(ore -> output.accept(ore.block()));
+					Caves.ALL.forEach(cave -> output.accept(cave.rock()));
+				})
 				.build());
 	}
 
@@ -74,7 +80,7 @@ public final class Ores {
 			for (Entry entry : new Gson().fromJson(reader, Entry[].class)) {
 				OreTier tier = OreTier.valueOf(entry.tier.toUpperCase(Locale.ROOT));
 				Block block = entry.block == null ? register(entry, tier) : vanilla(entry.block);
-				ores.add(new Ore(entry.id, entry.name, tier, entry.rarity, List.copyOf(entry.layers), block, entry.dark == null ? block : vanilla(entry.dark)));
+				ores.add(new Ore(entry.id, entry.name, tier, entry.rarity, List.copyOf(entry.layers), block, entry.dark == null ? block : vanilla(entry.dark), entry.cave));
 			}
 		} catch (IOException e) {
 			throw new UncheckedIOException("Could not read the ores", e);
@@ -97,7 +103,7 @@ public final class Ores {
 
 		Block block = Blocks.register(ResourceKey.create(Registries.BLOCK, RexMod.id(entry.id)), p -> new OreBlock(entry.id, p), properties);
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, RexMod.id(entry.id));
-		Item item = Registry.register(BuiltInRegistries.ITEM, key, new OreItem(block, tier, entry.rarity, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+		Item item = Registry.register(BuiltInRegistries.ITEM, key, new OreItem(block, tier, entry.rarity, entry.cave, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 		Item.BY_BLOCK.put(block, item);
 		return block;
 	}

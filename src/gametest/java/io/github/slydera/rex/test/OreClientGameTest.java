@@ -11,6 +11,7 @@ import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreBlock;
 import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -169,7 +170,7 @@ public class OreClientGameTest implements FabricClientGameTest {
 			count += level.getBlockState(pos).isAir() || WORLD.blueprint().layerOf(level.getBlockState(pos)) >= 0 ? 0 : 1;
 		}
 
-		List<Ore> rarest = OreRolls.tables(WORLD).get(layer).ores.stream().filter(ore -> ore.tier() != OreTier.COMMON).toList();
+		List<Ore> rarest = OreRolls.tables(WORLD).get(layer).entries.stream().map(OreTable.Entry::ore).filter(ore -> ore.tier() != OreTier.COMMON).toList();
 
 		for (int i = 0; i < 6; i++) {
 			OreRolls.reveal(player, start.offset(4 + i * 2, i % 3, i % 2 == 0 ? -2 : 2), rarest.get(i), layer);

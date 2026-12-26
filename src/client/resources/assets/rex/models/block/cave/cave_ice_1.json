@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/cube_all",
+	"textures": {
+		"all": "rex:block/cave/cave_ice_1"
+	}
+}

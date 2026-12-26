@@ -50,7 +50,7 @@ public class OreGameTest {
 	private static final int ROLLS = 1_000_000;
 
 	/** What rolling one layer brought. The times between two finds are in units of the time that was to be expected. */
-	private record Result(Map<Ore, Integer> finds, Map<Ore, Double> longest) {
+	record Result(Map<Ore, Integer> finds, Map<Ore, Double> longest) {
 	}
 
 	@GameTest
@@ -68,7 +68,7 @@ public class OreGameTest {
 
 		for (OreTable table : OreRolls.tables(WORLD)) {
 			Set<String> ids = new HashSet<>();
-			table.ores.forEach(ore -> ids.add(ore.id()));
+			table.entries.forEach(entry -> ids.add(entry.ore().id()));
 			helper.assertValueEqual(ids, layers.get(table.layer), "ores of layer " + table.layer);
 		}
 
@@ -117,8 +117,9 @@ public class OreGameTest {
 			Result result = roll(table, luck, ROLLS);
 			StringBuilder line = new StringBuilder();
 
-			for (Ore ore : table.ores) {
-				double chance = OreTable.chance(ore, luck);
+			for (OreTable.Entry entry : table.entries) {
+				Ore ore = entry.ore();
+				double chance = entry.chance(luck);
 				double expected = chance * ROLLS;
 				int found = result.finds.getOrDefault(ore, 0);
 				line.append(ore.id()).append(' ').append(found).append('/').append(Math.round(expected)).append(' ');
@@ -141,15 +142,15 @@ public class OreGameTest {
 	@GameTest
 	public void luckFindsMore(GameTestHelper helper) {
 		OreTable table = OreRolls.tables(WORLD).getFirst();
-		Ore iron = ore("iron");
-		Ore amber = ore("amber");
-		helper.assertValueEqual(OreTable.chance(iron, 2.0), 2.0 / 55.0, "chance of iron at luck 2");
-		helper.assertValueEqual(OreTable.chance(iron, 40.0), 3.0 / 55.0, "chance of iron at luck 40");
-		helper.assertValueEqual(OreTable.chance(amber, 40.0), 40.0 / 1000.0, "chance of amber at luck 40");
+		OreTable.Entry iron = entry(table, "iron");
+		OreTable.Entry amber = entry(table, "amber");
+		helper.assertValueEqual(iron.chance(2.0), 2.0 / 55.0, "chance of iron at luck 2");
+		helper.assertValueEqual(iron.chance(40.0), 3.0 / 55.0, "chance of iron at luck 40");
+		helper.assertValueEqual(amber.chance(40.0), 40.0 / 1000.0, "chance of amber at luck 40");
 		Result plain = roll(table, 1.0, ROLLS);
 		Result lucky = roll(table, 9.0, ROLLS);
-		double ironRatio = (double) lucky.finds.get(iron) / plain.finds.get(iron);
-		double amberRatio = (double) lucky.finds.get(amber) / plain.finds.get(amber);
+		double ironRatio = (double) lucky.finds.get(iron.ore()) / plain.finds.get(iron.ore());
+		double amberRatio = (double) lucky.finds.get(amber.ore()) / plain.finds.get(amber.ore());
 		helper.assertTrue(Math.abs(ironRatio - 3.0) < 0.15, "Luck 9 finds " + ironRatio + " times as much iron");
 		helper.assertTrue(Math.abs(amberRatio - 9.0) < 1.2, "Luck 9 finds " + amberRatio + " times as much amber");
 		helper.succeed();
@@ -262,20 +263,21 @@ public class OreGameTest {
 		});
 	}
 
-	private static Result roll(OreTable table, double luck, int rolls) {
+	static Result roll(OreTable table, double luck, int rolls) {
 		// Always the same numbers, so that the test can't fail by chance
-		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(table.layer + 1);
+		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(table.cave == null ? table.layer + 1 : table.cave.rarity() * 100L);
 		OreDroughts droughts = new OreDroughts();
 		Map<Ore, Integer> finds = new HashMap<>();
 		Map<Ore, Double> longest = new HashMap<>();
 		Map<Ore, Integer> last = new HashMap<>();
 
 		for (int i = 0; i < rolls; i++) {
-			Ore ore = table.roll(luck, droughts, random.nextDouble());
+			OreTable.Entry entry = table.roll(luck, droughts, random.nextDouble());
 
-			if (ore != null) {
+			if (entry != null) {
+				Ore ore = entry.ore();
 				finds.merge(ore, 1, Integer::sum);
-				longest.merge(ore, (i - last.getOrDefault(ore, 0)) * OreTable.chance(ore, luck), Math::max);
+				longest.merge(ore, (i - last.getOrDefault(ore, 0)) * entry.chance(luck), Math::max);
 				last.put(ore, i);
 			}
 		}
@@ -283,11 +285,15 @@ public class OreGameTest {
 		return new Result(finds, longest);
 	}
 
-	private static Ore ore(String id) {
+	static Ore ore(String id) {
 		return Ores.ALL.stream().filter(ore -> ore.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	private static ServerPlayer join(GameTestHelper helper) {
+	private static OreTable.Entry entry(OreTable table, String id) {
+		return table.entries.stream().filter(entry -> entry.ore().id().equals(id)).findFirst().orElseThrow();
+	}
+
+	static ServerPlayer join(GameTestHelper helper) {
 		ServerPlayer player = PrismGameTest.player(helper);
 		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
 		player.hasChangedDimension();
@@ -296,13 +302,13 @@ public class OreGameTest {
 	}
 
 	/** In the middle of a layer, where nothing was ever dug, also not by an earlier run. */
-	private static BlockPos farAway(ServerLevel level, int layer) {
+	static BlockPos farAway(ServerLevel level, int layer) {
 		WorldBlueprint blueprint = WORLD.blueprint();
 		return new BlockPos(5000 + 64 * level.getRandom().nextInt(10_000), Math.min(blueprint.layerTop() - layer * 64 - 32, blueprint.rockTop() - 8), 5000);
 	}
 
 	/** Makes a room for the player in rock that nobody has seen. */
-	private static void enter(ServerLevel level, BlockPos pos) {
+	static void enter(ServerLevel level, BlockPos pos) {
 		// The world may not have caught up with the player yet
 		for (int x = -16; x <= 64; x += 16) {
 			for (int z = -16; z <= 16; z += 16) {

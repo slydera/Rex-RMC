@@ -3,6 +3,8 @@
 Every ore of World 1 up to Mythic, modelled in Blender after its picture on the [REx wiki](https://rex-reincarnated.fandom.com/wiki/World_1). Iron, copper, coal, gold, emerald and quartz are Minecraft's own blocks.
 
 - `stone.py`, `basalt.py` ... `core.py`: one function for each ore of a layer. An ore that is in several layers is in the file of the first one.
+- `caves.py`: the ores that are only in caves. In `ores.json` they have `cave` and an empty `layers`.
+- `cave_rocks.py`: what the walls of the special caves are made of. These are plain Minecraft cubes and need none of the tools below.
 - `orekit.py`: the tools for them. Colours, patterns, meshes, and Blender's unwrapping and shadows.
 - `build.py`: writes the models and textures. `python3 art/ores/build.py ruby` makes one ore, without a name it makes everything.
 - `fx.py`: the live effects: glow, fog, rings, sparks, flames, lightning. The looks are drawn by `src/client/resources/assets/rex/shaders/include/ore_fx.glsl`.
@@ -15,6 +17,7 @@ Needs `pip install bpy numpy pillow moderngl`, with bpy 5.3.
 ## A new ore
 
 1. Add it to `src/main/resources/ores.json`: id, name, tier, "1 in" rarity and layers, counted from 0.
+   To put an ore into a cave as well, add it to `ores` in `src/main/resources/caves.json`, with its rarity there. An ore that is only in one type of cave needs both.
 2. Write its function. This is a cube with a painted texture:
 
 ```python
