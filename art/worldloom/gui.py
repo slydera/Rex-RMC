@@ -34,7 +34,7 @@ def inset(image, x, y, w, h, fill=SLOT):
     rect(image, x + w - 1, y + 1, 1, h - 1, LIGHT)
 
 
-def panel(image):
+def panel(image, W=W, H=H):
     """The frame that every container of the game has."""
     rect(image, 2, 0, W - 5, H, "#000000")
     rect(image, 0, 2, W, H - 5, "#000000")
@@ -91,7 +91,6 @@ def screen():
     for cx in (0, 23):
         for cy in (0, 23):
             image.putpixel((x + cx, y + cy), rgb(GOLD_LIGHT))
-    inset(image, 114, 26, 56, 14, "#2B2B31")
     for row in range(3):
         for column in range(9):
             inset(image, 7 + column * 18, 129 + row * 18, 18, 18)
@@ -104,6 +103,14 @@ def screen():
             image.putpixel((104 + i, 58 + y), rgb(SLOT))
             image.putpixel((176 + i, y), rgb("#FFFFFF"))
     image.save(TEXTURES / "loom/worldloom.png")
+
+
+def book():
+    """The list of worlds, on the left of the loom."""
+    image = Image.new("RGBA", (128, 256))
+    panel(image, 116, 166)
+    inset(image, 6, 18, 104, 141, "#B0B0B0")
+    image.save(TEXTURES / "loom/book.png")
 
 
 def clouds(size, scale, seed):
@@ -151,5 +158,6 @@ def lock():
 
 (TEXTURES / "loom").mkdir(parents=True, exist_ok=True)
 screen()
+book()
 sky()
 lock()

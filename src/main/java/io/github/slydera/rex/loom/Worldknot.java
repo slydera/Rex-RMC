@@ -2,8 +2,11 @@ package io.github.slydera.rex.loom;
 
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.StreamSupport;
 
 import io.github.slydera.rex.mine.MineWorld;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -14,6 +17,7 @@ import net.minecraft.world.item.Items;
 /**
  * What the Worldloom needs to weave the way into a world: six threads around a heart. All of it together, with the loom,
  * is about as much work as a first diamond pickaxe. For another world, add its knot here, and its gate to {@link Loom}.
+ * The book in the loom lists all of them.
  */
 public enum Worldknot {
 	NATURA(MineWorld.NATURA, List.of(
@@ -44,19 +48,20 @@ public enum Worldknot {
 	 * @param rgb   the colour in which it runs through the loom
 	 * @param item  what it is, or an item to show for it if there are several
 	 * @param count how many of them
+	 * @param all   everything that will do. Tags can change while the game runs, so ask each time
 	 */
-	public record Thread(String id, int rgb, Predicate<ItemStack> matches, Item item, int count) {
+	public record Thread(String id, int rgb, Predicate<ItemStack> matches, Item item, int count, Supplier<List<Item>> all) {
 		private Thread(String id, int rgb, Item item, int count) {
-			this(id, rgb, stack -> stack.is(item), item, count);
+			this(id, rgb, stack -> stack.is(item), item, count, () -> List.of(item));
 		}
 
 		private Thread(String id, int rgb, TagKey<Item> tag, int count) {
-			this(id, rgb, stack -> stack.is(tag), Items.OAK_SAPLING, count);
+			this(id, rgb, stack -> stack.is(tag), Items.OAK_SAPLING, count, () -> StreamSupport.stream(BuiltInRegistries.ITEM.getTagOrEmpty(tag).spliterator(), false).map(Holder::value).toList());
 		}
 
 		/** Everything that will do. */
 		public List<Item> choices() {
-			return BuiltInRegistries.ITEM.stream().filter(choice -> this.matches.test(new ItemStack(choice))).toList();
+			return this.all.get();
 		}
 	}
 }

@@ -238,6 +238,124 @@ def build_threads():
 
 
 # ---------------------------------------------------------------- the knot
+class Crisp(Part):
+    """A part in which faces of the same direction have exactly the same shade."""
+    def __init__(self, name, layer, **options):
+        super().__init__(name, layer, **options)
+        self.rng.uniform = lambda low, high: 0
+
+
+INLAY, LIGHT = (24, 92, 60), (150, 255, 120)
+
+
+def knot_path(size, lean, depth, steps=40, cut=.1):
+    """A knot of three pointed loops. Each arc between two tips goes over the next one and under the one after it."""
+    arcs = []
+    for k in range(3):
+        a, b = math.radians(90 + 120 * k), math.radians(210 + 120 * k)
+        middle = (a + b) / 2
+        centre = V((math.cos(middle) * lean, math.sin(middle) * lean, 0))
+        tip = V((math.cos(a), math.sin(a), 0)) - centre
+        # Past the middle of the knot, on the far side of the arc's own centre
+        turn = (middle + math.pi - math.atan2(tip.y, tip.x) + math.pi) % TAU - math.pi
+        start = middle + math.pi - turn
+        arcs.append(lambda u, c=centre, r=tip.length, s=start, t=turn:
+                    c + V((math.cos(s + 2 * t * u) * r, math.sin(s + 2 * t * u) * r, depth * math.sin(TAU * u))))
+    points = []
+    for k in range(3):
+        here, after = arcs[k], arcs[(k + 1) % 3]
+        points += [here(cut + (1 - 2 * cut) * i / steps) for i in range(steps + 1)]
+        # Round the tip in a tight bend
+        p, q = here(1 - cut), after(cut)
+        reach = (p - q).length * 1.05
+        p1, q1 = p + (p - here(1 - cut - .01)).normalized() * reach, q + (q - after(cut + .01)).normalized() * reach
+        points += [p * (1 - t) ** 3 + p1 * 3 * t * (1 - t) ** 2 + q1 * 3 * t * t * (1 - t) + q * t ** 3 for t in (i / 14 for i in range(1, 14))]
+    return [p * size for p in points]
+
+
+def band(gold, inlay, glow, points, width, thick):
+    """A flat gold band along a closed path, with a dark channel on both sides in which light runs."""
+    n, rim, bevel = len(points), width * .26, width * .11
+    sides = []
+    for i in range(n):
+        along = (points[(i + 1) % n] - points[i - 1]).normalized()
+        across = along.cross(V((0, 0, 1))).normalized()
+        sides.append((across, across.cross(along)))
+
+    def at(i, x, z):
+        return points[i % n] + sides[i % n][0] * x + sides[i % n][1] * z
+
+    for i in range(n):
+        middle = (points[i] + points[(i + 1) % n]) / 2
+
+        def strip(part, x0, z0, x1, z1, color):
+            part.face([at(i, x0, z0), at(i, x1, z1), at(i + 1, x1, z1), at(i + 1, x0, z0)], color, middle)
+
+        for e in (1, -1):
+            edge = e * width / 2
+            strip(gold, edge, -thick * .28, edge, thick * .28, GOLD)
+            for f in (1, -1):
+                strip(gold, edge, f * thick * .28, edge - e * bevel, f * thick / 2, GOLD_LIGHT)
+                strip(gold, edge - e * bevel, f * thick / 2, edge - e * rim, f * thick / 2, GOLD)
+                strip(gold, edge - e * rim, f * thick / 2, edge - e * rim, f * thick * .3, GOLD_DARK)
+        for f in (1, -1):
+            strip(inlay, rim - width / 2, f * thick * .3, width / 2 - rim, f * thick * .3, INLAY)
+            strip(glow, -width * .085, f * thick * .36, width * .085, f * thick * .36, LIGHT)
+
+
+def small_natura(part, size):
+    """The island of World 1 in small blocks: the World Tree, grass, and the layers of the mine below."""
+    r, blocks = np.random.default_rng(4), {}
+    layers = [(4.6, (104, 190, 72), (126, 208, 84), (88, 170, 62)), (4.4, (140, 98, 62), (124, 86, 54)), (3.7, (134, 134, 142), (118, 118, 126)),
+              (3.1, (168, 104, 76), (150, 92, 68)), (2.4, (226, 226, 232), (206, 206, 214)), (1.6, (62, 62, 74), (76, 76, 90)), (.9, (196, 64, 52))]
+    for down, (radius, *colors) in enumerate(layers):
+        for x in range(-5, 6):
+            for z in range(-5, 6):
+                if math.hypot(x, z) <= radius + r.uniform(-.25, .25):
+                    blocks[x, -down, z] = colors[r.integers(len(colors))]
+    for y in range(1, 5):
+        blocks[0, y, 0] = (232, 214, 176)
+    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        blocks[x, 1, z] = (214, 190, 150)
+    pinks = [(255, 150, 204), (255, 178, 220), (255, 206, 234), (238, 122, 186)]
+    for x in range(-4, 5):
+        for y in range(4, 9):
+            for z in range(-4, 5):
+                if (x / 3.7) ** 2 + ((y - 5.6) / 2.3) ** 2 + (z / 3.7) ** 2 <= 1 + r.uniform(-.18, .12):
+                    blocks[x, y, z] = pinks[int(r.choice(4, p=(.35, .35, .2, .1)))]
+    for (x, y, z), color in blocks.items():
+        middle = V((x, y - .8, z)) * size
+        for axis in range(3):
+            for sign in (1, -1):
+                out, a, b = V(), V(), V()
+                out[axis], a[(axis + 1) % 3], b[(axis + 2) % 3] = sign, 1, 1
+                if (x + int(out.x), y + int(out.y), z + int(out.z)) not in blocks:
+                    part.face([middle + (out + a * i + b * j) * size / 2 for i, j in ((1, 1), (-1, 1), (-1, -1), (1, -1))], color, middle)
+
+
+def build_knot():
+    """A gold knot tied round a small world that turns in it, and a gem for each of the six threads."""
+    gold, inlay, light = Crisp("gold", "solid"), Crisp("inlay", "solid"), Crisp("light", "glow")
+    world, shine = Crisp("world", "solid", spin=(0, 24, 0)), Crisp("shine", "translucent")
+    band(gold, inlay, light, knot_path(.45, .33, .13), .105, .085)
+    small_natura(world, .0335)
+    for j, color in enumerate(THREADS):
+        # On the three tips and in the gaps between them, clockwise from the top as in the loom
+        a = math.radians(90 - 60 * j)
+        on_tip = j % 2 == 0
+        p = V((math.cos(a), math.sin(a), 0)) * (.455 if on_tip else .405)
+        size = .052 if on_tip else .04
+        if on_tip:
+            gold.gem(p, .078, .078, 4, lambda i, k: GOLD_LIGHT if k % 2 else GOLD)
+            for side in (1, -1):
+                light.gem(p + V((0, 0, .045 * side)), size, size * .8, 6, lambda i, k, c=color: mix(c, WHITE, .45 if k % 2 else .1))
+        else:
+            light.gem(p, size, size * .72, 6, lambda i, k, c=color: mix(c, WHITE, .45 if k % 2 else .1))
+        shine.gem(p, size * 1.8, size * 1.5, 6, color + (60,))
+    return [gold, inlay, light, world, shine]
+
+
+# ---------------------------------------------------------------- the gate: roots of the World Tree that climb into an arch
 LEAF, LEAF_DARK, LEAF_LIGHT = (108, 198, 68), (52, 122, 44), (168, 236, 108)
 BLOSSOM, BLOSSOM_LIGHT, BLOSSOM_DARK = (255, 172, 214), (255, 222, 239), (238, 128, 190)
 
@@ -258,37 +376,6 @@ def flower(part, glow, centre, size, facing, turn=0.0):
     glow.ico(size * .13, (255, 240, 170), centre + facing * size * .28)
 
 
-def build_knot():
-    solid, glow, shine = Part("cord", "solid", seed=6), Part("light", "glow"), Part("aura", "translucent")
-    n, scale = 96, .128
-    centre = lambda t: V((math.sin(t) + 2 * math.sin(2 * t), math.cos(t) - 2 * math.cos(2 * t), -math.sin(3 * t) * 1.1)) * scale
-    path = [centre(TAU * i / n) for i in range(n + 1)]
-    k = 6
-    rings = []
-    for i in range(n + 1):
-        t = TAU * i / n
-        d = (centre(t + .01) - centre(t - .01)).normalized()
-        s = d.cross(V((0, 0, 1))).normalized()
-        u = s.cross(d)
-        r = .062
-        rings.append([path[i] + s * r * math.cos(TAU * j / k) + u * r * math.sin(TAU * j / k) for j in range(k)])
-    # Two strands wound round each other, with a gold clasp at the outside of each loop
-    def color(i, j):
-        t = i / n * 3 % 1
-        if abs(t - .5) < .055:
-            return GOLD_LIGHT if j % 2 else GOLD
-        return (LEAF, LEAF_LIGHT, LEAF, LEAF_DARK)[(j + i // 2) % 6 // 2 + (1 if (j + i // 2) % 6 == 5 else 0)]
-    solid.loft(rings, color, (False, False))
-    for side in (1, -1):
-        flower(solid, glow, (0, 0, side * .1), .15, V((0, 0, side)), .3)
-    for i in range(3):
-        a = TAU * i / 3 + math.pi / 2
-        glow.gem((math.cos(a) * .45, -math.sin(a) * .45, 0), .035, .024, 4, (190, 255, 140))
-    shine.ico(.24, (108, 198, 68, 26), sub=2)
-    return [solid, glow, shine]
-
-
-# ---------------------------------------------------------------- the gate: roots of the World Tree that climb into an arch
 RADIUS, LEG = 1.24, 1.62
 ARC = LEG + RADIUS * math.pi / 2
 BARK, BARK_LIGHT, BARK_DARK = (196, 170, 128), (232, 212, 170), (128, 100, 70)

@@ -62,7 +62,7 @@ World 1 is locked until you craft your way in. It takes about as much as a first
 | any log | Crafting Table | any log |
 | Stone Bricks | Stone Bricks | Stone Bricks |
 
-**2. Weave a Worldknot of Natura** in it. Six threads meet around a compass:
+**2. Weave a Worldknot of Natura** in it. The loom starts empty, and the book on its left lists the worlds. Point at Natura to see what its knot needs, and click it to see where everything goes:
 
 ![The screen of the Worldloom](docs/worldloom.png)
 
@@ -74,7 +74,7 @@ World 1 is locked until you craft your way in. It takes about as much as a first
 - 8 Cobbled Deepslate
 - a Compass in the middle
 
-Point at a place to see where to find what goes there. *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you.
+Point at a place to see where to find what goes there. Once a world is picked in the book, *Fill* takes everything you have from your inventory and your [backpack](#the-backpack). What is in the loom when you close it comes back to you. The green book button hides the list.
 
 **3. Put the knot on the ground**, somewhere 3 blocks wide and 3 high. It grows into a gate. Walk through it, and World 1 is open to you for good, also after dying: from then on `/mine join` works from everywhere. If you break the gate, you get the knot back. Friends can walk through your gate too.
 

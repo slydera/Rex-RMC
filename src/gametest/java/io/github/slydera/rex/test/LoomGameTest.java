@@ -90,19 +90,19 @@ public class LoomGameTest {
 		pack(player, Map.of(Items.REDSTONE, 10, Items.COPPER_INGOT, 4, Items.CHERRY_SAPLING, 2, Items.COBBLED_DEEPSLATE, 7));
 
 		WorldloomMenu menu = open(helper, player);
-		menu.clickMenuButton(player, WorldloomMenu.FILL);
-		helper.assertFalse(menu.isComplete(), "It was enough deepslate");
+		menu.clickMenuButton(player, Worldknot.NATURA.ordinal());
+		helper.assertTrue(menu.woven() == null, "It was enough deepslate");
 		helper.assertTrue(menu.getSlot(WorldloomMenu.RESULT).getItem().isEmpty(), "There is a knot too early");
 		helper.assertValueEqual(inventory.countItem(Items.TORCH), 12, "torches left");
 		helper.assertValueEqual(Backpack.get(player).count(Items.REDSTONE), 9L, "redstone left in the backpack");
 		helper.assertValueEqual(Backpack.get(player).count(Items.CHERRY_SAPLING), 1L, "saplings left in the backpack");
 
 		inventory.add(new ItemStack(Items.COBBLED_DEEPSLATE, 5));
-		menu.clickMenuButton(player, WorldloomMenu.FILL);
-		helper.assertTrue(menu.isComplete(), "Not complete");
+		menu.clickMenuButton(player, Worldknot.NATURA.ordinal());
+		helper.assertTrue(menu.woven() == Worldknot.NATURA, "Not complete");
 		helper.assertValueEqual(inventory.countItem(Items.COBBLED_DEEPSLATE), 4, "deepslate left");
 		// Again must change nothing
-		menu.clickMenuButton(player, WorldloomMenu.FILL);
+		menu.clickMenuButton(player, Worldknot.NATURA.ordinal());
 		helper.assertValueEqual(inventory.countItem(Items.COBBLED_DEEPSLATE), 4, "deepslate left after another click");
 
 		menu.clicked(WorldloomMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
@@ -122,14 +122,14 @@ public class LoomGameTest {
 		ServerPlayer player = locked(helper);
 		WorldloomMenu menu = open(helper, player);
 		fillThreads(menu);
-		helper.assertTrue(menu.isComplete(), "Not complete");
+		helper.assertTrue(menu.woven() == Worldknot.NATURA, "Not complete");
 
 		for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
 			player.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
 		}
 
 		menu.clicked(WorldloomMenu.RESULT, 0, ContainerInput.QUICK_MOVE, player);
-		helper.assertTrue(menu.isComplete(), "The threads are gone although there was no room for the knot");
+		helper.assertTrue(menu.woven() == Worldknot.NATURA, "The threads are gone although there was no room for the knot");
 		// By hand it works, and doesn't leave a second one
 		menu.clicked(WorldloomMenu.RESULT, 0, ContainerInput.PICKUP, player);
 		helper.assertTrue(menu.getCarried().is(knot()), "The hand has " + menu.getCarried());
@@ -144,7 +144,7 @@ public class LoomGameTest {
 		fillThreads(menu);
 		player.closeContainer();
 
-		for (Worldknot.Thread thread : menu.knot.threads) {
+		for (Worldknot.Thread thread : Worldknot.NATURA.threads) {
 			helper.assertValueEqual(player.getInventory().countItem(thread.item()), thread.count(), thread.id());
 		}
 
@@ -164,7 +164,7 @@ public class LoomGameTest {
 
 		for (int i = 0; i < Worldknot.THREADS; i++) {
 			ItemStack stack = menu.getSlot(i).getItem();
-			boolean diamonds = menu.knot.threads.get(i).item() == Items.DIAMOND;
+			boolean diamonds = Worldknot.NATURA.threads.get(i).item() == Items.DIAMOND;
 			helper.assertTrue(diamonds ? stack.is(Items.DIAMOND) && stack.getCount() == 1 : stack.isEmpty(), "Slot " + i + " has " + stack);
 		}
 
@@ -289,7 +289,7 @@ public class LoomGameTest {
 
 	private static void fillThreads(WorldloomMenu menu) {
 		for (int i = 0; i < Worldknot.THREADS; i++) {
-			Worldknot.Thread thread = menu.knot.threads.get(i);
+			Worldknot.Thread thread = Worldknot.NATURA.threads.get(i);
 			menu.getSlot(i).set(new ItemStack(thread.item(), thread.count()));
 		}
 	}

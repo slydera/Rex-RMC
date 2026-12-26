@@ -17,6 +17,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** The whole way from the crafting table to World 1 and back, as a player does it, with pictures to look at by eye. */
 public class LoomClientGameTest implements FabricClientGameTest {
+	/** Where the book begins, from the left edge of the loom. */
+	private static final int BOOK = -118;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (ClientTests.skips(this)) {
@@ -64,6 +67,15 @@ public class LoomClientGameTest implements FabricClientGameTest {
 			context.waitForScreen(WorldloomScreen.class);
 			context.waitTicks(5);
 			context.takeScreenshot("loom_empty");
+			// Nothing happens until a world is picked in the book
+			fill(context);
+			moveTo(context, BOOK + 50, 32);
+			context.waitTicks(3);
+			context.takeScreenshot("loom_book_tooltip");
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(3);
+			context.takeScreenshot("loom_picked");
 			hover(context, WorldloomMenu.PLACES[4][0], WorldloomMenu.PLACES[4][1]);
 			context.takeScreenshot("loom_tooltip");
 			hover(context, WorldloomMenu.RESULT_X, WorldloomMenu.RESULT_Y);
@@ -93,6 +105,11 @@ public class LoomClientGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> c.gameMode.handleContainerInput(c.player.containerMenu.containerId, WorldloomMenu.RESULT, 0, ContainerInput.QUICK_MOVE, c.player));
 			context.waitTicks(10);
 			context.takeScreenshot("loom_woven");
+			moveTo(context, 17, 108);
+			context.waitTick();
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			context.takeScreenshot("loom_book_closed");
 			context.runOnClient(c -> c.gui.screen().onClose());
 			context.waitTicks(2);
 			context.takeScreenshot("loom_weaving");
@@ -186,11 +203,11 @@ public class LoomClientGameTest implements FabricClientGameTest {
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
-	/** @param x on the screen of the loom, whose size is 176 x 212 */
+	/** @param x on the screen of the loom, whose size is 176 x 212, with the book open on its left */
 	private static void moveTo(ClientGameTestContext context, int x, int y) {
 		double[] target = context.computeOnClient(c -> {
 			double scale = c.getWindow().getGuiScale();
-			return new double[] {((c.gui.screen().width - 176) / 2 + x) * scale, ((c.gui.screen().height - 212) / 2 + y) * scale};
+			return new double[] {((c.gui.screen().width - 176) / 2 + 59 + x) * scale, ((c.gui.screen().height - 212) / 2 + y) * scale};
 		});
 		context.getInput().setCursorPos(target[0], target[1]);
 	}

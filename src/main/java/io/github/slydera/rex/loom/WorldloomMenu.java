@@ -1,5 +1,10 @@
 package io.github.slydera.rex.loom;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.BiPredicate;
+import java.util.stream.IntStream;
+
 import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.RexSounds;
 import io.github.slydera.rex.settings.Settings;
@@ -7,6 +12,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,8 +24,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
-/** Six threads in a ring, a heart in the middle, and the knot that they become. Each slot only takes its own ingredient, and no more than it needs. */
+/**
+ * Six threads in a ring, a heart in the middle, and the knot that they become. The loom weaves the knots of all worlds,
+ * and tells from what is in it which one it will be. Each slot only takes what a knot needs there, and no more than that.
+ */
 public final class WorldloomMenu extends AbstractContainerMenu {
 	/** Where the slots of the threads are on the screen, clockwise from the top, and the heart last. */
 	public static final int[][] PLACES = {{54, 22}, {85, 40}, {85, 76}, {54, 94}, {23, 76}, {23, 40}, {54, 58}};
@@ -27,12 +37,9 @@ public final class WorldloomMenu extends AbstractContainerMenu {
 	public static final int RESULT_X = 134;
 	public static final int RESULT_Y = 58;
 	public static final int INVENTORY_Y = 130;
-	/** The button that takes what is missing from the inventory and the backpack. */
-	public static final int FILL = 0;
 	private static final int INVENTORY = RESULT + 1;
 	private static final int END = INVENTORY + 36;
 
-	public final Worldknot knot = Worldknot.NATURA;
 	private final ContainerLevelAccess access;
 	private final Container threads = new SimpleContainer(Worldknot.THREADS) {
 		@Override
@@ -59,48 +66,58 @@ public final class WorldloomMenu extends AbstractContainerMenu {
 		this.addStandardInventorySlots(inventory, 8, INVENTORY_Y);
 	}
 
-	/** Whether this thread has all that it needs. */
-	public boolean isComplete(int thread) {
-		Worldknot.Thread needed = this.knot.threads.get(thread);
+	/** Whether this thread has all that the knot needs. */
+	public boolean isComplete(Worldknot knot, int thread) {
+		Worldknot.Thread needed = knot.threads.get(thread);
 		ItemStack stack = this.threads.getItem(thread);
 		return needed.matches().test(stack) && stack.getCount() >= needed.count();
 	}
 
-	public boolean isComplete() {
-		for (int i = 0; i < Worldknot.THREADS; i++) {
-			if (!this.isComplete(i)) {
-				return false;
-			}
-		}
+	/** The knot that everything is there for. */
+	public @Nullable Worldknot woven() {
+		return find((knot, i) -> this.isComplete(knot, i));
+	}
 
-		return true;
+	/** The knot that this may become, if there is anything in the loom. */
+	public @Nullable Worldknot begun() {
+		return this.threads.isEmpty() ? null : find((knot, i) -> this.threads.getItem(i).isEmpty() || knot.threads.get(i).matches().test(this.threads.getItem(i)));
+	}
+
+	private static @Nullable Worldknot find(BiPredicate<Worldknot, Integer> fits) {
+		return Arrays.stream(Worldknot.values()).filter(knot -> IntStream.range(0, Worldknot.THREADS).allMatch(i -> fits.test(knot, i))).findFirst().orElse(null);
 	}
 
 	@Override
 	public void slotsChanged(Container container) {
 		if (container == this.threads) {
-			this.result.setItem(0, this.isComplete() ? new ItemStack(Loom.item(this.knot)) : ItemStack.EMPTY);
+			Worldknot knot = this.woven();
+			this.result.setItem(0, knot == null ? ItemStack.EMPTY : new ItemStack(Loom.item(knot)));
 			this.broadcastChanges();
 		}
 	}
 
+	/** Takes what a knot is missing from the inventory and the backpack. The button is the number of the knot. */
 	@Override
 	public boolean clickMenuButton(Player player, int button) {
-		if (button != FILL || !(player instanceof ServerPlayer serverPlayer)) {
+		if (button < 0 || button >= Worldknot.values().length || !(player instanceof ServerPlayer serverPlayer)) {
 			return false;
 		}
 
 		for (int i = 0; i < Worldknot.THREADS; i++) {
-			this.fill(serverPlayer, i);
+			this.fill(serverPlayer, Worldknot.values()[button].threads.get(i), i);
 		}
 
 		return true;
 	}
 
 	/** Takes what the thread still needs from the inventory first and then from the backpack, or as much of it as there is. */
-	private void fill(ServerPlayer player, int index) {
-		Worldknot.Thread thread = this.knot.threads.get(index);
+	private void fill(ServerPlayer player, Worldknot.Thread thread, int index) {
 		Inventory inventory = player.getInventory();
+
+		if (!thread.matches().test(this.threads.getItem(index))) {
+			// It is for another knot
+			inventory.placeItemBackInInventory(this.threads.removeItemNoUpdate(index), Prediction.SERVER_ONLY);
+		}
 
 		for (int i = 0; i < inventory.getNonEquipmentItems().size(); i++) {
 			ItemStack stack = inventory.getItem(i);
@@ -191,21 +208,22 @@ public final class WorldloomMenu extends AbstractContainerMenu {
 	}
 
 	private final class ThreadSlot extends Slot {
-		private final Worldknot.Thread thread;
+		private final List<Worldknot.Thread> threads;
 
 		private ThreadSlot(int index) {
 			super(WorldloomMenu.this.threads, index, PLACES[index][0], PLACES[index][1]);
-			this.thread = WorldloomMenu.this.knot.threads.get(index);
+			this.threads = Arrays.stream(Worldknot.values()).map(knot -> knot.threads.get(index)).toList();
 		}
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			return this.thread.matches().test(stack);
+			return this.threads.stream().anyMatch(thread -> thread.matches().test(stack));
 		}
 
 		@Override
-		public int getMaxStackSize() {
-			return this.thread.count();
+		public int getMaxStackSize(ItemStack stack) {
+			int most = this.threads.stream().filter(thread -> thread.matches().test(stack)).mapToInt(Worldknot.Thread::count).max().orElse(0);
+			return Math.min(most, super.getMaxStackSize(stack));
 		}
 	}
 
@@ -221,15 +239,16 @@ public final class WorldloomMenu extends AbstractContainerMenu {
 
 		@Override
 		public boolean mayPickup(Player player) {
-			return WorldloomMenu.this.isComplete();
+			return WorldloomMenu.this.woven() != null;
 		}
 
 		@Override
-		public void onTake(Player player, ItemStack knot) {
-			knot.onCraftedBy(player, 1);
+		public void onTake(Player player, ItemStack stack) {
+			stack.onCraftedBy(player, 1);
+			Worldknot knot = WorldloomMenu.this.woven();
 
-			for (int i = 0; i < Worldknot.THREADS; i++) {
-				WorldloomMenu.this.threads.removeItem(i, WorldloomMenu.this.knot.threads.get(i).count());
+			for (int i = 0; knot != null && i < Worldknot.THREADS; i++) {
+				WorldloomMenu.this.threads.removeItem(i, knot.threads.get(i).count());
 			}
 
 			WorldloomMenu.this.access.execute((level, pos) -> {
@@ -241,7 +260,7 @@ public final class WorldloomMenu extends AbstractContainerMenu {
 					RexSounds.playAt(serverLevel, crystal, Settings.SOUND_GATES, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.2F);
 				}
 			});
-			super.onTake(player, knot);
+			super.onTake(player, stack);
 		}
 	}
 }
