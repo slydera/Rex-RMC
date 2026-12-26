@@ -62,6 +62,8 @@ loom.runs.named('clientGameTest') {
 	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
 	// -Pores=aesthetium,magma for OreEffectClientGameTest
 	property 'rex.ores', project.findProperty('ores') ?: ''
+	// -Pcaves=frozen,normal for CaveClientGameTest
+	property 'rex.caves', project.findProperty('caves') ?: ''
 	// -Pshaders=Pack.zip plays with Iris and that shader pack, a file in run/shaderpacks. See README.md
 	def shaders = project.findProperty('shaders')
 

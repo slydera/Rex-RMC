@@ -1,0 +1,52 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"north": "rex:block/cave/cave_ice_2_3",
+		"south": "rex:block/cave/cave_ice_1_3",
+		"west": "rex:block/cave/cave_ice_3_3",
+		"east": "rex:block/cave/cave_ice_0_3",
+		"up": "rex:block/cave/cave_ice_top_1_3",
+		"down": "rex:block/cave/cave_ice_1_0",
+		"particle": "rex:block/cave/cave_ice_1_3"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"north": {
+					"texture": "#north",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#south",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#west",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#east",
+					"cullface": "east"
+				},
+				"up": {
+					"texture": "#up",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#down",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

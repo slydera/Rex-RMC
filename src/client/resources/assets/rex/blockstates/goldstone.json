@@ -1,0 +1,196 @@
+{
+	"variants": {
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/goldstone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/goldstone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/goldstone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/goldstone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/goldstone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/goldstone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/goldstone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/goldstone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/goldstone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/goldstone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/goldstone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/goldstone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/goldstone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/goldstone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/goldstone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/goldstone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/goldstone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/goldstone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/goldstone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/goldstone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/goldstone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/goldstone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/goldstone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/goldstone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/goldstone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/goldstone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/goldstone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/goldstone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/goldstone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/goldstone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/goldstone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/goldstone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/goldstone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/goldstone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/goldstone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/goldstone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/goldstone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/goldstone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/goldstone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/goldstone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/goldstone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/goldstone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/goldstone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/goldstone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/goldstone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/goldstone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/goldstone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/goldstone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/goldstone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/goldstone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/goldstone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/goldstone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/goldstone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/goldstone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/goldstone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/goldstone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/goldstone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/goldstone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/goldstone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/goldstone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/goldstone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/goldstone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/goldstone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/goldstone_333"
+		}
+	}
+}

@@ -399,7 +399,7 @@ public class MineGameTest {
 	/** What digging uncovers is rock, or one of the ores of its layer. */
 	static boolean isRockOrOre(ServerLevel level, BlockPos pos, int layer) {
 		BlockState state = level.getBlockState(pos);
-		return WORLD.blueprint().layerOf(state) == layer || OreRolls.tables(WORLD).get(layer).ores.stream().anyMatch(ore -> ore.state(layer) == state);
+		return WORLD.blueprint().layerOf(state) == layer || OreRolls.tables(WORLD).get(layer).entries.stream().anyMatch(entry -> entry.ore().state(layer) == state);
 	}
 
 	/** The top of the ground in the mine. */

@@ -1,0 +1,196 @@
+{
+	"variants": {
+		"x=0,y=0,z=0": {
+			"model": "rex:block/cave/reflectistone_000"
+		},
+		"x=0,y=0,z=1": {
+			"model": "rex:block/cave/reflectistone_001"
+		},
+		"x=0,y=0,z=2": {
+			"model": "rex:block/cave/reflectistone_002"
+		},
+		"x=0,y=0,z=3": {
+			"model": "rex:block/cave/reflectistone_003"
+		},
+		"x=0,y=1,z=0": {
+			"model": "rex:block/cave/reflectistone_010"
+		},
+		"x=0,y=1,z=1": {
+			"model": "rex:block/cave/reflectistone_011"
+		},
+		"x=0,y=1,z=2": {
+			"model": "rex:block/cave/reflectistone_012"
+		},
+		"x=0,y=1,z=3": {
+			"model": "rex:block/cave/reflectistone_013"
+		},
+		"x=0,y=2,z=0": {
+			"model": "rex:block/cave/reflectistone_020"
+		},
+		"x=0,y=2,z=1": {
+			"model": "rex:block/cave/reflectistone_021"
+		},
+		"x=0,y=2,z=2": {
+			"model": "rex:block/cave/reflectistone_022"
+		},
+		"x=0,y=2,z=3": {
+			"model": "rex:block/cave/reflectistone_023"
+		},
+		"x=0,y=3,z=0": {
+			"model": "rex:block/cave/reflectistone_030"
+		},
+		"x=0,y=3,z=1": {
+			"model": "rex:block/cave/reflectistone_031"
+		},
+		"x=0,y=3,z=2": {
+			"model": "rex:block/cave/reflectistone_032"
+		},
+		"x=0,y=3,z=3": {
+			"model": "rex:block/cave/reflectistone_033"
+		},
+		"x=1,y=0,z=0": {
+			"model": "rex:block/cave/reflectistone_100"
+		},
+		"x=1,y=0,z=1": {
+			"model": "rex:block/cave/reflectistone_101"
+		},
+		"x=1,y=0,z=2": {
+			"model": "rex:block/cave/reflectistone_102"
+		},
+		"x=1,y=0,z=3": {
+			"model": "rex:block/cave/reflectistone_103"
+		},
+		"x=1,y=1,z=0": {
+			"model": "rex:block/cave/reflectistone_110"
+		},
+		"x=1,y=1,z=1": {
+			"model": "rex:block/cave/reflectistone_111"
+		},
+		"x=1,y=1,z=2": {
+			"model": "rex:block/cave/reflectistone_112"
+		},
+		"x=1,y=1,z=3": {
+			"model": "rex:block/cave/reflectistone_113"
+		},
+		"x=1,y=2,z=0": {
+			"model": "rex:block/cave/reflectistone_120"
+		},
+		"x=1,y=2,z=1": {
+			"model": "rex:block/cave/reflectistone_121"
+		},
+		"x=1,y=2,z=2": {
+			"model": "rex:block/cave/reflectistone_122"
+		},
+		"x=1,y=2,z=3": {
+			"model": "rex:block/cave/reflectistone_123"
+		},
+		"x=1,y=3,z=0": {
+			"model": "rex:block/cave/reflectistone_130"
+		},
+		"x=1,y=3,z=1": {
+			"model": "rex:block/cave/reflectistone_131"
+		},
+		"x=1,y=3,z=2": {
+			"model": "rex:block/cave/reflectistone_132"
+		},
+		"x=1,y=3,z=3": {
+			"model": "rex:block/cave/reflectistone_133"
+		},
+		"x=2,y=0,z=0": {
+			"model": "rex:block/cave/reflectistone_200"
+		},
+		"x=2,y=0,z=1": {
+			"model": "rex:block/cave/reflectistone_201"
+		},
+		"x=2,y=0,z=2": {
+			"model": "rex:block/cave/reflectistone_202"
+		},
+		"x=2,y=0,z=3": {
+			"model": "rex:block/cave/reflectistone_203"
+		},
+		"x=2,y=1,z=0": {
+			"model": "rex:block/cave/reflectistone_210"
+		},
+		"x=2,y=1,z=1": {
+			"model": "rex:block/cave/reflectistone_211"
+		},
+		"x=2,y=1,z=2": {
+			"model": "rex:block/cave/reflectistone_212"
+		},
+		"x=2,y=1,z=3": {
+			"model": "rex:block/cave/reflectistone_213"
+		},
+		"x=2,y=2,z=0": {
+			"model": "rex:block/cave/reflectistone_220"
+		},
+		"x=2,y=2,z=1": {
+			"model": "rex:block/cave/reflectistone_221"
+		},
+		"x=2,y=2,z=2": {
+			"model": "rex:block/cave/reflectistone_222"
+		},
+		"x=2,y=2,z=3": {
+			"model": "rex:block/cave/reflectistone_223"
+		},
+		"x=2,y=3,z=0": {
+			"model": "rex:block/cave/reflectistone_230"
+		},
+		"x=2,y=3,z=1": {
+			"model": "rex:block/cave/reflectistone_231"
+		},
+		"x=2,y=3,z=2": {
+			"model": "rex:block/cave/reflectistone_232"
+		},
+		"x=2,y=3,z=3": {
+			"model": "rex:block/cave/reflectistone_233"
+		},
+		"x=3,y=0,z=0": {
+			"model": "rex:block/cave/reflectistone_300"
+		},
+		"x=3,y=0,z=1": {
+			"model": "rex:block/cave/reflectistone_301"
+		},
+		"x=3,y=0,z=2": {
+			"model": "rex:block/cave/reflectistone_302"
+		},
+		"x=3,y=0,z=3": {
+			"model": "rex:block/cave/reflectistone_303"
+		},
+		"x=3,y=1,z=0": {
+			"model": "rex:block/cave/reflectistone_310"
+		},
+		"x=3,y=1,z=1": {
+			"model": "rex:block/cave/reflectistone_311"
+		},
+		"x=3,y=1,z=2": {
+			"model": "rex:block/cave/reflectistone_312"
+		},
+		"x=3,y=1,z=3": {
+			"model": "rex:block/cave/reflectistone_313"
+		},
+		"x=3,y=2,z=0": {
+			"model": "rex:block/cave/reflectistone_320"
+		},
+		"x=3,y=2,z=1": {
+			"model": "rex:block/cave/reflectistone_321"
+		},
+		"x=3,y=2,z=2": {
+			"model": "rex:block/cave/reflectistone_322"
+		},
+		"x=3,y=2,z=3": {
+			"model": "rex:block/cave/reflectistone_323"
+		},
+		"x=3,y=3,z=0": {
+			"model": "rex:block/cave/reflectistone_330"
+		},
+		"x=3,y=3,z=1": {
+			"model": "rex:block/cave/reflectistone_331"
+		},
+		"x=3,y=3,z=2": {
+			"model": "rex:block/cave/reflectistone_332"
+		},
+		"x=3,y=3,z=3": {
+			"model": "rex:block/cave/reflectistone_333"
+		}
+	}
+}

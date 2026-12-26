@@ -1,0 +1,98 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"north": "rex:block/cave/voidstone_3_2",
+		"north_glow": "rex:block/cave/voidstone_glow_3_2",
+		"south": "rex:block/cave/voidstone_0_2",
+		"south_glow": "rex:block/cave/voidstone_glow_0_2",
+		"west": "rex:block/cave/voidstone_2_2",
+		"west_glow": "rex:block/cave/voidstone_glow_2_2",
+		"east": "rex:block/cave/voidstone_1_2",
+		"east_glow": "rex:block/cave/voidstone_glow_1_2",
+		"up": "rex:block/cave/voidstone_0_2",
+		"up_glow": "rex:block/cave/voidstone_glow_0_2",
+		"down": "rex:block/cave/voidstone_0_1",
+		"down_glow": "rex:block/cave/voidstone_glow_0_1",
+		"particle": "rex:block/cave/voidstone_0_2"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"faces": {
+				"north": {
+					"texture": "#north",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#south",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#west",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#east",
+					"cullface": "east"
+				},
+				"up": {
+					"texture": "#up",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#down",
+					"cullface": "down"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"light_emission": 15,
+			"shade_direction_override": "up",
+			"faces": {
+				"north": {
+					"texture": "#north_glow",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#south_glow",
+					"cullface": "south"
+				},
+				"west": {
+					"texture": "#west_glow",
+					"cullface": "west"
+				},
+				"east": {
+					"texture": "#east_glow",
+					"cullface": "east"
+				},
+				"up": {
+					"texture": "#up_glow",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#down_glow",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

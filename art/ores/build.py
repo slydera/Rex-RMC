@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LAYERS = ("stone", "basalt", "granite", "diorite", "obsidian", "marble", "mantle", "core")
+LAYERS = ("stone", "basalt", "granite", "diorite", "obsidian", "marble", "mantle", "core", "caves")
 
 
 def main():

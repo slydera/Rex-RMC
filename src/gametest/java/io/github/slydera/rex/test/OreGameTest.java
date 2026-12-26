@@ -3,6 +3,7 @@ package io.github.slydera.rex.test;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -20,12 +21,15 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.cave.Cave;
+import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
+import io.github.slydera.rex.ore.OreFinds;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
@@ -34,6 +38,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -50,7 +56,7 @@ public class OreGameTest {
 	private static final int ROLLS = 1_000_000;
 
 	/** What rolling one layer brought. The times between two finds are in units of the time that was to be expected. */
-	private record Result(Map<Ore, Integer> finds, Map<Ore, Double> longest) {
+	record Result(Map<Ore, Integer> finds, Map<Ore, Double> longest) {
 	}
 
 	@GameTest
@@ -68,7 +74,7 @@ public class OreGameTest {
 
 		for (OreTable table : OreRolls.tables(WORLD)) {
 			Set<String> ids = new HashSet<>();
-			table.ores.forEach(ore -> ids.add(ore.id()));
+			table.entries.forEach(entry -> ids.add(entry.ore().id()));
 			helper.assertValueEqual(ids, layers.get(table.layer), "ores of layer " + table.layer);
 		}
 
@@ -117,8 +123,9 @@ public class OreGameTest {
 			Result result = roll(table, luck, ROLLS);
 			StringBuilder line = new StringBuilder();
 
-			for (Ore ore : table.ores) {
-				double chance = OreTable.chance(ore, luck);
+			for (OreTable.Entry entry : table.entries) {
+				Ore ore = entry.ore();
+				double chance = entry.chance(luck);
 				double expected = chance * ROLLS;
 				int found = result.finds.getOrDefault(ore, 0);
 				line.append(ore.id()).append(' ').append(found).append('/').append(Math.round(expected)).append(' ');
@@ -141,15 +148,15 @@ public class OreGameTest {
 	@GameTest
 	public void luckFindsMore(GameTestHelper helper) {
 		OreTable table = OreRolls.tables(WORLD).getFirst();
-		Ore iron = ore("iron");
-		Ore amber = ore("amber");
-		helper.assertValueEqual(OreTable.chance(iron, 2.0), 2.0 / 55.0, "chance of iron at luck 2");
-		helper.assertValueEqual(OreTable.chance(iron, 40.0), 3.0 / 55.0, "chance of iron at luck 40");
-		helper.assertValueEqual(OreTable.chance(amber, 40.0), 40.0 / 1000.0, "chance of amber at luck 40");
+		OreTable.Entry iron = entry(table, "iron");
+		OreTable.Entry amber = entry(table, "amber");
+		helper.assertValueEqual(iron.chance(2.0), 2.0 / 55.0, "chance of iron at luck 2");
+		helper.assertValueEqual(iron.chance(40.0), 3.0 / 55.0, "chance of iron at luck 40");
+		helper.assertValueEqual(amber.chance(40.0), 40.0 / 1000.0, "chance of amber at luck 40");
 		Result plain = roll(table, 1.0, ROLLS);
 		Result lucky = roll(table, 9.0, ROLLS);
-		double ironRatio = (double) lucky.finds.get(iron) / plain.finds.get(iron);
-		double amberRatio = (double) lucky.finds.get(amber) / plain.finds.get(amber);
+		double ironRatio = (double) lucky.finds.get(iron.ore()) / plain.finds.get(iron.ore());
+		double amberRatio = (double) lucky.finds.get(amber.ore()) / plain.finds.get(amber.ore());
 		helper.assertTrue(Math.abs(ironRatio - 3.0) < 0.15, "Luck 9 finds " + ironRatio + " times as much iron");
 		helper.assertTrue(Math.abs(amberRatio - 9.0) < 1.2, "Luck 9 finds " + amberRatio + " times as much amber");
 		helper.succeed();
@@ -262,20 +269,88 @@ public class OreGameTest {
 		});
 	}
 
-	private static Result roll(OreTable table, double luck, int rolls) {
+	/** The chat hears of an ore when it is mined, not when it comes to light, and only once. */
+	@GameTest(maxTicks = 200)
+	public void rareOresAreToldOfWhenMined(GameTestHelper helper) {
+		List<Component> chat = new ArrayList<>();
+		List<Component> othersChat = new ArrayList<>();
+		ServerPlayer player = join(helper, chat);
+		ServerPlayer other = join(helper, othersChat);
+		ServerLevel level = player.level();
+		TunnelMining.setEnabled(player, false);
+		BlockPos start = farAway(level, 0);
+		player.snapTo(Vec3.atBottomCenterOf(start));
+
+		helper.runAfterDelay(60, () -> {
+			enter(level, start);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+			BlockPos pos = start.east();
+			Ore surreal = Ores.ALL.stream().filter(ore -> ore.tier() == OreTier.SURREAL && ore.layers().contains(0)).findFirst().orElseThrow();
+			Ore mythic = Ores.ALL.stream().filter(ore -> ore.tier() == OreTier.MYTHIC && ore.layers().contains(0)).findFirst().orElseThrow();
+			chat.clear();
+			othersChat.clear();
+
+			OreRolls.reveal(player, pos, surreal, 0);
+			helper.assertTrue(keys(chat).isEmpty(), "Told before it was mined: " + chat);
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat), List.of("message.rex.ore.found"), "chat after a Surreal ore");
+			helper.assertTrue(keys(othersChat).isEmpty(), "Others were told of a Surreal ore: " + othersChat);
+
+			// Put back by the player, it is no find
+			level.setBlockAndUpdate(pos, surreal.state(0));
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat).size(), 1, "messages after mining it again");
+
+			OreRolls.reveal(player, pos, mythic, 0);
+			helper.assertTrue(keys(chat).size() == 1 && keys(othersChat).isEmpty(), "Told before it was mined: " + chat + othersChat);
+			helper.assertTrue(player.gameMode.destroyBlock(pos), "Could not mine");
+			helper.assertValueEqual(keys(chat), List.of("message.rex.ore.found", "message.rex.ore.found"), "chat after a Mythic ore");
+			helper.assertValueEqual(keys(othersChat), List.of("message.rex.ore.found_by"), "chat of the others");
+
+			// In a cave, where the pickaxe mines the block below as well, in the same way as abilities do
+			Cave cave = Caves.byId("frozen");
+			Ore cryotic = ore("cryotic");
+			level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(pos, cave.oreAt(cryotic, pos));
+			OreFinds.add(level, pos, new OreTable.Entry(cryotic, cryotic.rarity()), cave);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RexItems.PRISM_OF_CHAOS));
+			TunnelMining.setEnabled(player, true);
+			chat.clear();
+			othersChat.clear();
+			helper.assertTrue(player.gameMode.destroyBlock(pos.above()) && level.getBlockState(pos).isAir(), "Could not mine the ore below");
+			helper.assertTrue(keys(chat).contains("message.rex.ore.found_cave"), "chat in a cave: " + chat);
+			helper.assertTrue(keys(othersChat).contains("message.rex.ore.found_by_cave"), "chat of the others: " + othersChat);
+
+			// The save keeps those that nobody has mined
+			OreRolls.reveal(player, pos, surreal, 0);
+			helper.assertTrue(OreFinds.isSaved(level, pos), "The save forgets the ore");
+			level.removeBlock(pos, false);
+			PrismGameTest.leave(player);
+			PrismGameTest.leave(other);
+			helper.succeed();
+		});
+	}
+
+	/** What the chat says about ores. */
+	private static List<String> keys(List<Component> chat) {
+		return chat.stream().map(message -> message.getContents() instanceof TranslatableContents text ? text.getKey() : message.getString()).filter(key -> key.startsWith("message.rex.ore")).toList();
+	}
+
+	static Result roll(OreTable table, double luck, int rolls) {
 		// Always the same numbers, so that the test can't fail by chance
-		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(table.layer + 1);
+		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(table.cave == null ? table.layer + 1 : table.cave.rarity() * 100L);
 		OreDroughts droughts = new OreDroughts();
 		Map<Ore, Integer> finds = new HashMap<>();
 		Map<Ore, Double> longest = new HashMap<>();
 		Map<Ore, Integer> last = new HashMap<>();
 
 		for (int i = 0; i < rolls; i++) {
-			Ore ore = table.roll(luck, droughts, random.nextDouble());
+			OreTable.Entry entry = table.roll(luck, droughts, random.nextDouble());
 
-			if (ore != null) {
+			if (entry != null) {
+				Ore ore = entry.ore();
 				finds.merge(ore, 1, Integer::sum);
-				longest.merge(ore, (i - last.getOrDefault(ore, 0)) * OreTable.chance(ore, luck), Math::max);
+				longest.merge(ore, (i - last.getOrDefault(ore, 0)) * entry.chance(luck), Math::max);
 				last.put(ore, i);
 			}
 		}
@@ -283,12 +358,20 @@ public class OreGameTest {
 		return new Result(finds, longest);
 	}
 
-	private static Ore ore(String id) {
+	static Ore ore(String id) {
 		return Ores.ALL.stream().filter(ore -> ore.id().equals(id)).findFirst().orElseThrow();
 	}
 
-	private static ServerPlayer join(GameTestHelper helper) {
-		ServerPlayer player = PrismGameTest.player(helper);
+	private static OreTable.Entry entry(OreTable table, String id) {
+		return table.entries.stream().filter(entry -> entry.ore().id().equals(id)).findFirst().orElseThrow();
+	}
+
+	static ServerPlayer join(GameTestHelper helper) {
+		return join(helper, new ArrayList<>());
+	}
+
+	static ServerPlayer join(GameTestHelper helper, List<Component> chat) {
+		ServerPlayer player = PrismGameTest.player(helper, chat);
 		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
 		player.hasChangedDimension();
 		player.setNoGravity(true);
@@ -296,13 +379,13 @@ public class OreGameTest {
 	}
 
 	/** In the middle of a layer, where nothing was ever dug, also not by an earlier run. */
-	private static BlockPos farAway(ServerLevel level, int layer) {
+	static BlockPos farAway(ServerLevel level, int layer) {
 		WorldBlueprint blueprint = WORLD.blueprint();
 		return new BlockPos(5000 + 64 * level.getRandom().nextInt(10_000), Math.min(blueprint.layerTop() - layer * 64 - 32, blueprint.rockTop() - 8), 5000);
 	}
 
 	/** Makes a room for the player in rock that nobody has seen. */
-	private static void enter(ServerLevel level, BlockPos pos) {
+	static void enter(ServerLevel level, BlockPos pos) {
 		// The world may not have caught up with the player yet
 		for (int x = -16; x <= 64; x += 16) {
 			for (int z = -16; z <= 16; z += 16) {

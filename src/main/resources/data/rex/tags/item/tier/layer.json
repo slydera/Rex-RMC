@@ -54,6 +54,14 @@
 		"minecraft:sulfur_spike",
 		"minecraft:obsidian",
 		"minecraft:red_concrete",
-		"minecraft:shroomlight"
+		"minecraft:shroomlight",
+		"rex:cave_ice",
+		"rex:reflectistone",
+		"rex:crystallized_stone",
+		"rex:celestone",
+		"rex:etherstone",
+		"rex:prismatistone",
+		"rex:voidstone",
+		"rex:goldstone"
 	]
 }
