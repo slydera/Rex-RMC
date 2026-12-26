@@ -1,5 +1,7 @@
 package io.github.slydera.rex.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MineProtection;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.RexSettings;
@@ -33,5 +35,12 @@ abstract class PlayerMixin {
 		if (MineWorld.of(((Player) (Object) this).level()) != null && !((Object) this instanceof ServerPlayer player && !RexSettings.of(player).on(Settings.NO_FALL_DAMAGE))) {
 			info.setReturnValue(false);
 		}
+	}
+
+	/** Without this, players on the islands would be slower while they jump than while they run. */
+	@ModifyReturnValue(method = "getFlyingSpeed", at = @At("RETURN"))
+	private float rex$jumpAsFastAsRunning(float speed) {
+		Player player = (Player) (Object) this;
+		return !player.getAbilities().flying && IslandMovement.isFast(player) ? speed * (float) IslandMovement.SPEED : speed;
 	}
 }
