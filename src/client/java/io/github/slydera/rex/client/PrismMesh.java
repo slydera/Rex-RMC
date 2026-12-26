@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.util.GsonHelper;
 
 /** A mesh from {@code assets/rex/prism_meshes}, unpacked into flat arrays grouped by layer. */
-final class PrismMesh {
+public final class PrismMesh {
 	private static final int VERTEX_NUMBERS = 10;
 	private static final int QUAD_NUMBERS = VERTEX_NUMBERS * 4;
 
@@ -28,7 +28,7 @@ final class PrismMesh {
 		this.corners = corners;
 	}
 
-	Part[] parts(Layer layer) {
+	public Part[] parts(Layer layer) {
 		return this.parts.get(layer);
 	}
 
@@ -139,7 +139,7 @@ final class PrismMesh {
 		return corners;
 	}
 
-	enum Layer {
+	public enum Layer {
 		SOLID,
 		GLOW,
 		TRANSLUCENT;
@@ -161,8 +161,8 @@ final class PrismMesh {
 	 * @param times when each quad appears while the mesh grows, from 0 to 1 and in order. Without it, all appear evenly
 	 * @param pulse whether light runs through it, in the order of {@code times}
 	 */
-	record Part(float[] geometry, int[] colors, boolean tinted, boolean rainbow, Vector3f spin, Vector3f pivot, float @Nullable [] times, boolean pulse) {
-		static final int STRIDE = 6;
+	public record Part(float[] geometry, int[] colors, boolean tinted, boolean rainbow, Vector3f spin, Vector3f pivot, float @Nullable [] times, boolean pulse) {
+		public static final int STRIDE = 6;
 
 		boolean spins() {
 			return this.spin.lengthSquared() > 0.0F;

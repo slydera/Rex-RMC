@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.OverShaders;
+import io.github.slydera.rex.client.PrismMesh;
+import io.github.slydera.rex.client.PrismMeshes;
 import io.github.slydera.rex.client.ShaderPacks;
 import io.github.slydera.rex.loom.WorldGateBlockEntity;
 import io.github.slydera.rex.mine.MineWorld;
@@ -19,24 +21,23 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * The view of the world behind a gate, seen from one side. It is no flat picture. What is painted on the surface depends
- * on where the camera is, so that sky, island and mist float at their own distances behind the gate, as if through a
- * window. Threads of light swirl in from the rim. Shader packs would burn it out, so with one it is drawn on top of their
- * picture.
+ * The view of the world behind a gate, seen from one side: a sky, a bank of clouds and a landscape, each at its own
+ * distance, as if through a window. Threads of light swirl along the rim. Shader packs would burn it out, so with one it is
+ * drawn on top of their picture.
  *
  * @param open how much of the opening it fills, from 0 to 1
  */
 record GateView(MineWorld world, float open, float side, Vector3f camera, float seconds) {
 	private static final Identifier THREADS = RexMod.id("textures/gui/loom/threads.png");
 	private static final Identifier MIST = RexMod.id("textures/gui/loom/mist.png");
-	private static final float MIDDLE_Y = (float) WorldGateBlockEntity.RING_Y;
+	static final float MIDDLE_Y = (float) WorldGateBlockEntity.RING_Y;
 	/** A little more than the opening, so that its edge is hidden in the ring. */
-	private static final float RADIUS = 1.5F;
+	static final float RADIUS = 1.5F;
 	private static final float FLOOR = 0.06F;
 	private static final int RINGS = 12;
 	private static final int STEPS = 48;
 	/** Closer than this, the view would run off its pictures. */
-	private static final float CLOSEST = 0.7F;
+	static final float CLOSEST = 0.7F;
 	private static final int WARM = 0xFFF0B8;
 
 	private interface Paint {
@@ -51,23 +52,25 @@ record GateView(MineWorld world, float open, float side, Vector3f camera, float 
 
 	void submit(PoseStack poseStack, SubmitNodeCollector collector) {
 		Identifier sky = RexMod.id("textures/gui/loom/sky_" + this.world.id + ".png");
-		Identifier island = RexMod.id("textures/gui/worlds/" + this.world.id + ".png");
-		float bob = Mth.sin(this.seconds * 0.7F) * 0.12F;
+		PrismMesh landscape = PrismMeshes.get("world_view_" + this.world.id);
 		int accent = WorldGateRenderer.bright(this.world.rgb);
 		// All of it is white for a moment when the gate opens
 		float flash = 1.0F - this.open;
 
-		this.layer(poseStack, collector, sky, false, 0.0F, (ring, angle) -> 0xFFFFFFFF, this.far(11.0F, 21.0F, 1.6F, this.seconds * 0.0015F, false));
-		this.layer(poseStack, collector.order(1), island, true, 0.01F, (ring, angle) -> 0xFFFFFFFF, this.far(4.6F, 6.5F, 0.35F + bob, 0.0F, true));
-		this.layer(poseStack, collector.order(2), MIST, true, 0.02F, (ring, angle) -> 0x90FFFFFF, this.far(3.4F, 7.0F, -2.7F, this.seconds * 0.012F, false));
-		this.layer(poseStack, collector.order(3), MIST, true, 0.03F, (ring, angle) -> 0x50FFFFFF, this.far(1.6F, 4.4F, -1.9F, 0.4F - this.seconds * 0.02F, false));
-		this.layer(poseStack, collector.order(4), THREADS, true, 0.04F, (ring, angle) -> glow(ring * ring * ring * 0.95F, accent),
+		this.layer(poseStack, collector, sky, false, 0.0F, (ring, angle) -> 0xFFFFFFFF, this.far(60.0F, 80.0F, 11.0F, this.seconds * 0.0006F));
+		this.layer(poseStack, collector.order(1), MIST, true, 0.004F, (ring, angle) -> 0x90FFFFFF, this.far(45.0F, 60.0F, -8.0F, this.seconds * 0.003F));
+
+		if (landscape != null) {
+			draw(poseStack, collector.order(2), RenderTypes.beaconBeam(WorldGateRenderer.WHITE, false), (pose, buffer) -> new GateScene(pose, buffer, this).draw(landscape));
+		}
+
+		this.layer(poseStack, collector.order(3), THREADS, true, 0.09F, (ring, angle) -> glow(Mth.square(Mth.square(ring)) * ring * 0.75F, accent),
 				(x, y, ring, turn) -> new float[] {turn * 2.0F + ring * 0.55F - this.seconds * 0.035F, ring * 0.9F + this.seconds * 0.09F});
-		this.layer(poseStack, collector.order(5), THREADS, true, 0.05F, (ring, angle) -> glow(Mth.square(Mth.square(ring)) * 0.9F, WARM),
+		this.layer(poseStack, collector.order(4), THREADS, true, 0.095F, (ring, angle) -> glow(Mth.cube(Mth.square(ring)) * 0.8F, WARM),
 				(x, y, ring, turn) -> new float[] {turn * 3.0F + ring * 0.8F - this.seconds * 0.06F, 0.5F + ring * 0.7F + this.seconds * 0.13F});
-		this.layer(poseStack, collector.order(6), WorldGateRenderer.WHITE, true, 0.06F, (ring, angle) -> {
-			float rim = Mth.square(Math.max(0.0F, (ring - 0.72F) / 0.28F));
-			return ARGB.color(Math.clamp(rim * 0.55F + flash, 0.0F, 1.0F), ARGB.srgbLerp(flash, accent, 0xFFFFFF));
+		this.layer(poseStack, collector.order(5), WorldGateRenderer.WHITE, true, 0.1F, (ring, angle) -> {
+			float rim = Mth.square(Math.max(0.0F, (ring - 0.78F) / 0.22F));
+			return ARGB.color(Math.clamp(rim * 0.4F + flash, 0.0F, 1.0F), ARGB.srgbLerp(flash, accent, 0xFFFFFF));
 		}, (x, y, ring, turn) -> new float[] {0.5F, 0.5F});
 	}
 
@@ -76,22 +79,20 @@ record GateView(MineWorld world, float open, float side, Vector3f camera, float 
 	}
 
 	/**
-	 * A picture behind the gate.
+	 * A picture behind the gate, which repeats to the sides.
 	 *
 	 * @param distance how far behind it
 	 * @param size     of the whole picture there
 	 * @param height   of its middle there
-	 * @param drift    how far it has moved to the side, in pictures. It repeats, unless it is a single thing
+	 * @param drift    how far it has moved to the side, in pictures
 	 */
-	private Place far(float distance, float size, float height, float drift, boolean single) {
+	private Place far(float distance, float size, float height, float drift) {
 		float reach = distance / Math.max(Math.abs(this.camera.z), CLOSEST);
-		// A single thing follows the camera a bit, so that it can also be seen from the side
-		float eye = single ? this.camera.x * 0.45F : this.camera.x;
 		return (x, y, ring, turn) -> {
 			// Where the line from the camera through this point meets the picture
-			float u = 0.5F + (x + (x - eye) * reach) * this.side / size + drift;
+			float u = 0.5F + (x + (x - this.camera.x) * reach) * this.side / size + drift;
 			float v = 0.5F - (y + (y - this.camera.y) * reach - height) / size;
-			return new float[] {single ? Math.clamp(u, 0.0F, 1.0F) : u, Math.clamp(v, 0.004F, 0.996F)};
+			return new float[] {u, Math.clamp(v, 0.004F, 0.996F)};
 		};
 	}
 

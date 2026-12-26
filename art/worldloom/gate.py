@@ -4,6 +4,7 @@ world_gate          the ring, its six gems and the floor. What is tinted takes t
 world_gate_halo     signs of light that turn around it
 world_gate_natura   the World Tree that climbs the ring, and the ground it brought along
 world_gate_natura_bloom   its crown
+world_view_natura   what lies behind it, see view.py
 
 The faces are in the order in which they appear when the gate grows. The knot itself sits on top, see WorldGateRenderer.
 """
@@ -11,6 +12,7 @@ import math
 
 import numpy as np
 
+import view
 from build_prism import V, TAU, mix
 from shapes import GOLD, GOLD_DARK, GOLD_LIGHT, THREADS, WHITE, Crisp, voxels
 
@@ -428,4 +430,5 @@ def build_islets():
 
 def build():
     grown, crown = build_natura()
-    return {"world_gate": build_frame(), "world_gate_halo": build_halo(), "world_gate_natura": list(grown), "world_gate_natura_bloom": list(crown) + build_islets()}
+    return {"world_gate": build_frame(), "world_gate_halo": build_halo(), "world_gate_natura": list(grown), "world_gate_natura_bloom": list(crown) + build_islets(),
+            "world_view_natura": view.build(MIDDLE.y, INNER + .03)}
