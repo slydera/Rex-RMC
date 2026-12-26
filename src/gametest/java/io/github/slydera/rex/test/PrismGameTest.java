@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Queue;
+import java.util.WeakHashMap;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
@@ -657,6 +659,8 @@ public class PrismGameTest {
 	}
 
 	/** A connected survival player in a two block high gap, holding the pickaxe and looking along +Z at the middle. */
+	private static final Map<ServerPlayer, Queue<Object>> SENT = new WeakHashMap<>();
+
 	static ServerPlayer player(GameTestHelper helper) {
 		return player(helper, new ArrayList<>());
 	}
@@ -675,8 +679,9 @@ public class PrismGameTest {
 			}
 		};
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
-		new EmbeddedChannel(connection);
+		EmbeddedChannel channel = new EmbeddedChannel(connection);
 		level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+		SENT.put(player, channel.outboundMessages());
 		player.setGameMode(GameType.SURVIVAL);
 		BlockPos feet = helper.absolutePos(MIDDLE.offset(0, -1, -3));
 		level.removeBlock(feet, false);
@@ -684,6 +689,11 @@ public class PrismGameTest {
 		player.snapTo(Vec3.atBottomCenterOf(feet), 0.0F, 0.0F);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RexItems.PRISM_OF_CHAOS));
 		return player;
+	}
+
+	/** Everything that the game of this player was sent. */
+	static Queue<Object> sent(ServerPlayer player) {
+		return SENT.get(player);
 	}
 
 	static void leave(ServerPlayer player) {

@@ -23,8 +23,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -280,8 +282,12 @@ public class MineGameTest {
 			helper.assertTrue(MineCapacity.filled(level, WORLD) > 0.0, "Mining did not count");
 			visitor.snapTo(WORLD.spawn.add(2.0, 0.0, 0.0));
 			MineCapacity.setFilled(level, WORLD, 1.0);
+			PrismGameTest.sent(digger).clear();
+			PrismGameTest.sent(visitor).clear();
 
 			helper.runAfterDelay(3, () -> {
+				helper.assertValueEqual(beeps(digger), 1L, "beeps where the digger is now");
+				helper.assertValueEqual(beeps(visitor), 1L, "beeps where the visitor is");
 				helper.assertTrue(digger.position().distanceTo(WORLD.spawn) < 1.0, "The digger is still in the mine at " + digger.position());
 				helper.assertTrue(visitor.position().distanceTo(WORLD.spawn) > 1.0, "The visitor was moved too");
 			});
@@ -297,6 +303,11 @@ public class MineGameTest {
 				finish(helper, digger);
 			});
 		});
+	}
+
+	private static long beeps(ServerPlayer player) {
+		return PrismGameTest.sent(player).stream().filter(packet -> packet instanceof ClientboundSoundPacket sound && sound.getSound().value() == SoundEvents.NOTE_BLOCK_BIT.value()
+				&& player.position().distanceTo(new Vec3(sound.getX(), sound.getY(), sound.getZ())) < 1.0).count();
 	}
 
 	@GameTest

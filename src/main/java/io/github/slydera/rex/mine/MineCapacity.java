@@ -128,15 +128,22 @@ public final class MineCapacity {
 			int capacity = capacity(level);
 			boolean isDue = RESET_DUE.remove(world) || capacity > 0 && state.mined() >= capacity;
 
-			if (!state.resetting() && isDue) {
+			boolean isStarting = !state.resetting() && isDue;
+
+			if (isStarting) {
 				state.startReset();
 				CaveBuilder.stop(level);
 				OreFinds.clear(level);
-				level.players().forEach(MineTravel::announceReset);
 			}
 
 			if (state.resetting()) {
 				clear(level, world);
+
+				if (isStarting) {
+					// Only now that everybody is where they stay, or they would hear it from far away
+					level.players().forEach(MineTravel::announceReset);
+				}
+
 				refill(level, world, state);
 			} else {
 				EndlessRock.tick(level, world);

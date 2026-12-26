@@ -56,7 +56,7 @@ The tier of each item is set by the tags in [`data/rex/tags/item/tier`](src/main
 **World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each, with [ores](#the-ores) in all of them.
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
-- **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
+- **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. A short beep tells everyone in that world. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
 - The mine glows by itself, so you don't need torches. Press **N** (changeable in Controls) for night vision, which stays on until you leave the world.
 - On the island you run and jump **twice as fast**, and you can **jump again in the air**: press jump a second time for a boost upwards and to where you are walking. Both end at the edge of the mine and don't work in it. The numbers are in [`IslandMovement.java`](src/main/java/io/github/slydera/rex/mine/IslandMovement.java).
 - A box above the hotbar shows the name of the block under your crosshair, in the colour of its rarity.
@@ -137,7 +137,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 
 `/rex panel` opens it for operators, and in single player when the world allows cheats. It has about 200 settings:
 
-- **Abilities:** the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
+- **Abilities:** choose a pickaxe first, for now the Prism of Chaos. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck and reach, tunnel mining, and what Chaotization needs and does.
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
 - **Mine:** how many blocks can be mined before it resets, hunger, fall damage, and the speed and double jump on the island.
@@ -147,7 +147,7 @@ At the top you choose who a change is for: **Only me**, **Everyone**, or another
 
 Drag a slider, or click a number to type one (`10k` works too). The normal value is in the middle of each slider. What is changed turns yellow, and the arrow next to it sets it back. A chance or rarity of 0 means never. Changes count right away and are saved with the world.
 
-**In the code:** [`Settings.java`](src/main/java/io/github/slydera/rex/settings/Settings.java) lists every setting. The normal values are the constants in `PrismConfig`, `CaveRolls`, `CaveShape` and so on, so change those to change the mod itself. The server checks who may change something and keeps every value within its limits.
+**In the code:** [`Settings.java`](src/main/java/io/github/slydera/rex/settings/Settings.java) lists every setting, and [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) every pickaxe that can be chosen. The normal values are the constants in `PrismConfig`, `CaveRolls`, `CaveShape` and so on, so change those to change the mod itself. The server checks who may change something and keeps every value within its limits.
 
 ## Trying it out
 

@@ -9,15 +9,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
-import io.github.slydera.rex.Ability;
 import io.github.slydera.rex.OreTier;
-import io.github.slydera.rex.RexActions;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.client.panel.SettingList.ButtonRow;
+import io.github.slydera.rex.client.panel.SettingList.CardRow;
 import io.github.slydera.rex.client.panel.SettingList.Choice;
+import io.github.slydera.rex.client.panel.SettingList.Fold;
 import io.github.slydera.rex.client.panel.SettingList.Heading;
 import io.github.slydera.rex.client.panel.SettingList.Row;
 import io.github.slydera.rex.client.panel.SettingList.SettingRow;
@@ -27,6 +28,7 @@ import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.AdminPanel;
 import io.github.slydera.rex.settings.PanelPayloads;
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -53,6 +55,8 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 	private static final int TITLE_HEIGHT = 22;
 	private static final int PAD = 6;
 	private static final int SIDE_WIDTH = 64;
+	/** The line that names the chosen pickaxe. */
+	private static final int CHOSEN_HEIGHT = 22;
 	private static final int RED = 0xFFFF5A5A;
 	private static final int PLAIN = 0x6A45C4;
 	/** How long the question whether one is sure stays. */
@@ -60,9 +64,14 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 	// Kept while the game runs, so that the panel opens the way it was left
 	private static Tab tab = Tab.ABILITIES;
+	/** The only section of a pickaxe that shows its settings, so that the names of all of them fit on the screen. */
+	private static String open = "";
 	private static int caveType;
 	private static int caveSize;
 
+	/** Whose abilities show. Null as long as none is chosen, which is so each time that the panel opens. */
+	private @Nullable Pickaxe pickaxe;
+	private StyledButton back;
 	private Optional<UUID> target;
 	private List<PanelPayloads.Person> players;
 	private Map<String, Double> everyone;
@@ -125,12 +134,12 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		int sideX = this.left + PAD;
 
 		for (Tab value : Tab.values()) {
-			this.addRenderableWidget(new StyledButton(sideX, contentY + value.ordinal() * 19, SIDE_WIDTH, 17, () -> RexStyle.translated("panel.tab." + value.id), () -> this.show(value))
+			this.addRenderableWidget(new StyledButton(sideX, contentY + value.ordinal() * 19, SIDE_WIDTH, 17, () -> RexStyle.translated("panel.tab." + value.id), () -> this.show(value, null))
 					.selectedWhen(() -> tab == value && this.search.getValue().isBlank()));
 		}
 
 		StyledButton resetPage = this.addRenderableWidget(new StyledButton(sideX, bottom - 31, SIDE_WIDTH, 14,
-				() -> this.sureLabel("reset_page"), () -> this.ask("reset_page", () -> this.reset(tab.id))));
+				() -> this.sureLabel("reset_page"), () -> this.ask("reset_page", () -> this.reset(this.pickaxe == null ? tab.id : this.pickaxe.place()))));
 		resetPage.setTooltip(Tooltip.create(Component.translatable("gui.rex.panel.reset_page.tooltip")));
 		resetPage.active = tab != Tab.TOOLS;
 		this.addRenderableWidget(new StyledButton(sideX, bottom - 14, SIDE_WIDTH, 14,
@@ -145,12 +154,26 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		this.search.addFormatter((text, offset) -> RexStyle.text(text).getVisualOrderText());
 		this.search.setValue(query);
 		this.search.setResponder(text -> {
-			this.list.setRows(this.rows());
+			this.arrange();
 			this.list.setScroll(0.0);
 		});
+		this.back = this.addRenderableWidget(new StyledButton(listX, contentY + 19, 74, 17, () -> RexStyle.translated("panel.back"), () -> this.show(Tab.ABILITIES, null)));
 		this.list = this.addRenderableWidget(new SettingList(this.font, listX, contentY + 18, listWidth, bottom - contentY - 18, this));
-		this.list.setRows(this.rows());
+		this.arrange();
 		this.list.setScroll(scroll);
+	}
+
+	/** The settings of a pickaxe have a line above them with its name and the way back. */
+	private boolean showsPickaxe() {
+		return this.pickaxe != null && this.search.getValue().isBlank();
+	}
+
+	private void arrange() {
+		int top = this.top + TITLE_HEIGHT + PAD + 18 + (this.showsPickaxe() ? CHOSEN_HEIGHT : 0);
+		this.back.visible = this.showsPickaxe();
+		this.list.setY(top);
+		this.list.setHeight(this.top + this.windowHeight - PAD - top);
+		this.list.setRows(this.rows());
 	}
 
 	private int searchWidth(int listWidth) {
@@ -192,10 +215,11 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		ClientPlayNetworking.send(new PanelPayloads.View(whose));
 	}
 
-	private void show(Tab value) {
+	private void show(Tab value, @Nullable Pickaxe chosen) {
 		this.list.commit();
-		this.scrolls.put(tab, this.list.scroll());
+		this.scrolls.put(tab, this.pickaxe == null ? this.list.scroll() : 0.0);
 		tab = value;
+		this.pickaxe = chosen;
 		this.list = null;
 		this.search.setResponder(text -> {
 		});
@@ -241,16 +265,32 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		List<Row> rows = new ArrayList<>();
 		String section = "";
 
+		if (query.isEmpty() && this.pickaxe != null) {
+			this.pickaxe.sections.forEach(id -> this.addFolded(rows, id));
+			return rows;
+		}
+
+		if (query.isEmpty() && tab == Tab.ABILITIES) {
+			rows.add(heading("choose_pickaxe"));
+
+			for (Pickaxe choice : Pickaxe.values()) {
+				rows.add(new CardRow(choice.stack(), RexStyle.styled(choice.displayName()), RexStyle.translated("panel.abilities", choice.abilities.size()),
+						() -> this.countChanged(setting -> Pickaxe.of(setting) == choice), () -> this.show(Tab.ABILITIES, choice)));
+			}
+		}
+
 		for (Setting setting : Settings.ALL) {
 			Component heading = sectionName(setting);
 
-			if (query.isEmpty() ? !setting.page.id.equals(tab.id) : !matches(setting, heading, query)) {
+			if (query.isEmpty() ? !setting.page.id.equals(tab.id) || Pickaxe.of(setting) != null : !matches(setting, heading, query)) {
 				continue;
 			}
 
 			if (!section.equals(setting.page.id + setting.section)) {
 				section = setting.page.id + setting.section;
-				rows.add(new Heading(heading, tier(setting) == null ? PLAIN : tier(setting).rgb));
+				Pickaxe owner = Pickaxe.of(setting);
+				Component text = owner == null ? heading : RexStyle.translated("panel.section.of_pickaxe", heading, upperCase(owner.displayName()));
+				rows.add(new Heading(text, tier(setting) == null ? PLAIN : tier(setting).rgb, null));
 			}
 
 			rows.add(new SettingRow(setting, RexStyle.styled(setting.name()), icon(setting)));
@@ -259,15 +299,38 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		return rows;
 	}
 
+	private void addFolded(List<Row> rows, String section) {
+		List<Setting> settings = Settings.ALL.stream().filter(setting -> Pickaxe.of(setting) == this.pickaxe && setting.section.equals(section)).toList();
+		boolean isOpen = open.equals(section);
+		rows.add(new Heading(RexStyle.translated("panel.section." + section), PLAIN, new Fold(isOpen, () -> this.countChanged(settings::contains), () -> {
+			open = isOpen ? "" : section;
+			this.arrange();
+			this.list.reveal(this.pickaxe.sections.indexOf(section));
+		})));
+
+		if (isOpen) {
+			settings.forEach(setting -> rows.add(new SettingRow(setting, RexStyle.styled(setting.name()), ItemStack.EMPTY)));
+		}
+	}
+
 	/** Every word has to be in the name of the page, the section or the setting. */
 	private static boolean matches(Setting setting, Component heading, String query) {
-		String text = String.join(" ", Component.translatable("gui.rex.panel.tab." + setting.page.id).getString(), heading.getString(), setting.name().getString()).toLowerCase(Locale.ROOT);
+		Pickaxe pickaxe = Pickaxe.of(setting);
+		String text = String.join(" ", pickaxe == null ? "" : pickaxe.displayName().getString(), Component.translatable("gui.rex.panel.tab." + setting.page.id).getString(), heading.getString(), setting.name().getString()).toLowerCase(Locale.ROOT);
 		return Arrays.stream(query.split("\\s+")).allMatch(text::contains);
+	}
+
+	private static String upperCase(Component text) {
+		return text.getString().toUpperCase(Locale.ROOT);
+	}
+
+	private int countChanged(Predicate<Setting> which) {
+		return (int) Settings.ALL.stream().filter(which).filter(this::isChanged).count();
 	}
 
 	private static Component sectionName(Setting setting) {
 		OreTier tier = tier(setting);
-		return tier == null ? RexStyle.translated("panel.section." + setting.section) : RexStyle.translated("panel.section.tier", tier.displayName().getString().toUpperCase(Locale.ROOT));
+		return tier == null ? RexStyle.translated("panel.section." + setting.section) : RexStyle.translated("panel.section.tier", upperCase(tier.displayName()));
 	}
 
 	/** Of an ore, or of all ores of a tier. */
@@ -292,21 +355,23 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 	private List<Row> tools() {
 		List<Row> rows = new ArrayList<>();
-		rows.add(heading("tools_abilities"));
-		List<Choice> abilities = new ArrayList<>();
 
-		for (Ability ability : Ability.values()) {
-			abilities.add(this.abilityButton(ability.id));
+		for (Pickaxe owner : Pickaxe.values()) {
+			rows.add(new Heading(RexStyle.text(upperCase(owner.displayName())), PLAIN, null));
+			List<Choice> abilities = owner.abilities.stream().map(this::abilityButton).toList();
+
+			for (int i = 0; i < abilities.size(); i += 3) {
+				rows.add(new ButtonRow(abilities.subList(i, Math.min(i + 3, abilities.size()))));
+			}
+
+			if (owner.charges) {
+				rows.add(new ButtonRow(List.of(
+						button("charge", () -> this.act(AdminPanel.CHARGE, "", false)),
+						button("chaotize", () -> this.act(AdminPanel.CHAOTIZE, "", true)))));
+			}
+
+			rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
 		}
-
-		abilities.add(2, this.abilityButton(RexActions.BEAM));
-		rows.add(new ButtonRow(List.copyOf(abilities.subList(0, 3))));
-		rows.add(new ButtonRow(List.copyOf(abilities.subList(3, abilities.size()))));
-
-		rows.add(heading("chaos"));
-		rows.add(new ButtonRow(List.of(
-				button("charge", () -> this.act(AdminPanel.CHARGE, "", false)),
-				button("chaotize", () -> this.act(AdminPanel.CHAOTIZE, "", true)))));
 
 		rows.add(heading("tools_cave"));
 		rows.add(new ButtonRow(List.of(
@@ -318,14 +383,13 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 		rows.add(heading("tools_mine"));
 		rows.add(new ButtonRow(List.of(
-				button("pickaxe", () -> this.act(AdminPanel.PICKAXE, "", false)),
 				new Choice(() -> this.sureLabel("tool.reset_mine"), Component.translatable("gui.rex.panel.tool.reset_mine.about"),
 						() -> this.ask("tool.reset_mine", () -> this.act(AdminPanel.RESET_MINE, "", true))))));
 		return rows;
 	}
 
 	private static Heading heading(String section) {
-		return new Heading(RexStyle.translated("panel.section." + section), PLAIN);
+		return new Heading(RexStyle.translated("panel.section." + section), PLAIN, null);
 	}
 
 	private static Choice button(String id, Runnable action) {
@@ -439,6 +503,13 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		Component whose = this.target.isEmpty() ? RexStyle.translated("panel.for.everyone") : this.other() == null ? RexStyle.translated("panel.for.me") : RexStyle.translated("panel.for.player", this.other().name());
 		Component text = RexStyle.fit(this.font, whose, width);
 		graphics.text(this.font, text, this.list.getRight() - this.font.width(text), this.search.getY(), this.target.isEmpty() ? 0xFFFFCB4D : RexStyle.MUTED, false);
+
+		if (this.showsPickaxe()) {
+			int nameX = this.back.getRight() + 6;
+			graphics.item(this.pickaxe.stack(), nameX, this.back.getY());
+			Component name = RexStyle.fit(this.font, RexStyle.styled(this.pickaxe.displayName()), this.list.getRight() - nameX - 20);
+			RexStyle.outlined(graphics, this.font, name, nameX + 20, this.back.getY() + 5, RexStyle.WHITE);
+		}
 
 		if (this.list.isEmpty()) {
 			Component nothing = RexStyle.translated("panel.no_match");

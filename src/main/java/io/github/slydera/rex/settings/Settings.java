@@ -38,10 +38,10 @@ public final class Settings {
 	private static final Map<String, Setting> BY_ID = new HashMap<>();
 
 	// The pickaxe
-	public static final Setting ABILITY_RATE = times("abilities.rate", Page.ABILITIES, "pickaxe", 1.0, 100.0);
-	public static final Setting PICKAXE_LUCK = times("pickaxe.luck", Page.ABILITIES, "pickaxe", PrismConfig.PICKAXE_LUCK, 1000.0);
-	public static final Setting PICKAXE_REACH = add("pickaxe.reach", Page.ABILITIES, "pickaxe", Kind.TIMES, 1.0 + PrismConfig.REACH_BONUS, 1.0, 10.0);
-	public static final Setting TUNNEL = toggle("pickaxe.tunnel", Page.ABILITIES, "pickaxe", true);
+	public static final Setting ABILITY_RATE = times("abilities.rate", Page.ABILITIES, "prism", 1.0, 100.0);
+	public static final Setting PICKAXE_LUCK = times("pickaxe.luck", Page.ABILITIES, "prism", PrismConfig.PICKAXE_LUCK, 1000.0);
+	public static final Setting PICKAXE_REACH = add("pickaxe.reach", Page.ABILITIES, "prism", Kind.TIMES, 1.0 + PrismConfig.REACH_BONUS, 1.0, 10.0);
+	public static final Setting TUNNEL = toggle("pickaxe.tunnel", Page.ABILITIES, "prism", true);
 
 	public static final Setting REFRACTION_CHANCE = rarity("refraction.chance", Page.ABILITIES, "refraction", PrismConfig.REFRACTION_CHANCE);
 	public static final Setting REFRACTION_LUCK = times("refraction.luck", Page.ABILITIES, "refraction", PrismConfig.REFRACTION_LUCK, 1000.0);
@@ -112,6 +112,7 @@ public final class Settings {
 	// The mine
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
+	public static final Setting RESET_BEEP = toggle("mine.reset_beep", Page.MINE, "mine", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
 	public static final Setting ISLAND_SPEED = add("island.speed", Page.MINE, "island", Kind.TIMES, IslandMovement.SPEED, 1.0, 10.0);

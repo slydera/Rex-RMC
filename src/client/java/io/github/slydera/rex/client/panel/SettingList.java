@@ -3,6 +3,7 @@ package io.github.slydera.rex.client.panel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -54,10 +55,23 @@ final class SettingList extends AbstractWidget {
 		int height();
 	}
 
-	record Heading(Component text, int rgb) implements Row {
+	/** @param fold null if what is below it always shows */
+	record Heading(Component text, int rgb, @Nullable Fold fold) implements Row {
 		@Override
 		public int height() {
 			return 16;
+		}
+	}
+
+	/** @param changed how many of the settings below the heading are changed */
+	record Fold(boolean open, IntSupplier changed, Runnable toggle) {
+	}
+
+	/** Something large to choose. */
+	record CardRow(ItemStack icon, Component name, Component about, IntSupplier changed, Runnable action) implements Row {
+		@Override
+		public int height() {
+			return 42;
 		}
 	}
 
@@ -137,6 +151,18 @@ final class SettingList extends AbstractWidget {
 
 	void setScroll(double value) {
 		this.scroll = Mth.clamp(value, 0.0, this.maxScroll());
+	}
+
+	/** Scrolls until everything below this heading shows, or as much as there is room for. */
+	void reveal(int index) {
+		int top = this.rows.subList(0, index).stream().mapToInt(Row::height).sum();
+		int bottom = top + this.rows.get(index).height();
+
+		for (int i = index + 1; i < this.rows.size() && !(this.rows.get(i) instanceof Heading); i++) {
+			bottom += this.rows.get(i).height();
+		}
+
+		this.setScroll(Math.min(top, Math.max(this.scroll, bottom - this.height)));
 	}
 
 	private int contentHeight() {
@@ -219,7 +245,8 @@ final class SettingList extends AbstractWidget {
 				boolean isHovered = hovered != null && hovered.row == row;
 
 				switch (row) {
-					case Heading heading -> this.heading(graphics, heading, y);
+					case Heading heading -> this.heading(graphics, heading, y, isHovered);
+					case CardRow card -> this.card(graphics, card, y, isHovered);
 					case SettingRow setting -> this.setting(graphics, setting, y, isHovered ? this.partAt(setting, mouseX) : null);
 					case ButtonRow buttons -> this.buttons(graphics, buttons, y, isHovered ? mouseX : -1, mouseY);
 				}
@@ -243,10 +270,64 @@ final class SettingList extends AbstractWidget {
 		}
 	}
 
-	private void heading(GuiGraphicsExtractor graphics, Heading heading, int y) {
+	private void heading(GuiGraphicsExtractor graphics, Heading heading, int y, boolean hovered) {
 		int width = this.rowRight() - this.getX();
 		RexStyle.ramp(graphics, this.getX(), y + 1, width, heading.height() - 2, heading.rgb, 1.0F);
-		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, heading.text, width - 10), this.getX() + 5, y + 4, RexStyle.WHITE);
+		int textX = this.getX() + 5;
+		int textWidth = width - 10;
+
+		if (heading.fold != null) {
+			if (hovered) {
+				graphics.fill(this.getX(), y + 1, this.rowRight(), y + heading.height() - 1, 0x30FFFFFF);
+			}
+
+			triangle(graphics, textX, y + 5, heading.fold.open);
+			textX += 11;
+			textWidth -= 11 + this.changes(graphics, heading.fold.changed.getAsInt(), y + 4);
+		}
+
+		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, heading.text, textWidth), textX, y + 4, RexStyle.WHITE);
+	}
+
+	/** Points down if what is below shows, and to the side if it doesn't. */
+	private static void triangle(GuiGraphicsExtractor graphics, int x, int y, boolean open) {
+		for (int i = 0; i < 4; i++) {
+			if (open) {
+				graphics.fill(x + i, y + 1 + i, x + 7 - i, y + 2 + i, RexStyle.WHITE);
+			} else {
+				graphics.fill(x + 1 + i, y + i, x + 2 + i, y + 7 - i, RexStyle.WHITE);
+			}
+		}
+	}
+
+	/** Tells at the right edge how much is changed. Returns how much room it takes. */
+	private int changes(GuiGraphicsExtractor graphics, int count, int y) {
+		if (count == 0) {
+			return 0;
+		}
+
+		Component text = RexStyle.translated("panel.changed", count);
+		int width = this.font.width(text);
+		RexStyle.outlined(graphics, this.font, text, this.rowRight() - 6 - width, y, CHANGED);
+		return width + 6;
+	}
+
+	private void card(GuiGraphicsExtractor graphics, CardRow card, int y, boolean hovered) {
+		int x = this.getX();
+		int width = this.rowRight() - x;
+		RexStyle.box(graphics, x, y + 1, width, card.height() - 3, hovered ? RexStyle.WHITE : RexStyle.VIOLET, hovered ? 0xFF33254F : 0xFF241C36, 0xFF181224);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x + 5, y + 4);
+		graphics.pose().scale(2.0F, 2.0F);
+		graphics.item(card.icon, 0, 0);
+		graphics.pose().popMatrix();
+		int textX = x + 44;
+		int textWidth = width - 44 - 18;
+		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, card.name, textWidth), textX, y + 8, RexStyle.WHITE);
+		int count = card.changed.getAsInt();
+		Component about = count == 0 ? card.about : RexStyle.translated("panel.changed", count);
+		RexStyle.small(graphics, this.font, RexStyle.fit(this.font, about, (int) (textWidth / 0.8F)), textX, y + 22, 0.8F, count == 0 ? RexStyle.MUTED : CHANGED);
+		triangle(graphics, this.rowRight() - 14, y + 16, false);
 	}
 
 	/** @param part what the mouse is on, or null if it isn't on this row */
@@ -393,6 +474,7 @@ final class SettingList extends AbstractWidget {
 	private void tooltip(GuiGraphicsExtractor graphics, Spot spot, int mouseX, int mouseY) {
 		List<Component> about = switch (spot.row) {
 			case Heading heading -> List.of();
+			case CardRow card -> List.of();
 			case SettingRow row -> switch (this.partAt(row, mouseX)) {
 				case ICON -> List.of(Component.translatable("gui.rex.panel.take"));
 				case UNDO -> List.of(Component.translatable("gui.rex.panel.undo", row.setting.format(this.model.usual(row.setting))));
@@ -433,6 +515,12 @@ final class SettingList extends AbstractWidget {
 		if (spot != null && spot.row instanceof ButtonRow row && this.choiceAt(row, event.x()) >= 0) {
 			click();
 			row.choices.get(this.choiceAt(row, event.x())).action.run();
+		} else if (spot != null && spot.row instanceof CardRow card) {
+			click();
+			card.action.run();
+		} else if (spot != null && spot.row instanceof Heading heading && heading.fold != null) {
+			click();
+			heading.fold.toggle.run();
 		} else if (spot != null && spot.row instanceof SettingRow row) {
 			Part part = this.partAt(row, event.x());
 

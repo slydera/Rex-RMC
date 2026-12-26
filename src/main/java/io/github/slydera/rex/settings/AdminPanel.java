@@ -10,7 +10,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import io.github.slydera.rex.RexActions;
-import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
@@ -136,7 +135,10 @@ public final class AdminPanel {
 	}
 
 	public static void reset(ServerPlayer admin, PanelPayloads.Reset reset) {
-		Predicate<Setting> which = setting -> reset.page().isEmpty() || setting.page.id.equals(reset.page());
+		Predicate<Setting> which = setting -> {
+			Pickaxe pickaxe = Pickaxe.of(setting);
+			return reset.page().isEmpty() || setting.page.id.equals(reset.page()) || pickaxe != null && pickaxe.place().equals(reset.page());
+		};
 		apply(admin, reset.target(), "all settings" + (reset.page().isEmpty() ? "" : " of " + reset.page()) + " to normal",
 				server -> RexSettings.resetForEveryone(server, which), player -> RexSettings.resetFor(player, which));
 	}
@@ -195,7 +197,13 @@ public final class AdminPanel {
 					case ABILITY -> RexActions.ability(player, act.detail());
 					case CHARGE -> RexActions.charge(player);
 					case CHAOTIZE -> RexActions.chaotize(player);
-					case PICKAXE -> RexActions.give(player, new ItemStack(RexItems.PRISM_OF_CHAOS));
+					case PICKAXE -> {
+						Pickaxe pickaxe = Pickaxe.byId(act.detail());
+
+						if (pickaxe != null) {
+							RexActions.give(player, pickaxe.stack());
+						}
+					}
 					default -> {
 					}
 				}

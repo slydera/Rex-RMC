@@ -1,7 +1,9 @@
 package io.github.slydera.rex.test;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
@@ -20,6 +22,7 @@ import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.settings.AdminPanel;
 import io.github.slydera.rex.settings.PanelPayloads;
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
@@ -51,6 +54,27 @@ public class SettingsGameTest {
 		helper.assertValueEqual(SettingValues.NORMAL.ticks(Settings.SHOTGUN_TIME), PrismConfig.SHOTGUN_TICKS, "ticks of a shotgun");
 		helper.assertValueEqual(SettingValues.NORMAL.ticks(Settings.CHAOS_MAX), PrismConfig.CHAOS_TICKS_MAX, "ticks of Chaotization");
 		helper.assertValueEqual(SettingValues.NORMAL.perTick(Settings.ORB_SPEED), PrismConfig.ORB_SPEED, "speed of an orb");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void pickaxesHaveTheirOwnSettings(GameTestHelper helper) {
+		Set<String> sections = new HashSet<>();
+
+		for (Pickaxe pickaxe : Pickaxe.values()) {
+			for (String section : pickaxe.sections) {
+				helper.assertTrue(sections.add(section), "Two pickaxes have a section " + section);
+				helper.assertTrue(Settings.ALL.stream().anyMatch(setting -> Pickaxe.of(setting) == pickaxe && setting.section.equals(section)), "Nothing is in " + section);
+			}
+
+			helper.assertFalse(pickaxe.stack().isEmpty(), pickaxe + " has no item");
+		}
+
+		for (Setting setting : Settings.ALL) {
+			boolean ofPickaxe = setting.page == Setting.Page.ABILITIES && !setting.section.equals("limits");
+			helper.assertValueEqual(Pickaxe.of(setting) != null, ofPickaxe, setting + " is of a pickaxe");
+		}
+
 		helper.succeed();
 	}
 
@@ -101,6 +125,9 @@ public class SettingsGameTest {
 			AdminPanel.change(player, new PanelPayloads.Change(Optional.of(player.getUUID()), "no.such.setting", Optional.of(1.0)));
 			AdminPanel.reset(player, new PanelPayloads.Reset(Optional.of(player.getUUID()), Settings.CAVE_SIZE.page.id));
 			helper.assertValueEqual(RexSettings.personal(player).size(), 1, "settings after the reset of another page");
+			RexSettings.setFor(player, Settings.MAX_BLOCKS, 50.0);
+			AdminPanel.reset(player, new PanelPayloads.Reset(Optional.of(player.getUUID()), Pickaxe.PRISM_OF_CHAOS.place()));
+			helper.assertValueEqual(RexSettings.personal(player).keySet(), Set.of(Settings.MAX_BLOCKS.id), "settings after the reset of a pickaxe");
 			AdminPanel.reset(player, new PanelPayloads.Reset(Optional.of(player.getUUID()), ""));
 			helper.assertTrue(RexSettings.personal(player).isEmpty(), "Something is left after a reset");
 		} finally {

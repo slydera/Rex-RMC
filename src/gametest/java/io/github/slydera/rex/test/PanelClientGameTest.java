@@ -35,6 +35,8 @@ public class PanelClientGameTest implements FabricClientGameTest {
 	private static final String[] TABS = {"abilities", "ores", "caves", "mine", "tools"};
 	/** The first setting that a search finds is below one heading. */
 	private static final int FIRST_ROW = 16 + 11;
+	/** The middle of the first pickaxe to choose. */
+	private static final int CARD = 16 + 20;
 
 	/** The panel on the screen. */
 	private record Window(int left, int top, int right, int bottom) {
@@ -71,9 +73,40 @@ public class PanelClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("panel_" + TABS[i]);
 			}
 
-			// The sliders of a page, further down
+			// A pickaxe has to be chosen before its abilities show
 			tab(context, 0);
 			Window window = window(context);
+			click(context, window.left + 150, window.listTop() + CARD);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_pickaxe");
+			// The headings open one at a time
+			click(context, window.left + 150, window.listTop() + 22 + 8);
+			click(context, window.left + 150, window.listTop() + 22 + 16 + 4 * 24 + 8);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_pickaxe_unfolded");
+			// The first setting of the second section
+			click(context, valueX(window), window.listTop() + 22 + 16 + FIRST_ROW);
+			context.getInput().typeChars("8");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(4);
+			context.takeScreenshot("panel_pickaxe_changed");
+			check(context, value(server, Settings.REFRACTION_CHANCE) == 8.0, "The unfolded setting did not change");
+			click(context, window.left + 76 + 37, window.listTop() + 9);
+			context.waitTicks(2);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_pickaxe_back");
+			// Reset page of the pickaxe
+			click(context, window.left + 150, window.listTop() + CARD);
+			click(context, window.left + 38, window.bottom - 6 - 24);
+			click(context, window.left + 38, window.bottom - 6 - 24);
+			context.waitTicks(4);
+			check(context, value(server, Settings.REFRACTION_CHANCE) == Settings.REFRACTION_CHANCE.normal, "Reset page did not reset the pickaxe");
+
+			// The sliders of a page, further down
+			tab(context, 2);
 			context.getInput().setCursorPos((window.left + 200) * scale(context), (window.bottom - 60) * scale(context));
 			context.getInput().scroll(-10);
 			context.waitTicks(2);
@@ -144,7 +177,7 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			// Tools: a full charge
 			open(context);
 			tab(context, 4);
-			click(context, window.left + 110, window.listTop() + 16 + 42 + 16 + 10);
+			click(context, window.left + 110, window.listTop() + 16 + 42 + 10);
 			context.waitTicks(4);
 			context.takeScreenshot("panel_tools_used");
 			check(context, server.computeOnServer(minecraft -> PrismState.get(minecraft.getPlayerList().getPlayers().getFirst()).ready()), "The charge is not full");
@@ -166,6 +199,10 @@ public class PanelClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("panel_smallest_" + TABS[i]);
 			}
 
+			tab(context, 0);
+			click(context, window(context).left + 150, window(context).listTop() + CARD);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_smallest_pickaxe");
 			context.getInput().resizeWindow(1440, 900);
 
 			for (int guiScale = 1; guiScale <= 4; guiScale++) {
