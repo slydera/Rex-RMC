@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=south": {
+			"model": "rex:block/worldloom"
+		},
+		"facing=west": {
+			"model": "rex:block/worldloom",
+			"y": 90
+		},
+		"facing=north": {
+			"model": "rex:block/worldloom",
+			"y": 180
+		},
+		"facing=east": {
+			"model": "rex:block/worldloom",
+			"y": 270
+		}
+	}
+}

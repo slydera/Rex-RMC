@@ -15,10 +15,19 @@ public final class ShaderPacks {
 		return HAS_IRIS && Iris.inUse();
 	}
 
+	/** Whether the world is being drawn for its shadows, before the real picture. */
+	static boolean inShadows() {
+		return HAS_IRIS && Iris.inShadows();
+	}
+
 	/** On its own, so that Java never looks for Iris when it isn't there. */
 	private static final class Iris {
 		static boolean inUse() {
 			return IrisApi.getInstance().isShaderPackInUse();
+		}
+
+		static boolean inShadows() {
+			return IrisApi.getInstance().isRenderingShadowPass();
 		}
 	}
 }

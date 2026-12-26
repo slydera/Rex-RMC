@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
@@ -30,7 +31,7 @@ import net.minecraft.world.item.component.CustomModelData;
  * <p>Item rendering moves that origin by half a block, and item displays also turn it around, so the item definitions
  * undo both in their {@code transformation}.
  */
-final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.Argument> {
+public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.Argument> {
 	private static final Identifier TEXTURE = RexClient.id("textures/misc/white.png");
 	private static final int WHITE = 0xFFFFFF;
 	private static final double RAINBOW_SECONDS = 4.0;
@@ -69,7 +70,25 @@ final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.
 			boolean hasFoil,
 			int outlineColor
 	) {
-		PrismMesh mesh = argument == null ? null : PrismMeshes.get(argument.mesh());
+		if (argument != null) {
+			submit(argument.mesh(), argument.tint(), 1.0F, poseStack, collector, lightCoords, overlayCoords, hasFoil, outlineColor);
+		}
+	}
+
+	/**
+	 * Also for block entities.
+	 *
+	 * @param shown how much of each part to draw, from 0 to 1, beginning with its first faces
+	 */
+	public static void submit(String name, int tint, float shown, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords) {
+		submit(name, tint, shown, poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, false, 0);
+	}
+
+	private static void submit(
+			String name, int tint, float shown, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil,
+			int outlineColor
+	) {
+		PrismMesh mesh = PrismMeshes.get(name);
 
 		if (mesh == null) {
 			return;
@@ -94,12 +113,12 @@ final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.
 			// The eyes type hides back faces, so the translucent layer adds them itself
 			boolean bothSides = layer == PrismMesh.Layer.TRANSLUCENT;
 			collector.submitCustomGeometry(
-					poseStack, type, (pose, buffer) -> draw(parts, pose, buffer, argument.tint(), light, overlayCoords, seconds, 0, bothSides)
+					poseStack, type, (pose, buffer) -> draw(parts, shown, pose, buffer, tint, light, overlayCoords, seconds, 0, bothSides)
 			);
 
 			if (outlineColor != 0 && layer != PrismMesh.Layer.TRANSLUCENT) {
 				collector.submitCustomGeometry(
-						poseStack, RenderTypes.outline(TEXTURE), (pose, buffer) -> draw(parts, pose, buffer, WHITE, light, overlayCoords, seconds, outlineColor, false)
+						poseStack, RenderTypes.outline(TEXTURE), (pose, buffer) -> draw(parts, shown, pose, buffer, WHITE, light, overlayCoords, seconds, outlineColor, false)
 				);
 			}
 		}
@@ -107,7 +126,7 @@ final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.
 
 	/** Draws the parts, all in {@code flatColor} when that is not 0. */
 	private static void draw(
-			PrismMesh.Part[] parts, PoseStack.Pose pose, VertexConsumer buffer, int tint, int light, int overlay, double seconds, int flatColor,
+			PrismMesh.Part[] parts, float shown, PoseStack.Pose pose, VertexConsumer buffer, int tint, int light, int overlay, double seconds, int flatColor,
 			boolean bothSides
 	) {
 		Matrix4f position = new Matrix4f();
@@ -125,19 +144,20 @@ final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.
 				position.translate(pivot).mul(new Matrix4f(rotation)).translate(-pivot.x, -pivot.y, -pivot.z);
 			}
 
+			int vertices = Math.round(part.colors().length / 4 * shown) * 4;
 			int partTint = part.tinted() ? tint : WHITE;
 			float hueShift = (float) (seconds / RAINBOW_SECONDS % 1.0);
-			drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, false);
+			drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, false, vertices);
 
 			if (bothSides) {
-				drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, true);
+				drawPart(part, position, normal, buffer, partTint, light, overlay, hueShift, flatColor, true, vertices);
 			}
 		}
 	}
 
 	private static void drawPart(
 			PrismMesh.Part part, Matrix4f m, Matrix3f n, VertexConsumer buffer, int tint, int light, int overlay, float hueShift, int flatColor,
-			boolean reversed
+			boolean reversed, int vertices
 	) {
 		float[] geometry = part.geometry();
 		int[] colors = part.colors();
@@ -145,7 +165,7 @@ final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRenderer.
 		int tintGreen = tint >> 8 & 255;
 		int tintBlue = tint & 255;
 
-		for (int index = 0; index < colors.length; index++) {
+		for (int index = 0; index < vertices; index++) {
 			// Flipping the low two bits walks each quad backwards
 			int vertex = reversed ? index ^ 3 : index;
 			int i = vertex * PrismMesh.Part.STRIDE;

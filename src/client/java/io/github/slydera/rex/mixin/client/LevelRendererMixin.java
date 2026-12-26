@@ -2,7 +2,7 @@ package io.github.slydera.rex.mixin.client;
 
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import io.github.slydera.rex.client.ore.OreEffects;
+import io.github.slydera.rex.client.OverShaders;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Vector4f;
@@ -17,6 +17,6 @@ abstract class LevelRendererMixin {
 	@Inject(method = "render", at = @At("TAIL"))
 	private void rex$drawOverShaders(GraphicsResourceAllocator allocator, boolean outline, CameraRenderState camera, GpuBufferSlice fog, Vector4f fogColor,
 			boolean sky, boolean consistentDepth, CallbackInfo info) {
-		OreEffects.drawOverShaders(camera, fog);
+		OverShaders.draw(camera, fog);
 	}
 }

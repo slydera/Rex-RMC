@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A player's store of mined blocks: a count for each item, without slots or a limit, like the inventory in REx.
@@ -163,15 +165,7 @@ public final class Backpack {
 			return 0;
 		}
 
-		long left = this.count(item) - taken;
-
-		if (left > 0) {
-			this.counts.put(item, left);
-		} else {
-			this.counts.remove(item);
-		}
-
-		this.changes.merge(item, 0, Integer::sum);
+		this.subtract(item, taken);
 
 		for (int rest = taken; rest > 0; ) {
 			ItemStack part = sample.copyWithCount(Math.min(rest, sample.getMaxStackSize()));
@@ -180,6 +174,42 @@ public final class Backpack {
 		}
 
 		return taken;
+	}
+
+	/** An item in here that passes the test: one with at least this many if there is any, otherwise the one with the most, or null. */
+	public @Nullable Item find(Predicate<ItemStack> test, int amount) {
+		Item best = null;
+
+		for (Map.Entry<Item, Long> entry : this.counts.entrySet()) {
+			if ((best == null || this.count(best) < amount && entry.getValue() > this.count(best)) && test.test(new ItemStack(entry.getKey()))) {
+				best = entry.getKey();
+			}
+		}
+
+		return best;
+	}
+
+	/** Takes out up to this many items for something else than the inventory. Returns how many there were. */
+	public int remove(Item item, int amount) {
+		int removed = (int) Math.min(amount, this.count(item));
+
+		if (removed > 0) {
+			this.subtract(item, removed);
+		}
+
+		return removed;
+	}
+
+	private void subtract(Item item, int amount) {
+		long left = this.count(item) - amount;
+
+		if (left > 0) {
+			this.counts.put(item, left);
+		} else {
+			this.counts.remove(item);
+		}
+
+		this.changes.merge(item, 0, Integer::sum);
 	}
 
 	/** Puts in the stack of a slot, or with it everything like it in the inventory. */

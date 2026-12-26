@@ -37,6 +37,7 @@ public class IslandMovementClientGameTest implements FabricClientGameTest {
 			double usualSpeed = run(context, server, "minecraft:overworld", ISLAND_FLOOR, false);
 			double usualHeight = doubleJump(context, server, "minecraft:overworld", ISLAND_FLOOR);
 
+			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
 			MineClientGameTest.waitForChunks(context, singleplayer.getConnection());
@@ -157,6 +158,7 @@ public class IslandMovementClientGameTest implements FabricClientGameTest {
 
 	/** For the picture: the puff under the player, seen from behind. */
 	private static void boostAtTheSpawn(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("mine unlock @a");
 		server.runCommand("execute as @a run mine join natura");
 		// Until the welcome is gone
 		context.waitTicks(120);

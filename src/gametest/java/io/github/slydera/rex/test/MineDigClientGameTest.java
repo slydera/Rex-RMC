@@ -35,6 +35,7 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 			server.runCommand("gamemode survival @a");
 			server.runCommand("time set 3000");
 			server.runCommand("item replace entity @a hotbar.0 with rex:prism_of_chaos");
+			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.runOnClient(c -> {
 				c.options.renderDistance().set(8);

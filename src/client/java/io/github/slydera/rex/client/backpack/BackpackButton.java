@@ -11,15 +11,18 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 
-/** Opens the backpack from the survival inventory. */
+/** Opens the backpack from the survival inventory or a crafting table. */
 final class BackpackButton extends AbstractButton {
 	private static final int GAP = 4;
 
 	private final AbstractWidget neighbour;
+	/** Whether this is the inventory, where it is on the right of its neighbour. At a crafting table there is only room above. */
+	private final boolean inventory;
 
-	BackpackButton(AbstractWidget neighbour) {
-		super(neighbour.getRight() + GAP, neighbour.getY() - 1, 20, 20, Component.translatable("gui.rex.backpack.title"));
+	BackpackButton(AbstractWidget neighbour, boolean inventory) {
+		super(neighbour.getX(), neighbour.getY() - (inventory ? 1 : 22), 20, 20, Component.translatable("gui.rex.backpack.title"));
 		this.neighbour = neighbour;
+		this.inventory = inventory;
 		this.setTooltip(Tooltip.create(Component.translatable("gui.rex.backpack.open", BackpackClient.KEY.getTranslatedKeyMessage())));
 	}
 
@@ -28,12 +31,12 @@ final class BackpackButton extends AbstractButton {
 		Minecraft client = Minecraft.getInstance();
 		// The server hands back what is on the cursor and in the crafting grid
 		client.player.connection.send(new ServerboundContainerClosePacket(client.player.containerMenu.containerId));
-		client.gui.setScreen(new BackpackScreen(true));
+		client.gui.setScreen(new BackpackScreen(this.inventory));
 	}
 
 	@Override
 	public int getX() {
-		return this.neighbour.getRight() + GAP;
+		return this.inventory ? this.neighbour.getRight() + GAP : this.neighbour.getX();
 	}
 
 	@Override

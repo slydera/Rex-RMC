@@ -1,0 +1,20 @@
+{
+	"display": {
+		"icon": {
+			"id": "rex:worldknot_natura"
+		},
+		"title": {
+			"translate": "advancements.rex.root.title"
+		},
+		"description": {
+			"translate": "advancements.rex.root.description"
+		},
+		"background": "minecraft:block/cherry_planks",
+		"announce_to_chat": false
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:tick"
+		}
+	}
+}

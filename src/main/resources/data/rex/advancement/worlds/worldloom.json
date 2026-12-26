@@ -1,0 +1,26 @@
+{
+	"parent": "rex:worlds/root",
+	"display": {
+		"icon": {
+			"id": "rex:worldloom"
+		},
+		"title": {
+			"translate": "advancements.rex.worldloom.title"
+		},
+		"description": {
+			"translate": "advancements.rex.worldloom.description"
+		}
+	},
+	"criteria": {
+		"done": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "rex:worldloom"
+					}
+				]
+			}
+		}
+	}
+}

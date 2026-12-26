@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.client.backpack.BackpackClient;
+import io.github.slydera.rex.client.loom.LoomClient;
 import io.github.slydera.rex.client.mine.MineClient;
 import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.ore.OreEffects;
@@ -25,6 +26,7 @@ public class RexClient implements ClientModInitializer {
 		BlockName.init();
 		BackpackClient.init();
 		MineClient.init();
+		LoomClient.init();
 		PanelClient.init();
 		PlayerOptions.init();
 	}

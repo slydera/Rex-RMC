@@ -63,12 +63,16 @@ public final class WorldSelectScreen extends Screen {
 	}
 
 	void update(MinePayloads.Worlds worlds) {
-		boolean rebuild = !worlds.current().equals(this.worlds.current()) || !known(worlds).equals(known(this.worlds));
+		boolean rebuild = !worlds.current().equals(this.worlds.current()) || !known(worlds).equals(known(this.worlds)) || !locked(worlds).equals(locked(this.worlds));
 		this.worlds = worlds;
 
 		if (rebuild) {
 			this.rebuildWidgets();
 		}
+	}
+
+	private static List<Boolean> locked(MinePayloads.Worlds worlds) {
+		return worlds.worlds().stream().map(WorldInfo::locked).toList();
 	}
 
 	/** The worlds that both this game and the server have. */
@@ -94,6 +98,15 @@ public final class WorldSelectScreen extends Screen {
 		return this.worlds.worlds().stream().filter(info -> info.world().equals(this.selected.id)).findFirst().orElse(null);
 	}
 
+	/** Whether the player still has to go through a gate to it. Whoever is there already can stay. */
+	private boolean isLocked(MineWorld world) {
+		return world != this.current() && this.worlds.worlds().stream().anyMatch(info -> info.world().equals(world.id) && info.locked());
+	}
+
+	private boolean canJoin() {
+		return this.info() != null && !this.isLocked(this.selected);
+	}
+
 	@Override
 	protected void init() {
 		this.windowWidth = Mth.clamp(this.width - 16, 304, 400);
@@ -117,7 +130,7 @@ public final class WorldSelectScreen extends Screen {
 			MineWorld world = shown.get(i);
 			int width = (this.skyWidth - side * 2) / shown.size();
 			this.addRenderableWidget(new FloatingIsland(this.font, this.skyX + side + i * width, this.contentY + 2, width, this.contentHeight - 8,
-					world, () -> this.selected == world, () -> this.select(world), this::join));
+					world, () -> this.selected == world, () -> this.isLocked(world), () -> this.select(world), this::join));
 		}
 
 		if (pages > 1) {
@@ -137,8 +150,8 @@ public final class WorldSelectScreen extends Screen {
 
 		buttonY -= 22;
 		this.addRenderableWidget(new StyledButton(this.cardX + 4, buttonY, this.cardWidth - 8, 22,
-				() -> RexStyle.translated(this.current() == this.selected ? "worlds.respawn" : "worlds.join"), this::join)
-				.accent(ARGB.opaque(this.selected.rgb)).prominent()).active = this.info() != null;
+				() -> RexStyle.translated(this.current() == this.selected ? "worlds.respawn" : this.isLocked(this.selected) ? "worlds.locked" : "worlds.join"), this::join)
+				.accent(ARGB.opaque(this.selected.rgb)).prominent()).active = this.canJoin();
 		this.textBottom = buttonY - 3;
 	}
 
@@ -161,6 +174,10 @@ public final class WorldSelectScreen extends Screen {
 	}
 
 	private void join() {
+		if (!this.canJoin()) {
+			return;
+		}
+
 		this.travel(new MinePayloads.Join(this.selected.id));
 	}
 
@@ -265,7 +282,7 @@ public final class WorldSelectScreen extends Screen {
 
 		y = this.contentY + 37;
 
-		for (FormattedCharSequence line : this.font.split(RexStyle.styled(Component.translatable("world.rex." + this.selected.id + ".description")), width)) {
+		for (FormattedCharSequence line : this.font.split(RexStyle.styled(Component.translatable(this.isLocked(this.selected) ? "gui.rex.worlds.locked.about" : "world.rex." + this.selected.id + ".description", this.selected.displayName())), width)) {
 			if (y + 10 > factsY - 4) {
 				break;
 			}
@@ -304,7 +321,7 @@ public final class WorldSelectScreen extends Screen {
 			return true;
 		}
 
-		if (event.isConfirmation() && this.info() != null) {
+		if (event.isConfirmation() && this.canJoin()) {
 			this.join();
 			return true;
 		}

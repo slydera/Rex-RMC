@@ -464,4 +464,5 @@ def main():
         render("/tmp/preview_effects.png", (4.2 - 1.5, -6, 3), (4.2, 0, .15), 7, (1400, 420))
 
 
-main()
+if __name__ == "__main__":
+    main()

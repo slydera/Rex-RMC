@@ -25,6 +25,7 @@ import io.github.slydera.rex.client.panel.SettingList.SettingRow;
 import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
+import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.AdminPanel;
@@ -390,6 +391,14 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_size", Component.translatable("gui.rex.panel.size." + size())),
 						Component.translatable("gui.rex.panel.tool.cave_size.about"), () -> caveSize = (caveSize + 1) % (CaveShape.Size.values().length + 1)))));
 		rows.add(new ButtonRow(List.of(button("cave", () -> this.act(AdminPanel.CAVE, (cave() == null ? "" : cave().id()) + "/" + size(), true)))));
+
+		for (MineWorld world : MineWorld.values()) {
+			rows.add(new Heading(RexStyle.translated("panel.section.tools_world", world.number), PLAIN, null));
+			rows.add(new ButtonRow(List.of(
+					button("knot", () -> this.act(AdminPanel.KNOT, world.id, false)),
+					button("unlock", () -> this.act(AdminPanel.UNLOCK, world.id, false)),
+					button("lock", () -> this.act(AdminPanel.LOCK, world.id, false)))));
+		}
 
 		rows.add(heading("tools_mine"));
 		rows.add(new ButtonRow(List.of(

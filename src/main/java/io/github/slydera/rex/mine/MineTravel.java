@@ -2,8 +2,10 @@ package io.github.slydera.rex.mine;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.mojang.serialization.Codec;
@@ -58,6 +60,8 @@ public final class MineTravel {
 	private static final int RESET_COLOR = 0xB79BFF;
 	/** Players who still see the loading screen and get their welcome after it. */
 	private static final Map<UUID, MineWorld> ARRIVING = new HashMap<>();
+	/** Players on their first way through a gate, who don't know yet how to get back. */
+	private static final Set<UUID> NEW = new HashSet<>();
 
 	private MineTravel() {
 	}
@@ -79,7 +83,10 @@ public final class MineTravel {
 		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.Leave.TYPE, (payload, context) -> leave(context.player()));
 
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> checkPlace(listener.getPlayer()));
-		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> ARRIVING.remove(listener.getPlayer().getUUID()));
+		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
+			ARRIVING.remove(listener.getPlayer().getUUID());
+			NEW.remove(listener.getPlayer().getUUID());
+		});
 		ServerTickEvents.END_SERVER_TICK.register(MineTravel::tick);
 	}
 
@@ -88,8 +95,30 @@ public final class MineTravel {
 		return sendWorlds(player, true);
 	}
 
-	/** Takes the player to the world's spawn, also if they are in that world already. */
+	/** Takes the player to the world's spawn, also if they are in that world already. Returns false if they can't travel now or haven't opened that world. */
 	public static boolean join(ServerPlayer player, MineWorld world) {
+		return (MineWorld.of(player.level()) == world || MineAccess.mayEnter(player, world))
+				&& travelTo(player, world, player.position(), player.getYRot(), player.getXRot());
+	}
+
+	/**
+	 * Takes a player through a gate, which opens the world for them.
+	 *
+	 * @param back where they come out again when they leave the world
+	 */
+	public static boolean enter(ServerPlayer player, MineWorld world, Vec3 back, float backYaw) {
+		if (!travelTo(player, world, back, backYaw, 0.0F)) {
+			return false;
+		}
+
+		if (MineAccess.unlock(player, world)) {
+			NEW.add(player.getUUID());
+		}
+
+		return true;
+	}
+
+	private static boolean travelTo(ServerPlayer player, MineWorld world, Vec3 back, float backYaw, float backPitch) {
 		ServerLevel level = player.level().getServer().getLevel(world.level);
 
 		if (level == null || !canTravel(player)) {
@@ -97,7 +126,7 @@ public final class MineTravel {
 		}
 
 		if (MineWorld.of(player.level()) == null) {
-			player.setAttached(ORIGIN, new Origin(player.level().dimension(), player.position(), player.getYRot(), player.getXRot()));
+			player.setAttached(ORIGIN, new Origin(player.level().dimension(), back, backYaw, backPitch));
 		}
 
 		toSpawn(player, level, world);
@@ -117,6 +146,8 @@ public final class MineTravel {
 				? TeleportTransition.createDefault(player, TeleportTransition.DO_NOTHING)
 				: new TeleportTransition(level, origin.pos(), Vec3.ZERO, origin.yaw(), origin.pitch(), TeleportTransition.DO_NOTHING));
 		player.removeAttached(ORIGIN);
+		// They may come out next to a gate
+		player.setPortalCooldown();
 		ARRIVING.remove(player.getUUID());
 		return true;
 	}
@@ -144,6 +175,8 @@ public final class MineTravel {
 			player.stopSleepInBed(true, true);
 		}
 
+		// So that nobody keeps a loom or a chest open from another world
+		player.closeContainer();
 		player.ejectPassengers();
 		player.stopRiding();
 		player.teleport(transition);
@@ -182,6 +215,10 @@ public final class MineTravel {
 	private static void welcome(ServerPlayer player, MineWorld world) {
 		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb);
 		RexSounds.play(player, Settings.SOUND_WELCOME, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
+
+		if (NEW.remove(player.getUUID())) {
+			player.sendOverlayMessage(Component.translatable("message.rex.mine.opened"));
+		}
 	}
 
 	static void announceReset(ServerPlayer player) {
@@ -207,7 +244,7 @@ public final class MineTravel {
 
 			if (level != null) {
 				List<String> names = level.players().stream().limit(MAX_NAMES).map(other -> other.getGameProfile().name()).toList();
-				worlds.add(new MinePayloads.WorldInfo(world.id, level.players().size(), names));
+				worlds.add(new MinePayloads.WorldInfo(world.id, !MineAccess.mayEnter(player, world), level.players().size(), names));
 			}
 		}
 
