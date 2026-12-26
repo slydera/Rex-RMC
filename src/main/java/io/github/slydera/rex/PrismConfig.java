@@ -92,8 +92,12 @@ public final class PrismConfig {
 	public static final int PYRAMID_CHANCE = 135;
 	/** WIKI. */
 	public static final double PYRAMID_LUCK = 2.0;
-	/** BALANCE. The base is twice this minus one wide: 13. */
-	public static final int PYRAMID_HEIGHT = 7;
+	/** BALANCE. */
+	public static final int PYRAMID_HEIGHT = 12;
+	/** BALANCE. Blocks from one side of the bottom layer to the other. */
+	public static final int PYRAMID_BASE = 9;
+	/** BALANCE. How far the bottom layer is below the mined block, so that a tall pyramid doesn't dig a deep hole. */
+	public static final int PYRAMID_DEPTH = 3;
 	/** GUESS. */
 	public static final int PYRAMID_FADE_TICKS = 8;
 

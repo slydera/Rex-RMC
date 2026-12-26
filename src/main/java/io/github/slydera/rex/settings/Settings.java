@@ -70,7 +70,8 @@ public final class Settings {
 
 	public static final Setting PYRAMID_CHANCE = rarity("pyramid.chance", Page.ABILITIES, "pyramid", PrismConfig.PYRAMID_CHANCE);
 	public static final Setting PYRAMID_LUCK = times("pyramid.luck", Page.ABILITIES, "pyramid", PrismConfig.PYRAMID_LUCK, 1000.0);
-	public static final Setting PYRAMID_HEIGHT = number("pyramid.height", Page.ABILITIES, "pyramid", PrismConfig.PYRAMID_HEIGHT, 1, 20);
+	public static final Setting PYRAMID_HEIGHT = number("pyramid.height", Page.ABILITIES, "pyramid", PrismConfig.PYRAMID_HEIGHT, 1, 30);
+	public static final Setting PYRAMID_BASE = number("pyramid.base", Page.ABILITIES, "pyramid", PrismConfig.PYRAMID_BASE, 1, 39);
 
 	public static final Setting CHARGE_MIN = number("chaos.charge_min", Page.ABILITIES, "chaos", PrismConfig.CHAOS_REQUIREMENT_MIN, 1, 10_000_000);
 	public static final Setting CHARGE_MAX = number("chaos.charge_max", Page.ABILITIES, "chaos", PrismConfig.CHAOS_REQUIREMENT_MAX, 1, 10_000_000);

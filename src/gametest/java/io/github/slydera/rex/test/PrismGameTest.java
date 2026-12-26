@@ -20,6 +20,7 @@ import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.PrismConfig;
 import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.PrismVisuals;
+import io.github.slydera.rex.PyramidicalRupture;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.TunnelMining;
@@ -62,7 +63,7 @@ public class PrismGameTest {
 	private static final BlockPos MIDDLE = new BlockPos(4, 24, 4);
 	private static final int REACH = 12;
 	private static final int PADDING = 56;
-	private static final int PYRAMID_REACH = PrismConfig.PYRAMID_HEIGHT - 1;
+	private static final int PYRAMID_REACH = PrismConfig.PYRAMID_BASE / 2;
 
 	@GameTest(maxTicks = 200, padding = PADDING, skyAccess = true)
 	public void refractionMinesAtMostEight(GameTestHelper helper) {
@@ -170,8 +171,8 @@ public class PrismGameTest {
 			assertEnded(helper, player, List.of(pyramid));
 			helper.assertBlockPresent(Blocks.CHEST, chest);
 			helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
-			int bottom = -(PrismConfig.PYRAMID_HEIGHT / 2);
-			int top = bottom + PYRAMID_REACH;
+			int bottom = -PrismConfig.PYRAMID_DEPTH;
+			int top = bottom + PrismConfig.PYRAMID_HEIGHT - 1;
 			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(PYRAMID_REACH, bottom, PYRAMID_REACH));
 			helper.assertBlockPresent(Blocks.STONE, MIDDLE.offset(PYRAMID_REACH + 1, bottom, PYRAMID_REACH));
 			helper.assertBlockPresent(Blocks.AIR, MIDDLE.offset(0, top, 0));
@@ -616,7 +617,8 @@ public class PrismGameTest {
 	private static int pyramidVolume() {
 		int volume = 0;
 
-		for (int reach = 0; reach <= PYRAMID_REACH; reach++) {
+		for (int layer = 0; layer < PrismConfig.PYRAMID_HEIGHT; layer++) {
+			int reach = PyramidicalRupture.reach(PYRAMID_REACH, PrismConfig.PYRAMID_HEIGHT, layer);
 			volume += (2 * reach + 1) * (2 * reach + 1);
 		}
 
