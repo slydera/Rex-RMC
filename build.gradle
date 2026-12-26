@@ -21,11 +21,25 @@ fabricApi {
 	}
 }
 
-// ./gradlew runClientGameTest -PclientTest=MineClientGameTest runs only that one
-loom.runs.named('clientGameTest') {
-	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
-	// -Pores=aesthetium,magma for OreEffectClientGameTest
-	property 'rex.ores', project.findProperty('ores') ?: ''
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+configurations {
+	// Only for tests with shaders. Players bring their own.
+	shaderMods {
+		transitive = false
+	}
 }
 
 dependencies {
@@ -35,6 +49,26 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Iris is optional: only IrisShaders.java may touch it, and only when the game has it
+	clientCompileOnly "maven.modrinth:iris:${project.iris_version}"
+	gametestCompileOnly "maven.modrinth:iris:${project.iris_version}"
+	shaderMods "maven.modrinth:iris:${project.iris_version}"
+	shaderMods "maven.modrinth:sodium:${project.sodium_version}"
+}
+
+// ./gradlew runClientGameTest -PclientTest=MineClientGameTest runs only that one
+loom.runs.named('clientGameTest') {
+	property 'rex.clientTest', project.findProperty('clientTest') ?: ''
+	// -Pores=aesthetium,magma for OreEffectClientGameTest
+	property 'rex.ores', project.findProperty('ores') ?: ''
+	// -Pshaders=Pack.zip plays with Iris and that shader pack, a file in run/shaderpacks. See README.md
+	def shaders = project.findProperty('shaders')
+
+	if (shaders) {
+		property 'rex.shaders', file("run/shaderpacks/${shaders}").absolutePath
+		property 'fabric.addMods', configurations.shaderMods.asPath
+	}
 }
 
 processResources {
