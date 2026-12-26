@@ -35,7 +35,7 @@ public final class OreItem extends BlockItem {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		builder.accept(this.tier.displayName().withColor(this.tier.rgb));
 		double rarity = shown.rarity(Ores.byId(BuiltInRegistries.BLOCK.getKey(this.getBlock()).getPath()), this.rarity);
-		builder.accept((rarity <= 0.0 ? Component.translatable("gui.rex.ore.never") : Ores.chance((int) Math.max(1L, Math.round(rarity)))).withStyle(ChatFormatting.GRAY));
+		builder.accept(Ores.chance(rarity <= 0.0 ? 0 : (int) Math.max(1L, Math.round(rarity))).withStyle(ChatFormatting.GRAY));
 
 		if (this.cave != null) {
 			builder.accept(Component.translatable("gui.rex.ore.only_in", Component.translatable("cave.rex." + this.cave)).withStyle(ChatFormatting.GRAY));

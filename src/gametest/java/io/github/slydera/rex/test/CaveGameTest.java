@@ -15,6 +15,7 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveBuilder;
+import io.github.slydera.rex.cave.CaveMessages;
 import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
@@ -23,15 +24,16 @@ import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
-import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.OreTable;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.SettingValues;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -75,7 +77,7 @@ public class CaveGameTest {
 		Set<String> exclusives = new HashSet<>();
 
 		for (Cave cave : Caves.ALL) {
-			OreTable table = OreRolls.table(WORLD, cave);
+			OreTable table = SettingValues.NORMAL.table(WORLD, cave);
 			Set<String> ids = new HashSet<>();
 			table.entries.forEach(entry -> ids.add(entry.ore().id()));
 			helper.assertTrue(ids.containsAll(cave.ores().keySet()), cave.id() + " has an unknown ore: " + cave.ores().keySet());
@@ -158,7 +160,7 @@ public class CaveGameTest {
 		int rolls = 1_000_000;
 
 		for (Cave cave : Caves.ALL) {
-			OreTable table = OreRolls.table(WORLD, cave);
+			OreTable table = SettingValues.NORMAL.table(WORLD, cave);
 			OreGameTest.Result result = OreGameTest.roll(table, luck, rolls);
 			StringBuilder line = new StringBuilder();
 
@@ -188,7 +190,7 @@ public class CaveGameTest {
 		Map<String, Integer> longest = new HashMap<>();
 
 		for (int i = 0; i < caves; i++) {
-			Cave cave = CaveRolls.rollType(droughts, random.nextDouble());
+			Cave cave = CaveRolls.rollType(SettingValues.NORMAL, droughts, random.nextDouble());
 			String id = cave == null ? "normal" : cave.id();
 			finds.merge(id, 1, Integer::sum);
 			longest.merge(id, i - last.getOrDefault(id, 0), Math::max);
@@ -219,7 +221,7 @@ public class CaveGameTest {
 			int longest = 0;
 
 			for (int i = 0; i < blocks; i++) {
-				if (CaveRolls.isFound(byHand, droughts, random.nextDouble())) {
+				if (CaveRolls.isFound(SettingValues.NORMAL, byHand, droughts, random.nextDouble())) {
 					caves++;
 					longest = Math.max(longest, i - last);
 					last = i;
@@ -244,7 +246,7 @@ public class CaveGameTest {
 			int[] height = new int[seeds];
 			List<String> broken = IntStream.range(0, seeds).parallel().mapToObj(seed -> {
 				RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(seed);
-				CaveShape shape = new CaveShape(size, BlockPos.ZERO, EAST, random);
+				CaveShape shape = new CaveShape(size, SettingValues.NORMAL, BlockPos.ZERO, EAST, random);
 				List<BlockPos> cave = shape.grow(pos -> false, pos -> true);
 				LongSet all = new LongOpenHashSet();
 				cave.forEach(pos -> all.add(pos.asLong()));
@@ -262,7 +264,7 @@ public class CaveGameTest {
 			double high = IntStream.of(height).average().orElse(0.0);
 			RexMod.LOGGER.info("[caves] {}: {} blocks, {} wide, {} high, {} ms each", size.id, IntStream.of(volume).average().orElse(0.0), Math.round(wide), Math.round(high),
 					(System.nanoTime() - start) / 1_000_000L * Math.min(4, Runtime.getRuntime().availableProcessors()) / seeds);
-			helper.assertTrue(wide > high * 1.3, size + " caves are " + wide + " wide and " + high + " high");
+			helper.assertTrue(high >= 7.0 && high > wide * 0.35 && high < wide * 1.3, size + " caves are " + wide + " wide and " + high + " high");
 		}
 
 		helper.succeed();
@@ -324,7 +326,7 @@ public class CaveGameTest {
 
 		helper.runAfterDelay(60, () -> {
 			Cave cave = Caves.byId("metallic");
-			OreTable table = OreRolls.table(WORLD, cave);
+			OreTable table = SettingValues.NORMAL.table(WORLD, cave);
 			OreGameTest.enter(level, start);
 			int length = 60;
 			BlockPos.betweenClosed(start.offset(1, -3, -3), start.offset(length + 2, 3, 3)).forEach(pos -> level.setBlock(pos, cave.rock().defaultBlockState(), Block.UPDATE_CLIENTS));
@@ -348,6 +350,33 @@ public class CaveGameTest {
 			helper.assertTrue(ores >= 4 && ores <= 48, ores + " ores");
 			PrismGameTest.leave(player);
 			helper.succeed();
+		});
+	}
+
+	/** One line in the chat for whoever opened the cave, and none for those who don't want it. Alone, as only one cave can be made at a time. */
+	@GameTest(maxTicks = 600, environment = "rex-gametest:alone_with_cave_messages")
+	public void theChatTellsOfCaves(GameTestHelper helper) {
+		List<Component> chat = new ArrayList<>();
+		ServerPlayer player = OreGameTest.join(helper, chat);
+		helper.runAfterDelay(20, () -> this.openWithMessage(helper, player, chat, Caves.byId("void"), List.of("message.rex.cave.opened_type"), () -> {
+			this.openWithMessage(helper, player, chat, null, List.of("message.rex.cave.opened"), () -> {
+				CaveMessages.setEnabled(player, false);
+				this.openWithMessage(helper, player, chat, Caves.byId("void"), List.of(), () -> {
+					PrismGameTest.leave(player);
+					helper.succeed();
+				});
+			});
+		}));
+	}
+
+	private int chatCaves;
+
+	private void openWithMessage(GameTestHelper helper, ServerPlayer player, List<Component> chat, @Nullable Cave type, List<String> expected, Runnable next) {
+		chat.clear();
+		start(helper, player, OreGameTest.farAway(player.level(), 1).east(100 * this.chatCaves++), type, CaveShape.Size.SMALL, 1.0);
+		afterBuilding(helper, player.level(), new long[1], new int[1], () -> {
+			helper.assertValueEqual(OreGameTest.keys(chat, "message.rex.cave"), expected, "chat");
+			next.run();
 		});
 	}
 
@@ -471,7 +500,7 @@ public class CaveGameTest {
 		List<BlockPos> wrong = new ArrayList<>();
 		seen.add(mouth.asLong());
 
-		for (int i = 0; i < air.size() && air.size() < 12_000; i++) {
+		for (int i = 0; i < air.size() && air.size() < 16_000; i++) {
 			// The room in which the player stood keeps its walls
 			boolean room = air.get(i).equals(mouth) || air.get(i).equals(mouth.above());
 
@@ -496,9 +525,9 @@ public class CaveGameTest {
 
 				walls.merge(state, 1, Integer::sum);
 				int layer = WORLD.blueprint().layer(side.getY());
-				boolean plain = state == WORLD.blueprint().rock(side.getY()) || isOre(OreRolls.tables(WORLD).get(layer), state);
+				boolean plain = state == WORLD.blueprint().rock(side.getY()) || isOre(SettingValues.NORMAL.tables(WORLD).get(layer), state);
 
-				if (cave == null ? !plain || state.is(Blocks.BEDROCK) : !state.is(cave.rock()) && !isOre(OreRolls.table(WORLD, cave), state) && !isVein(layer, cave, state) && !(room && plain)) {
+				if (cave == null ? !plain || state.is(Blocks.BEDROCK) : !state.is(cave.rock()) && !isOre(SettingValues.NORMAL.table(WORLD, cave), state) && !isVein(layer, cave, state) && !(room && plain)) {
 					wrong.add(side);
 				}
 			}
@@ -547,12 +576,12 @@ public class CaveGameTest {
 
 	/** The Common ores of a layer are in the walls of its caves too, in the rock of the cave. */
 	private static boolean isVein(int layer, Cave cave, BlockState state) {
-		return OreRolls.tables(WORLD).get(layer).entries.stream().filter(entry -> entry.ore().tier() == OreTier.COMMON).anyMatch(entry -> cave.oreAt(entry.ore(), BlockPos.ZERO).is(state.getBlock()));
+		return SettingValues.NORMAL.tables(WORLD).get(layer).entries.stream().filter(entry -> entry.ore().tier() == OreTier.COMMON).anyMatch(entry -> cave.oreAt(entry.ore(), BlockPos.ZERO).is(state.getBlock()));
 	}
 
 	private static List<OreTable> tables() {
-		List<OreTable> tables = new ArrayList<>(OreRolls.tables(WORLD));
-		Caves.ALL.forEach(cave -> tables.add(OreRolls.table(WORLD, cave)));
+		List<OreTable> tables = new ArrayList<>(SettingValues.NORMAL.tables(WORLD));
+		Caves.ALL.forEach(cave -> tables.add(SettingValues.NORMAL.table(WORLD, cave)));
 		return tables;
 	}
 

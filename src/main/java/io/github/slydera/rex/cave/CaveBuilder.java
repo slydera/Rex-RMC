@@ -98,7 +98,7 @@ public final class CaveBuilder {
 			List<BlockPos> hollow = shape.grow(site::isOpen, site::isRock);
 
 			if (hollow.size() >= shape.volume * LEAST) {
-				BUILDING.put(level, new Build(finder, world, site, mouth, hollow, cave, luck));
+				BUILDING.put(level, new Build(finder, world, site, mouth.immutable(), hollow, cave, luck));
 				return true;
 			}
 		}
@@ -196,6 +196,7 @@ public final class CaveBuilder {
 		private final SettingValues settings;
 		private final ServerLevel level;
 		private final MineWorld world;
+		private final BlockPos mouth;
 		private final @Nullable Cave cave;
 		private final double luck;
 		/** The places that become air, those closest to the mouth first. */
@@ -216,6 +217,7 @@ public final class CaveBuilder {
 			this.settings = RexSettings.of(finder);
 			this.level = finder.level();
 			this.world = world;
+			this.mouth = mouth;
 			this.cave = cave;
 			this.luck = luck;
 			this.hollow = hollow;
@@ -347,8 +349,10 @@ public final class CaveBuilder {
 			this.level.setBlock(pos, state, QUIETLY);
 		}
 
-		/** Only a sound, at the moment when it opens: the cave itself is hard to miss. */
+		/** At the moment when it opens. */
 		private void tellOfCave() {
+			CaveMessages.send(this.finder, this.cave, this.mouth);
+
 			if (this.cave == null) {
 				OreRolls.play(this.finder, SoundEvents.AMBIENT_CAVE.value(), 0.7F, 1.0F);
 				return;

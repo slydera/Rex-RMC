@@ -201,7 +201,7 @@ public class PrismGameTest {
 		long total = 0;
 
 		for (int i = 0; i < rolls; i++) {
-			int count = BlockMiner.applyLuck(Blocks.DIAMOND_ORE.defaultBlockState(), new ItemStack(Items.DIAMOND), PrismConfig.REFRACTION_LUCK, random).getCount();
+			int count = BlockMiner.applyLuck(Blocks.DIAMOND_ORE.defaultBlockState(), new ItemStack(Items.DIAMOND), PrismConfig.PICKAXE_LUCK * PrismConfig.REFRACTION_LUCK, random).getCount();
 			helper.assertTrue(count == 4 || count == 5, "Got " + count + " diamonds");
 			total += count;
 		}

@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -148,6 +149,23 @@ public final class RexSettings {
 		Map<String, Double> changes = new HashMap<>(personal(player));
 		changes.keySet().removeIf(id -> matches(id, which));
 		keep(player, changes);
+	}
+
+	/** For a switch that players may use themselves. If they choose what is usual, they go along when an operator changes that. */
+	public static void choose(ServerPlayer player, Setting setting, boolean on) {
+		setFor(player, setting, of(player.level().getServer()).on(setting) == on ? null : on ? 1.0 : 0.0);
+	}
+
+	/** Moves what versions before 0.13.0 kept in an attachment of its own over to the settings. */
+	public static void replace(Identifier old, Setting setting) {
+		AttachmentType<Boolean> type = AttachmentRegistry.create(old, builder -> builder.persistent(Codec.BOOL).copyOnDeath());
+		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> {
+			Boolean on = listener.getPlayer().removeAttached(type);
+
+			if (on != null) {
+				choose(listener.getPlayer(), setting, on);
+			}
+		});
 	}
 
 	private static boolean matches(String id, Predicate<Setting> which) {

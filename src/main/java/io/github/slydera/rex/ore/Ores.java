@@ -74,8 +74,12 @@ public final class Ores {
 		return BY_ID.get(id);
 	}
 
-	/** "1 in 48,750" */
+	/** "1 in 48,750", or "Never" for 0. */
 	public static MutableComponent chance(int rarity) {
+		if (rarity == 0) {
+			return Component.translatable("gui.rex.ore.never");
+		}
+
 		return Component.translatable("gui.rex.ore.chance", String.format(Locale.ROOT, "%,d", rarity));
 	}
 

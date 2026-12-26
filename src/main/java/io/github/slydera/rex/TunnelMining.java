@@ -1,11 +1,7 @@
 package io.github.slydera.rex;
 
-import com.mojang.serialization.Codec;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Settings;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -15,21 +11,12 @@ import net.minecraft.world.item.ItemStack;
 public final class TunnelMining {
 	/** The height of a jump, rounded up. */
 	private static final int JUMP_HEIGHT = 2;
-	/** Where versions before 0.12.0 kept it. */
-	private static final AttachmentType<Boolean> OLD = AttachmentRegistry.create(
-			RexMod.id("tunnel_mining"), builder -> builder.persistent(Codec.BOOL).copyOnDeath());
 
 	private TunnelMining() {
 	}
 
 	static void init() {
-		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> {
-			Boolean enabled = listener.getPlayer().removeAttached(OLD);
-
-			if (enabled != null) {
-				setEnabled(listener.getPlayer(), enabled);
-			}
-		});
+		RexSettings.replace(RexMod.id("tunnel_mining"), Settings.TUNNEL);
 	}
 
 	public static boolean isEnabled(ServerPlayer player) {
@@ -38,8 +25,7 @@ public final class TunnelMining {
 
 	/** Only for this player. */
 	public static void setEnabled(ServerPlayer player, boolean enabled) {
-		boolean isUsual = RexSettings.of(player.level().getServer()).on(Settings.TUNNEL) == enabled;
-		RexSettings.setFor(player, Settings.TUNNEL, isUsual ? null : enabled ? 1.0 : 0.0);
+		RexSettings.choose(player, Settings.TUNNEL, enabled);
 	}
 
 	/**

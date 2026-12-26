@@ -100,7 +100,9 @@ public final class Settings {
 	public static final Setting CAVE_BY_HAND = rarity("caves.by_hand", Page.CAVES, "chance", CaveRolls.BY_HAND);
 	public static final Setting CAVE_BY_ABILITY = rarity("caves.by_ability", Page.CAVES, "chance", CaveRolls.BY_ABILITY);
 	public static final Setting CAVE_ORES = percent("caves.common_ores", Page.CAVES, "chance", CaveVeins.COMMON);
+	public static final Setting CAVE_MESSAGES = toggle("caves.messages", Page.CAVES, "chance", true);
 	public static final Setting CAVE_SIZE = add("caves.size", Page.CAVES, "size", Kind.TIMES, 1.0, 0.1, 10.0);
+	public static final Setting CAVE_HEIGHT = add("caves.height", Page.CAVES, "size", Kind.TIMES, 1.0, 0.3, 4.0);
 	private static final Map<CaveShape.Size, Setting> SIZE_SHARES = new EnumMap<>(CaveShape.Size.class);
 	private static final Map<CaveShape.Size, Setting> SIZE_MIN = new EnumMap<>(CaveShape.Size.class);
 	private static final Map<CaveShape.Size, Setting> SIZE_MAX = new EnumMap<>(CaveShape.Size.class);

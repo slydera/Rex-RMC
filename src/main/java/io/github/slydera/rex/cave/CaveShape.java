@@ -24,10 +24,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class CaveShape {
 	public enum Size {
-		SMALL("small", 45, 150, 400, 1, 3),
-		MEDIUM("medium", 35, 600, 1500, 3, 5),
-		LARGE("large", 16, 2000, 4000, 5, 8),
-		HUGE("huge", 4, 6000, 9000, 7, 11);
+		SMALL("small", 40, 450, 900, 1, 2),
+		MEDIUM("medium", 37, 1200, 2400, 2, 4),
+		LARGE("large", 18, 3200, 5500, 3, 5),
+		HUGE("huge", 5, 8000, 12000, 4, 7);
 
 		public final String id;
 		/** How many of 100 caves are this large. */
@@ -86,12 +86,15 @@ public final class CaveShape {
 	}
 
 	/** The share of a hall's height that is below its middle. */
-	private static final double FLOOR = 0.55;
+	private static final double FLOOR = 0.42;
 	private static final double ROUGHNESS = 0.42;
 	private static final double FLOOR_ROUGHNESS = 0.2;
 	/** Nothing further outside than this becomes part of the cave, even if it has no room elsewhere. */
 	private static final double OUTSIDE = -0.45;
 	private static final double PILLAR_CHANCE = 0.45;
+	/** How high the halls are for their width. Most are about as high as wide. */
+	private static final double MIN_TALLNESS = 0.95;
+	private static final double MAX_TALLNESS = 1.4;
 
 	/** Larger ones would make the game stop for a moment, and reach further than the world around the player. */
 	public static final int MAX_VOLUME = 40_000;
@@ -116,15 +119,15 @@ public final class CaveShape {
 		double volume = least * Math.pow(most / least, random.nextDouble()) * settings.get(Settings.CAVE_SIZE);
 		this.volume = (int) Math.round(Mth.clamp(volume, MIN_VOLUME, MAX_VOLUME));
 		int count = random.nextInt(size.minHalls, size.maxHalls + 1);
-		double flatness = random.nextDouble(0.5, 0.75);
+		double tallness = random.nextDouble(MIN_TALLNESS, MAX_TALLNESS) * settings.get(Settings.CAVE_HEIGHT);
 		// Halls overlap, so each after the first only adds a part of its volume
-		double width = Math.cbrt(this.volume / (4.0 / 3.0 * Math.PI * flatness * (1.0 + FLOOR) / 2.0 * (0.35 + 0.65 * count)));
+		double width = Math.cbrt(this.volume / (4.0 / 3.0 * Math.PI * tallness * (1.0 + FLOOR) / 2.0 * (0.35 + 0.65 * count)));
 		double yaw = inward.horizontalDistanceSqr() < 0.01 ? random.nextDouble(Math.TAU) : Math.atan2(inward.z, inward.x);
-		Vec3 middle = Vec3.atCenterOf(mouth).add(inward.normalize().multiply(width * 0.75, width * flatness * 0.6, width * 0.75));
+		Vec3 middle = Vec3.atCenterOf(mouth).add(inward.normalize().multiply(width * 0.75, width * tallness * 0.4, width * 0.75));
 
 		for (int i = 0; i < count; i++) {
 			double scale = random.nextDouble(0.8, 1.2);
-			this.halls.add(new Hall(middle, width * scale, Math.max(width * scale * flatness, 1.9)));
+			this.halls.add(new Hall(middle, width * scale, width * scale * tallness));
 			yaw += random.nextDouble(-0.9, 0.9);
 			middle = middle.add(Math.cos(yaw) * width, random.nextDouble(-0.3, 0.3) * width, Math.sin(yaw) * width);
 		}
@@ -134,7 +137,12 @@ public final class CaveShape {
 				if (random.nextBoolean()) {
 					double angle = random.nextDouble(Math.TAU);
 					double away = random.nextDouble(0.1, 0.5) * hall.width;
-					this.pillars.add(new Pillar(hall.middle.x + Math.cos(angle) * away, hall.middle.z + Math.sin(angle) * away, random.nextDouble(0.8, 1.2 + hall.width * 0.1)));
+					Pillar pillar = new Pillar(hall.middle.x + Math.cos(angle) * away, hall.middle.z + Math.sin(angle) * away, random.nextDouble(0.8, 1.2 + hall.width * 0.1));
+
+					// One in front of the mouth would close the cave
+					if (Math.hypot(pillar.x - mouth.getX() - 0.5, pillar.z - mouth.getZ() - 0.5) > pillar.radius * 1.5 + 2.0) {
+						this.pillars.add(pillar);
+					}
 				}
 			}
 		}

@@ -16,6 +16,7 @@ import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.SettingValues;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -399,7 +400,7 @@ public class MineGameTest {
 	/** What digging uncovers is rock, or one of the ores of its layer. */
 	static boolean isRockOrOre(ServerLevel level, BlockPos pos, int layer) {
 		BlockState state = level.getBlockState(pos);
-		return WORLD.blueprint().layerOf(state) == layer || OreRolls.tables(WORLD).get(layer).entries.stream().anyMatch(entry -> entry.ore().state(layer) == state);
+		return WORLD.blueprint().layerOf(state) == layer || SettingValues.NORMAL.tables(WORLD).get(layer).entries.stream().anyMatch(entry -> entry.ore().state(layer) == state);
 	}
 
 	/** The top of the ground in the mine. */
