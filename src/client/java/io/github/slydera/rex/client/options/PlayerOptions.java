@@ -37,6 +37,7 @@ public final class PlayerOptions {
 
 	public static void init() {
 		load();
+		OptionsKey.init();
 		ClientPlayNetworking.registerGlobalReceiver(PlayerChoices.Open.TYPE, (payload, context) -> context.client().gui.setScreen(new OptionsScreen()));
 		// Not when joining, as the server says a moment later what it can receive
 		ServerboundPlayChannelEvents.REGISTER.register((listener, sender, client, channels) -> {

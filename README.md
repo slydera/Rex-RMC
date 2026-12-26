@@ -136,7 +136,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 
 ![The settings](docs/settings.png)
 
-`/rex settings` opens them for every player, without operator rights or cheats. They only count for whoever changes them:
+Press **B** (changeable in Controls) or type `/rex settings`. They are for every player, without operator rights or cheats. They only count for whoever changes them:
 
 - **Gameplay:** tunnel mining, and the speed and double jump on the island.
 - **Sounds:** each kind has its own switch: breaking blocks, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, night vision and the backpack.

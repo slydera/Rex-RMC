@@ -131,7 +131,7 @@ public final class OptionsScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (this.minecraft.options.keyInventory.matches(event)) {
+		if (OptionsKey.closes(event) || this.minecraft.options.keyInventory.matches(event)) {
 			this.onClose();
 			return true;
 		}
