@@ -284,6 +284,8 @@
 	"option.rex.island_jumps.about": "Jump again in the air on the island",
 	"option.rex.sound_blocks": "Breaking blocks",
 	"option.rex.sound_blocks.about": "Blocks that you or an ability mine",
+	"option.rex.sound_steps": "Footsteps",
+	"option.rex.sound_steps.about": "You and other players walking",
 	"option.rex.sound_abilities": "Abilities",
 	"option.rex.sound_abilities.about": "Prism Burst, Color Shotgun, Chaotization and so on",
 	"option.rex.sound_experience": "Experience",
