@@ -18,6 +18,7 @@ public final class PanelClient {
 				context.client().gui.setScreen(new AdminScreen(state));
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(PanelPayloads.Warning.TYPE, (warning, context) -> context.client().gui.setScreen(new WarningScreen(warning.enables())));
 		ClientPlayNetworking.registerGlobalReceiver(PanelPayloads.Values.TYPE, (values, context) -> RexSettings.show(values));
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> RexSettings.show(null));
 	}
