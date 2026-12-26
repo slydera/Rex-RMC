@@ -10,6 +10,7 @@
 	"message.rex.trapped": "The prism traps you! Not enough blocks mined.",
 	"message.rex.shattered": "The prism shatters. Next Chaotization needs %s blocks",
 	"key.rex.backpack": "Open Backpack",
+	"key.rex.settings": "Open Rex Settings",
 	"message.rex.backpack.first": "Blocks you mine now go into your backpack. Press %s to open it.",
 	"gui.rex.backpack.title": "Backpack",
 	"gui.rex.backpack.header": "BACKPACK",
