@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client.panel;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -141,6 +142,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		this.search.setBordered(false);
 		this.search.setMaxLength(40);
 		this.search.setHint(RexStyle.translated("panel.search").withColor(RexStyle.MUTED));
+		this.search.addFormatter((text, offset) -> RexStyle.text(text).getVisualOrderText());
 		this.search.setValue(query);
 		this.search.setResponder(text -> {
 			this.list.setRows(this.rows());
@@ -257,13 +259,15 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		return rows;
 	}
 
+	/** Every word has to be in the name of the page, the section or the setting. */
 	private static boolean matches(Setting setting, Component heading, String query) {
-		return setting.name().getString().toLowerCase(Locale.ROOT).contains(query) || heading.getString().toLowerCase(Locale.ROOT).contains(query);
+		String text = String.join(" ", Component.translatable("gui.rex.panel.tab." + setting.page.id).getString(), heading.getString(), setting.name().getString()).toLowerCase(Locale.ROOT);
+		return Arrays.stream(query.split("\\s+")).allMatch(text::contains);
 	}
 
 	private static Component sectionName(Setting setting) {
 		OreTier tier = tier(setting);
-		return tier == null ? RexStyle.translated("panel.section." + setting.section) : RexStyle.translated("panel.section.tier", tier.displayName());
+		return tier == null ? RexStyle.translated("panel.section." + setting.section) : RexStyle.translated("panel.section.tier", tier.displayName().getString().toUpperCase(Locale.ROOT));
 	}
 
 	/** Of an ore, or of all ores of a tier. */
@@ -306,7 +310,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 		rows.add(heading("tools_cave"));
 		rows.add(new ButtonRow(List.of(
-				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_type", cave() == null ? Component.translatable("cave.rex.normal") : cave().displayName()),
+				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_type", cave() == null ? Component.translatable("gui.rex.panel.tool.cave_type.normal") : cave().displayName()),
 						Component.translatable("gui.rex.panel.tool.cave_type.about"), () -> caveType = (caveType + 1) % (Caves.ALL.size() + 1)),
 				new Choice(() -> Component.translatable("gui.rex.panel.tool.cave_size", Component.translatable("gui.rex.panel.size." + size())),
 						Component.translatable("gui.rex.panel.tool.cave_size.about"), () -> caveSize = (caveSize + 1) % (CaveShape.Size.values().length + 1)))));

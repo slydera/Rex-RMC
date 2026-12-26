@@ -88,6 +88,7 @@ final class SettingList extends AbstractWidget {
 	private static final int DIM = 0xFF6A6278;
 	private static final int TOOLTIP_WIDTH = 190;
 	private static final int MAX_LENGTH = 12;
+	private static final float SMALLEST_NAME = 0.7F;
 	/** An arrow that turns back, one row of pixels after the other. */
 	private static final int[] UNDO = {0b0010000, 0b0110000, 0b1111100, 0b0110010, 0b0010001, 0b0000001, 0b0011110};
 
@@ -163,7 +164,7 @@ final class SettingList extends AbstractWidget {
 	}
 
 	private int sliderWidth() {
-		return Mth.clamp((this.rowRight() - this.getX()) * 3 / 10, 40, 100);
+		return Mth.clamp((this.rowRight() - this.getX()) / 2 - 64, 40, 100);
 	}
 
 	private int sliderX() {
@@ -273,7 +274,9 @@ final class SettingList extends AbstractWidget {
 		}
 
 		int textWidth = (setting.kind == Kind.SWITCH ? this.valueX() : this.sliderX()) - 6 - textX;
-		graphics.text(this.font, RexStyle.fit(this.font, row.name, textWidth), textX, y + 3, active ? RexStyle.WHITE : DIM, false);
+		// In a small window the name shrinks before it loses its end
+		float nameScale = Mth.clamp((float) textWidth / this.font.width(row.name), SMALLEST_NAME, 1.0F);
+		this.scaled(graphics, RexStyle.fit(this.font, row.name, (int) (textWidth / nameScale) + 1), textX, y + 3, nameScale, active ? RexStyle.WHITE : DIM);
 		double usual = this.model.usual(setting);
 		// Whoever has a value of their own should see what the others have
 		Component below = usual != setting.normal ? RexStyle.translated("panel.for_everyone", setting.format(usual)) : RexStyle.translated("panel.normally", setting.format(setting.normal));
@@ -357,8 +360,13 @@ final class SettingList extends AbstractWidget {
 	/** In the middle, and smaller if it is too long: a number with an end missing would be a wrong number. */
 	private void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color) {
 		float scale = Math.min(1.0F, (float) width / this.font.width(text));
+		this.scaled(graphics, text, x + (width - this.font.width(text) * scale) / 2.0F, y, scale, color);
+	}
+
+	/** On the same middle line whatever the scale is. */
+	private void scaled(GuiGraphicsExtractor graphics, Component text, float x, float y, float scale, int color) {
 		graphics.pose().pushMatrix();
-		graphics.pose().translate(x + (width - this.font.width(text) * scale) / 2.0F, y + 4.0F * (1.0F - scale));
+		graphics.pose().translate(x, y + 4.0F * (1.0F - scale));
 		graphics.pose().scale(scale, scale);
 		graphics.text(this.font, text, 0, 0, color, false);
 		graphics.pose().popMatrix();
@@ -389,7 +397,6 @@ final class SettingList extends AbstractWidget {
 				case ICON -> List.of(Component.translatable("gui.rex.panel.take"));
 				case UNDO -> List.of(Component.translatable("gui.rex.panel.undo", row.setting.format(this.model.usual(row.setting))));
 				case NAME -> this.model.about(row.setting);
-				case VALUE -> this.model.canChange(row.setting) && row.setting.kind != Kind.SWITCH && this.editing == null ? List.of(Component.translatable("gui.rex.panel.type")) : List.of();
 				default -> List.of();
 			};
 			case ButtonRow row -> this.choiceAt(row, mouseX) < 0 ? List.of() : List.of(row.choices.get(this.choiceAt(row, mouseX)).about);
