@@ -164,6 +164,8 @@ public class MineGameTest {
 		Vec3 origin = player.position();
 		player.fallDistance = 50.0;
 		helper.assertFalse(MineTravel.leave(player), "Left without being there");
+		MineTravel.toSpawn(player);
+		helper.assertValueEqual(player.position(), origin, "position after asking for the surface outside of the mines");
 		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
 		// What the player's game answers
 		player.hasChangedDimension();
@@ -174,6 +176,10 @@ public class MineGameTest {
 		player.snapTo(player.position().add(3.0, 1.0, 0.0));
 		helper.assertTrue(MineTravel.join(player, WORLD), "Could not go back to the spawn");
 		helper.assertValueEqual(player.position(), WORLD.spawn, "back at the spawn");
+
+		player.snapTo(player.position().add(0.0, -100.0, 60.0));
+		MineTravel.toSpawn(player);
+		helper.assertValueEqual(player.position(), WORLD.spawn, "back at the surface");
 
 		helper.assertTrue(MineTravel.leave(player), "Could not leave");
 		helper.assertTrue(player.level() == helper.getLevel(), "Came back to another dimension");

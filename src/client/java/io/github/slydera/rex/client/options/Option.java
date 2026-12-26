@@ -2,9 +2,11 @@ package io.github.slydera.rex.client.options;
 
 import java.util.Locale;
 
+import io.github.slydera.rex.client.AutoWalk;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +21,7 @@ public enum Option {
 	ISLAND_JUMPS(Page.GAMEPLAY, Settings.ISLAND_JUMPS),
 
 	TOGGLE_MINING(Page.MINING, false),
+	AUTO_WALK(Page.MINING, false),
 	TUNNEL(Page.MINING, Settings.TUNNEL),
 
 	SOUND_BLOCKS(Page.SOUNDS),
@@ -77,6 +80,11 @@ public enum Option {
 		this.setting = setting;
 		this.normal = normal;
 		this.on = normal;
+	}
+
+	/** The key that goes with it, which the row also shows and changes. */
+	public @Nullable KeyMapping key() {
+		return this == AUTO_WALK ? AutoWalk.KEY : null;
 	}
 
 	/** What holds right now. */

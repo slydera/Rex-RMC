@@ -34,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /** Uses {@code /rex settings} with mouse and keyboard, checks that the game goes by it and takes screenshots to look at by eye. */
 public class OptionsClientGameTest implements FabricClientGameTest {
@@ -80,11 +81,11 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 
 			// A click on a line reaches the server
 			page(context, Option.Page.MINING);
-			clickRow(context, 1);
+			clickRow(context, 2);
 			context.takeScreenshot("options_tunnel_off");
 			check(context, !context.computeOnClient(c -> Option.TUNNEL.isOn()), "The switch did not move");
 			check(context, own(server).equals(Map.of(Settings.TUNNEL.id, 0.0)), "The server has " + own(server));
-			clickRow(context, 1);
+			clickRow(context, 2);
 			check(context, own(server).isEmpty(), "Turning it back on left " + own(server));
 
 			// With the keyboard: past the five pages, reset, all off and all on to the first line
@@ -146,6 +147,17 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("options_mine_with");
 			choose(context, Option.Page.VISUALS, false);
 			check(context, own(server).size() == 9, "The server has " + own(server));
+
+			// Back to where players arrive, from 40 blocks away
+			Vec3 spawn = MineWorld.NATURA.spawn;
+			server.runCommand("execute in rex:natura run tp @a %.1f %.1f %.1f".formatted(spawn.x + 40, spawn.y + 10, spawn.z));
+			context.waitTicks(5);
+			open(context);
+			context.takeScreenshot("options_surface");
+			Window window = window(context);
+			click(context, window.left + 38, window.bottom - 6 - 14 - 4 - 12);
+			context.waitTicks(20);
+			check(context, context.computeOnClient(c -> c.gui.screen() == null && c.player.position().distanceTo(spawn) < 1), "The button led to " + context.computeOnClient(c -> c.player.position()));
 			save = singleplayer.getWorldSave();
 		}
 

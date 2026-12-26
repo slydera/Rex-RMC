@@ -71,6 +71,7 @@ public final class MineTravel {
 		PayloadTypeRegistry.serverboundPlay().register(MinePayloads.Refresh.TYPE, MinePayloads.Refresh.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MinePayloads.Join.TYPE, MinePayloads.Join.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MinePayloads.Leave.TYPE, MinePayloads.Leave.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MinePayloads.Surface.TYPE, MinePayloads.Surface.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.Refresh.TYPE, (payload, context) -> sendWorlds(context.player(), false));
 		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.Join.TYPE, (payload, context) -> {
@@ -81,6 +82,7 @@ public final class MineTravel {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.Leave.TYPE, (payload, context) -> leave(context.player()));
+		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.Surface.TYPE, (payload, context) -> toSpawn(context.player()));
 
 		ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> checkPlace(listener.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> {
@@ -156,8 +158,8 @@ public final class MineTravel {
 		return player.isAlive() && !player.isRemoved() && !player.hasDisconnected() && !player.isChangingDimension();
 	}
 
-	/** Takes a player who is in a mine world to its spawn. */
-	static void toSpawn(ServerPlayer player) {
+	/** Takes a player who is in a mine world to its spawn. Does nothing in other worlds. */
+	public static void toSpawn(ServerPlayer player) {
 		MineWorld world = MineWorld.of(player.level());
 
 		if (world != null && canTravel(player)) {

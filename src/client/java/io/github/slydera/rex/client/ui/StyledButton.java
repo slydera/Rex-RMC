@@ -1,5 +1,6 @@
 package io.github.slydera.rex.client.ui;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -11,14 +12,18 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 
 /** A flat button in the style of REx. */
 public final class StyledButton extends AbstractButton {
+	private static final int LINE_HEIGHT = 10;
+
 	private final Supplier<Component> label;
 	private final Runnable action;
 	private BooleanSupplier selected = () -> false;
 	private int accent = RexStyle.VIOLET_BRIGHT;
 	private boolean prominent;
+	private boolean wraps;
 
 	public StyledButton(int x, int y, int width, int height, Supplier<Component> label, Runnable action) {
 		super(x, y, width, height, label.get());
@@ -40,6 +45,12 @@ public final class StyledButton extends AbstractButton {
 	/** Fills the button with its accent colour, for the main thing to do on a screen. */
 	public StyledButton prominent() {
 		this.prominent = true;
+		return this;
+	}
+
+	/** For text that needs several lines. */
+	public StyledButton wraps() {
+		this.wraps = true;
 		return this;
 	}
 
@@ -70,8 +81,21 @@ public final class StyledButton extends AbstractButton {
 		RexStyle.box(graphics, this.getX(), this.getY(), this.width, this.height, border, top, bottom);
 
 		Font font = Minecraft.getInstance().font;
-		Component text = RexStyle.fit(font, this.getMessage(), this.width - 2);
 		int color = !this.active ? 0xFF6A6278 : on || lit ? RexStyle.WHITE : 0xFFD9CFF2;
+
+		if (this.wraps) {
+			List<FormattedCharSequence> lines = font.split(this.getMessage(), this.width - 4);
+			int lineY = this.getY() + (this.height - lines.size() * LINE_HEIGHT) / 2 + 1;
+
+			for (FormattedCharSequence line : lines) {
+				graphics.text(font, line, this.getX() + (this.width - font.width(line) + 1) / 2, lineY, color, false);
+				lineY += LINE_HEIGHT;
+			}
+
+			return;
+		}
+
+		Component text = RexStyle.fit(font, this.getMessage(), this.width - 2);
 		int x = this.getX() + (this.width - font.width(text) + 1) / 2;
 		int y = this.getY() + (this.height - 8) / 2;
 
