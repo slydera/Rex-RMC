@@ -56,6 +56,8 @@ def _json(path):
 
 def exists(name):
     _load()
+    if name.startswith("rex:"):
+        return os.path.exists(os.path.join(HERE, "../../src/client/resources/assets/rex/blockstates", name[4:] + ".json"))
     return name == "air" or _json(f"assets/minecraft/blockstates/{name}.json") is not None
 
 
@@ -73,6 +75,9 @@ def _texture(name):
 def _look(name):
     """The colours of the top and the sides."""
     if name in _looks:
+        return _looks[name]
+    if name.startswith("rex:"):  # meshes, which only the game draws
+        _looks[name] = (np.array((0.3, 0.19, 0.11)),) * 2
         return _looks[name]
     states = _json(f"assets/minecraft/blockstates/{name}.json")
     if states is None:
@@ -149,7 +154,7 @@ def _table(world):
         row.top[:], row.side[:] = top, side
         row.alpha = 0.55 if name == "water" else 0.45 if "glass" in name and name != "tinted_glass" else 1.0
         row.glow = 1.0 if GLOWING.search(name) and properties.get("lit") != "false" else 0.0
-        row.shape = 257 if PLANT.search(name) and not name.endswith("_block") else 256 if THIN.search(name) else _octants(name, properties)
+        row.shape = 256 if name.startswith("rex:") else 257 if PLANT.search(name) and not name.endswith("_block") else 256 if THIN.search(name) else _octants(name, properties)
     return table
 
 

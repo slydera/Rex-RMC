@@ -20,6 +20,8 @@ OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/mai
 
 # In this order; later ones build over earlier ones
 LANDMARKS = ["world_tree", "town", "highlands", "lowlands"]
+# Built after the scenery, on lots where no tree stands, so that all other trees and flowers stay where they always were
+LATECOMERS = ["smithy"]
 
 
 def build(landmarks=LANDMARKS, scenery=True):
@@ -29,7 +31,10 @@ def build(landmarks=LANDMARKS, scenery=True):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".py")):
             importlib.import_module(name).build(world)
     if scenery:
-        terrain.scenery(world)
+        latecomers = [importlib.import_module(name) for name in LATECOMERS]
+        terrain.scenery(world, [lot for latecomer in latecomers for lot in latecomer.LOTS])
+        for latecomer in latecomers:
+            latecomer.build(world)
     return world
 
 
@@ -42,7 +47,7 @@ def export(world, path):
             raise ValueError(f"There is no block called {block}")
     out = [struct.pack(">4siiii", b"REXW", 2, MIN_Y // 16, HEIGHT // 16, len(world.palette))]
     for block in world.palette:
-        text = ("minecraft:" + block).encode()
+        text = (block if ":" in block else "minecraft:" + block).encode()
         out.append(struct.pack(">H", len(text)) + text)
     out.append(terrain.mine_radius(np.arange(MIN_Y, MIN_Y + HEIGHT)).astype(">f4").tobytes())
     out.append(struct.pack(">iiii", terrain.ENDLESS_TOP, terrain.LAYER_TOP, terrain.LAYER_HEIGHT, len(terrain.LAYERS)))

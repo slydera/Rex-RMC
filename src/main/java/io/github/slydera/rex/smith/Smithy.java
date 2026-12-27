@@ -14,15 +14,15 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A blacksmith's house in a mine world. The house itself is part of the island, see {@code art/<world>}.
+ * A blacksmith's house in a mine world. The house itself is part of the island, see {@code art/<world>/smithy.py}.
  *
  * @param smith  where the blacksmith stands
  * @param yaw    where they face
- * @param inside the room. Whoever enters it is welcomed
+ * @param inside the room, without its doorway. Whoever enters it is welcomed
  */
 public record Smithy(MineWorld world, Vec3 smith, float yaw, AABB inside) {
 	public static final List<Smithy> ALL = List.of(
-			new Smithy(MineWorld.NATURA, new Vec3(-60.5, 67.0, 28.5), -90.0F, new AABB(-62.0, 67.0, 24.0, -53.0, 72.0, 33.0)));
+			new Smithy(MineWorld.NATURA, new Vec3(-48.5, 67.0, 42.5), 0.0F, new AABB(-54.0, 67.0, 40.0, -43.0, 73.0, 51.0)));
 	private static final int CHECK_TICKS = 20;
 
 	static void init() {
