@@ -476,6 +476,8 @@
 	"option.rex.island_fast.about": "Run faster on the island around the mine",
 	"option.rex.island_jumps": "Double jump",
 	"option.rex.island_jumps.about": "Jump again in the air on the island",
+	"option.rex.music": "Music",
+	"option.rex.music.about": "Calm songs in Natura. How loud: Music in Minecraft's options",
 	"option.rex.sound_blocks": "Breaking blocks",
 	"option.rex.sound_blocks.about": "Blocks that you or an ability mine",
 	"option.rex.sound_steps": "Footsteps",
@@ -495,7 +497,7 @@
 	"option.rex.sound_reset": "Mine reset",
 	"option.rex.sound_reset.about": "The beep when the mine is made new",
 	"option.rex.sound_welcome": "Arrival",
-	"option.rex.sound_welcome.about": "The chime when you come to the mine world",
+	"option.rex.sound_welcome.about": "The chime when you come to the mine world, and the first visit",
 	"option.rex.sound_gates": "Worldloom and gates",
 	"option.rex.sound_gates.about": "Weaving a Worldknot, and gates that grow",
 	"option.rex.sound_smith": "Blacksmith",
@@ -831,5 +833,10 @@
 	"block.rex.opal": "Opal",
 	"block.rex.divinessence": "Divinessence",
 	"block.rex.intoxium": "Intoxium",
-	"block.rex.cryotic": "Cryotic"
+	"block.rex.cryotic": "Cryotic",
+	"rex.music.natura.world_tree": "Under the World Tree",
+	"rex.music.natura.mossy_path": "The Mossy Path",
+	"rex.music.natura.town_lanterns": "Lanterns of the Old Town",
+	"rex.music.natura.soft_rain": "Rain on the Leaves",
+	"rex.music.natura.deep_roots": "Deep Roots"
 }

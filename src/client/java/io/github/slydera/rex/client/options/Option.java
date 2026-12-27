@@ -25,6 +25,7 @@ public enum Option {
 	AUTO_WALK(Page.MINING, false),
 	TUNNEL(Page.MINING, Settings.TUNNEL),
 
+	MUSIC(Page.SOUNDS),
 	SOUND_BLOCKS(Page.SOUNDS),
 	SOUND_STEPS(Page.SOUNDS),
 	SOUND_ABILITIES(Page.SOUNDS, Settings.SOUND_ABILITIES),
