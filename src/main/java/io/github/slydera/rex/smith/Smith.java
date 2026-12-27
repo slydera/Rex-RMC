@@ -111,6 +111,7 @@ public final class Smith {
 
 	public static void init() {
 		BlacksmithEntity.init();
+		SmithBlocks.init();
 		Smithy.init();
 		PayloadTypeRegistry.serverboundPlay().register(SmithPayloads.Met.TYPE, SmithPayloads.Met.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SmithPayloads.Pin.TYPE, SmithPayloads.Pin.CODEC);

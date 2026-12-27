@@ -344,8 +344,8 @@ BOULDERS = [(-40, 132, 15, 11, 12, 1), (44, 134, 17, 12, 14, 2), (-34, 60, 7, 6,
             (-156, 76, 11, 10, 12, 8), (172, 4, 9, 9, 11, 9), (60, 22, 8, 7, 8, 10), (-58, -30, 9, 8, 10, 11), (20, -92, 10, 9, 8, 12), (-168, -10, 8, 9, 9, 13), (78, 150, 10, 8, 9, 14)]
 
 
-def scenery(world):
-    """Rocks, trees, grass and flowers wherever nothing else stands."""
+def scenery(world, lots=()):
+    """Rocks, trees, grass and flowers wherever nothing else stands. No tree comes near the lots (x0, z0, x1, z1)."""
     for x, z, rx, ry, rz, seed in BOULDERS:
         if not world.reserved[x - MIN_X, z - MIN_Z]:
             boulder(world, x, z, rx, ry, rz, seed)
@@ -366,7 +366,9 @@ def scenery(world):
         if R[i, j] < 62 or len(standing) and np.min(np.hypot(standing[:, 0] - x, standing[:, 1] - z)) < gap:
             continue
         standing = np.vstack((standing, (x, z)))
-        tree(world, x, world.ground(x, z) + 1, z, len(standing), int(rng.integers(8, 14)))
+        height = int(rng.integers(8, 14))
+        if not any(x0 - 5 < x < x1 + 5 and z0 - 5 < z < z1 + 5 for x0, z0, x1, z1 in lots):
+            tree(world, x, world.ground(x, z) + 1, z, len(standing), height)
     # Undergrowth in patches of one kind
     meadow, kind = noise(21, 9), noise(22, 14)
     roll = _hash(X, 3, Z, 9)

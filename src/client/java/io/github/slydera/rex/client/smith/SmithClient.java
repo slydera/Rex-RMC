@@ -12,6 +12,7 @@ public final class SmithClient {
 
 	public static void init() {
 		BlacksmithRenderer.init();
+		SmithBlockRenderer.init();
 		SmithTalk.init();
 		SmithMenus.init();
 		PinnedRecipe.init();
