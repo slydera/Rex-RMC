@@ -43,10 +43,14 @@ RIVER = [(146, -50, 9), (150, -30, 10), (146, -8, 7), (152, 16, 6), (168, 32, 6)
 # The nine layers from the wiki, with a Minecraft block for each. The first one starts under the soil.
 LAYERS = ["stone", "smooth_basalt", "granite", "diorite", "obsidian", "calcite", "netherrack", "red_concrete", "shroomlight"]
 LAYER_TOP = 58
-LAYER_HEIGHT = 64
+LAYER_HEIGHT = 128
 # How the island narrows with depth: 1 is a cone, less is rounder
 TAPER = 0.6
-BOTTOM = LAYER_TOP - LAYER_HEIGHT * len(LAYERS)  # -518
+BOTTOM = LAYER_TOP - LAYER_HEIGHT * len(LAYERS)  # -1094
+# The shape of the underside was made for this depth. Below y = 0 it is stretched to reach BOTTOM, more and more towards the
+# tip, so that the rim and everything above it don't change with the depth of the layers
+SHAPE_BOTTOM = -526
+STRETCH = 1.5
 
 # The mine: a funnel under the World Tree that opens into the layers, which go on forever to all sides. Inside the island
 # their rock is here; the mod makes the rest when somebody digs there (EndlessRock.java).
@@ -83,9 +87,16 @@ def rim():
     return 188 + wobble
 
 
+def stretched(y):
+    """Where a height of the island's shape is in the world."""
+    down = np.maximum(-np.asarray(y, float), 0)
+    return np.maximum(y, 0) - down - (SHAPE_BOTTOM - (BOTTOM - 8)) * (down / -SHAPE_BOTTOM) ** STRETCH
+
+
 def island_radius(y):
     """The usual radius of the island at a height below ground: an upside-down mountain."""
-    t = np.clip((np.asarray(y, float) - (BOTTOM - 8)) / (GROUND - BOTTOM + 8), 0, 1)
+    shape = np.arange(SHAPE_BOTTOM, GROUND + 1)
+    t = np.clip((np.interp(y, stretched(shape), shape) - SHAPE_BOTTOM) / (GROUND - SHAPE_BOTTOM), 0, 1)
     return 188 * t ** TAPER
 
 
@@ -181,7 +192,7 @@ def build(world):
     ys = np.arange(MIN_Y, MIN_Y + world.a.shape[1])
     lumps = 0.055 * noise(9, 16) + 0.05 * noise(10, 6) + 0.02 * noise(11, 2.5, 1)
     share = np.clip(R / edge + lumps * 1.6, 0, 1.2)
-    depth = (BOTTOM - 8) + (GROUND - BOTTOM + 8) * np.clip(share, 0, 1) ** (1 / TAPER)
+    depth = stretched(SHAPE_BOTTOM + (GROUND - SHAPE_BOTTOM) * np.clip(share, 0, 1) ** (1 / TAPER))
     under = np.minimum(np.floor(depth + 14 * np.maximum(0, noise(12, 4, 2) - 0.25) * -2.2), top - 5)
 
     wave = 5 * noise(13, 20) + 1.5 * noise(14, 5)

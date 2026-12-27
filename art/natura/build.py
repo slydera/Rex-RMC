@@ -21,7 +21,7 @@ OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/mai
 # In this order; later ones build over earlier ones
 LANDMARKS = ["world_tree", "town", "highlands", "lowlands"]
 # Built after the scenery, on lots where no tree stands, so that all other trees and flowers stay where they always were
-LATECOMERS = ["smithy"]
+LATECOMERS = ["smithy", "teleport_board"]
 
 
 def build(landmarks=LANDMARKS, scenery=True):
