@@ -190,7 +190,8 @@ final class PickaxeInfo extends AbstractScrollArea {
 
 		Luck(Component value) {
 			this.value = RexStyle.styled(value);
-			this.lines = PickaxeInfo.this.split(Component.translatable("gui.rex.pickaxes.stat.luck.about"), PickaxeInfo.this.contentWidth() - PAD * 2);
+			String about = PickaxeInfo.this.values.get(PickaxeInfo.this.page.luck()) < 1.0 ? "gui.rex.pickaxes.stat.luck.less" : "gui.rex.pickaxes.stat.luck.about";
+			this.lines = PickaxeInfo.this.split(Component.translatable(about), PickaxeInfo.this.contentWidth() - PAD * 2);
 		}
 
 		private int headHeight() {
@@ -315,7 +316,7 @@ final class PickaxeInfo extends AbstractScrollArea {
 			int pictureX = x + PAD - 1;
 			int pictureY = y + 4;
 			RexStyle.box(graphics, pictureX, pictureY, PICTURE, PICTURE, accent, 0xFF0B0714, ARGB.srgbLerp(0.18F, 0xFF0B0714, accent));
-			ModelView.draw(graphics, pictureX + 1, pictureY + 1, PICTURE - 2, PICTURE - 2, PICTURE - 2, AbilityModels.now(this.power.model()));
+			ModelView.draw(graphics, pictureX + 1, pictureY + 1, PICTURE - 2, PICTURE - 2, PICTURE - 2, false, AbilityModels.now(this.power.model()));
 
 			int middle = (this.headHeight() - 13 - this.chipsHeight) / 2;
 			int textWidth = width - this.textX() - 4;

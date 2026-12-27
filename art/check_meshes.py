@@ -4,7 +4,8 @@ import json, math, os, sys
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/client/resources/assets/rex/prism_meshes")
 C = ((-.5,) * 3, (.5,) * 3)
 SPEC = {"pickaxe": (3600, None), "shard": (149, C), "orb": (149, C), "prism": (149, C),
-        "pyramid": (149, ((-.5, 0, -.5), (.5, 1, .5))), "beam": (149, ((-.5, -.5, 0), (.5, .5, 1)))}
+        "pyramid": (149, ((-.5, 0, -.5), (.5, 1, .5))), "beam": (149, ((-.5, -.5, 0), (.5, .5, 1))),
+        "stone_ravager": (1500, None), "stone_ravager_icon": (1500, None), "stone_block": (149, C)}
 KEYS = {"name": str, "layer": str, "tinted": bool, "spin": list, "pivot": list, "rainbow": bool, "quads": list}
 bad = 0
 def err(*a):

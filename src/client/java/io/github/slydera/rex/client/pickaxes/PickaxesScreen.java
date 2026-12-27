@@ -48,6 +48,11 @@ public final class PickaxesScreen extends Screen {
 		super(Component.translatable("gui.rex.pickaxes.title"));
 	}
 
+	/** How many abilities the page of this pickaxe tells about. */
+	public static int abilities(Pickaxe pickaxe) {
+		return PickaxePage.of(pickaxe).powers().size();
+	}
+
 	private List<Pickaxe> findOwned() {
 		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.has(this.minecraft.player, pickaxe)).toList();
 	}
