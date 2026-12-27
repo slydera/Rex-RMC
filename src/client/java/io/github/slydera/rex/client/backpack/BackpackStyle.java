@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import org.jspecify.annotations.Nullable;
 
 /** What only the backpack needs on top of {@link RexStyle}: its texts, tiers and icon. */
 final class BackpackStyle {
@@ -25,9 +26,17 @@ final class BackpackStyle {
 		return translated("tier." + tier.id);
 	}
 
-	/** "Rare, 1 in 2,500", or only the tier of what isn't an ore of the mines. */
-	static Component tierAndRarity(BackpackList.Row row) {
-		return row.rarity() == null ? tierName(row.tier()) : translated("tier_and_rarity", tierName(row.tier()), row.rarity());
+	/** "Rare, 1 in 2,500, Basalt layer", without what is null. */
+	static Component list(@Nullable Component... parts) {
+		Component text = null;
+
+		for (Component part : parts) {
+			if (part != null) {
+				text = text == null ? part : translated("list", text, part);
+			}
+		}
+
+		return text == null ? Component.empty() : text;
 	}
 
 	/** The tier's colour, light enough to read on a dark row. */

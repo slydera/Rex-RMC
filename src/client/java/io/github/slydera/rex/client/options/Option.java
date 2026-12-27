@@ -1,8 +1,10 @@
 package io.github.slydera.rex.client.options;
 
+import java.util.List;
 import java.util.Locale;
 
 import io.github.slydera.rex.client.AutoWalk;
+import io.github.slydera.rex.client.smith.PinnedRecipe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
@@ -25,6 +27,7 @@ public enum Option {
 	AUTO_WALK(Page.MINING, false),
 	TUNNEL(Page.MINING, Settings.TUNNEL),
 
+	MUSIC(Page.SOUNDS),
 	SOUND_BLOCKS(Page.SOUNDS),
 	SOUND_STEPS(Page.SOUNDS),
 	SOUND_ABILITIES(Page.SOUNDS, Settings.SOUND_ABILITIES),
@@ -41,12 +44,13 @@ public enum Option {
 	SOUND_BACKPACK(Page.SOUNDS),
 
 	BLOCK_PARTICLES(Page.VISUALS),
+	SWING(Page.VISUALS),
+	PINNED_RECIPE(Page.VISUALS),
 	ORE_EFFECTS(Page.VISUALS),
 	PICKUPS(Page.VISUALS),
 	BLOCK_NAMES(Page.VISUALS),
 	MINE_PANEL(Page.VISUALS),
 	CHARGE_CIRCLE(Page.VISUALS),
-	PINNED_RECIPE(Page.VISUALS),
 
 	CHAT_CAVES(Page.CHAT, Settings.CAVE_MESSAGES),
 	CHAT_SURREAL(Page.CHAT, Settings.TELL_SURREAL),
@@ -86,9 +90,13 @@ public enum Option {
 		this.on = normal;
 	}
 
-	/** The key that goes with it, which the row also shows and changes. */
-	public @Nullable KeyMapping key() {
-		return this == AUTO_WALK ? AutoWalk.KEY : null;
+	/** The keys that go with it, which the row also shows and changes. */
+	public List<KeyMapping> keys() {
+		return switch (this) {
+			case AUTO_WALK -> List.of(AutoWalk.KEY);
+			case PINNED_RECIPE -> List.of(PinnedRecipe.PREVIOUS, PinnedRecipe.NEXT);
+			default -> List.of();
+		};
 	}
 
 	/** What holds right now. */

@@ -3,6 +3,7 @@ package io.github.slydera.rex.client.ui;
 import java.util.Locale;
 
 import io.github.slydera.rex.RexMod;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -40,6 +41,17 @@ public final class RexStyle {
 
 	public static MutableComponent styled(Component text) {
 		return Component.empty().withStyle(FONT).append(text);
+	}
+
+	/** The name of the key that is bound to this. Those with an arrow on them are only that arrow. */
+	public static MutableComponent key(KeyMapping key) {
+		return switch (key.saveString()) {
+			case "key.keyboard.left" -> text("\u2190");
+			case "key.keyboard.up" -> text("\u2191");
+			case "key.keyboard.right" -> text("\u2192");
+			case "key.keyboard.down" -> text("\u2193");
+			default -> styled(key.getTranslatedKeyMessage());
+		};
 	}
 
 	/** 274,445 in full, and 12.3M where there is less room. */

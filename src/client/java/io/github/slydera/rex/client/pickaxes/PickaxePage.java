@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the pickaxes menu says about a pickaxe. Its texts are {@code pickaxe.rex.<id>.about} and {@code pickaxe.rex.<id>.get},
- * and {@code ability.rex.<id>} and {@code ability.rex.<id>.about} for each ability. All numbers come from the settings, so they
+ * What the pickaxes menu says about a pickaxe. Its texts are {@code pickaxe.rex.<id>.about}, and
+ * {@code ability.rex.<id>} and {@code ability.rex.<id>.about} for each ability. All numbers come from the settings, so they
  * are what really holds for the player.
  *
  * @param rgb   the colour of the light around it

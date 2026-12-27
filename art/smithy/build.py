@@ -225,54 +225,6 @@ def studs(part, places, z, m, size=.17, color=GOLD, light=GOLD_LIGHT):
         box(part, (x - size / 2, y - size / 2, z), (x + size / 2, y + size / 2, z + .1), color, m, light)
 
 
-# ---------------------------------------------------------------- the big sign that hangs over the road
-def build_sign():
-    """Hangs from an arm that sticks out of its post to the front (+z). Its faces look to both sides."""
-    solid, glow = Crisp("sign", "solid"), Crisp("letters", "glow")
-    wide, tall, px = 36, 36, .125
-    middle, top = .75 + wide * px / 2, -.62
-    low = top - tall * px
-    # The arm with its wrought iron
-    box(solid, (-.14, .02, -.5), (.14, .3, 5.6), IRON, None, IRON_LIGHT, IRON_DARK)
-    box(solid, (-.24, -.35, -.5), (.24, 1.75, -.36), IRON, None, IRON_LIGHT)
-    box(solid, (-.2, -.06, 5.5), (.2, .38, 5.72), GOLD, None, GOLD_LIGHT, GOLD_DARK)
-    solid.gem((0, .16, 5.88), .16, .16, 4, GOLD_LIGHT)
-    last = None
-    for i in range(15):  # a brace in a curve from the post to the arm
-        a = math.radians(90 * i / 14)
-        here = V((0, .3 + 1.3 * (1 - math.sin(a)), -.4 + 3.2 * (1 - math.cos(a))))
-        if last:
-            solid.loft([[p + V((x, y, 0)) for x, y in ((-.07, -.07), (.07, -.07), (.07, .07), (-.07, .07))] for p in (last, here)], IRON_LIGHT)
-        last = here
-    for z in (middle - 1.55, middle + 1.55):
-        chain(solid, z, .02, top)
-        chain(solid, z, low + .06, low - .4)
-    for side in (-1, 1):
-        # x to the right as somebody in front of this face sees it
-        m = turn(90 * side, (0, 0, middle))
-        extrude(solid, planks(wide, tall, 6, 5, IRON, IRON_LIGHT), px, (-wide * px / 2, low, 0), .13, 0, m, closed=False)
-        studs(solid, [(x, y) for x in (-1.2, 1.2) for y in (low + .28, top - .28)], .13, m)
-        emblem(solid, px, (0, low + .5, .13), m)
-        text, width = word("BLACKSMITH", HOT)
-        s = .0625
-        board, high = width + 7, 14
-        extrude(solid, planks(board, high, 5, 1, IRON, IRON_LIGHT), s, (-board * s / 2, low - .4 - high * s, 0), .09, 0, m, closed=False)
-        extrude(glow, text, s, (-width * s / 2, low - .4 - high * s + 3 * s, .09), .05, 0, m, closed=False)
-    return [solid, glow]
-
-
-def chain(part, z, high, low):
-    """Links that take turns, from high down to low."""
-    count = max(1, round((high - low) / .16))
-    step = (high - low) / count
-    for i in range(count):
-        y = high - (i + .5) * step
-        if i % 2:
-            box(part, (-.03, y - step * .75, z - .075), (.03, y + step * .75, z + .075), IRON_DARK, None, IRON)
-        else:
-            box(part, (-.075, y - step * .75, z - .03), (.075, y + step * .75, z + .03), IRON_LIGHT, None, IRON_LIGHT)
-
-
 # ---------------------------------------------------------------- the board over the door
 def build_board():
     """On the wall behind the block: the name, and the emblem above it on a shield."""
@@ -407,7 +359,7 @@ def build_bellows():
     return [solid]
 
 
-MESHES = {"smith_sign": build_sign, "smith_board": build_board, "smith_post": build_post, "smith_rack": build_rack, "smith_ingots": build_ingots,
+MESHES = {"smith_board": build_board, "smith_post": build_post, "smith_rack": build_rack, "smith_ingots": build_ingots,
           "smith_bellows": build_bellows}
 
 
@@ -437,7 +389,6 @@ def main():
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "smithy.blend"), compress=True)
     if os.environ.get("PREVIEW"):
-        kit.render("/tmp/smith_sign.png", (16, -9, -1), (0, -3, -2), 8.5, (800, 800))
         kit.render("/tmp/smith_board.png", (11, -12, 4), (9, 0, 2.8), 9.5, (900, 700))
         kit.render("/tmp/smith_post.png", (19.5, -8, 2.6), (18, 0, 1.5), 3.8, (640, 640))
         kit.render("/tmp/smith_rack.png", (28.5, -8, 1.8), (27.5, 0, .9), 4.2, (640, 480))

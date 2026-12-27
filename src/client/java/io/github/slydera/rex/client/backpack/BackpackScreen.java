@@ -12,6 +12,7 @@ import io.github.slydera.rex.BackpackPayloads;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.client.backpack.BackpackList.Row;
 import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.ore.Whereabouts;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.ore.Ore;
@@ -223,7 +224,8 @@ public final class BackpackScreen extends Screen {
 				Ore ore = Ores.of(item);
 				double oneIn = ore == null ? 0.0 : this.shownSettings.rarity(ore, ore.rarity());
 				Component rarity = ore == null ? null : oneIn <= 0.0 ? BackpackStyle.translated("never") : RexStyle.styled(Ores.chance(ore, this.shownSettings));
-				rows.add(new Row(item, icon, tier, name, entry.getValue(), oneIn, rarity));
+				Whereabouts where = Whereabouts.of(item);
+				rows.add(new Row(item, icon, tier, name, entry.getValue(), oneIn, rarity, where == null ? null : RexStyle.styled(where.place())));
 			}
 		}
 
@@ -358,7 +360,8 @@ public final class BackpackScreen extends Screen {
 
 		int textX = x + size + 6;
 		int textWidth = this.sideX + SIDE_WIDTH - 5 - textX;
-		int textY = y + (size - (row.rarity() == null ? 32 : 42)) / 2;
+		boolean placed = row.place() != null && size >= 44;
+		int textY = y + (size - (row.rarity() == null ? 32 : 42) - (placed ? 8 : 0)) / 2;
 		RexStyle.outlined(graphics, this.font, RexStyle.fit(this.font, row.name(), textWidth), textX, textY, RexStyle.WHITE);
 		graphics.text(this.font, BackpackStyle.tierName(row.tier()), textX, textY + 11, BackpackStyle.textColor(row.tier()), false);
 		int countY = textY + 23;
@@ -366,6 +369,12 @@ public final class BackpackScreen extends Screen {
 		if (row.rarity() != null) {
 			graphics.text(this.font, RexStyle.fit(this.font, row.rarity(), textWidth), textX, textY + 21, BackpackStyle.textColor(row.tier()), false);
 			countY += 10;
+		}
+
+		if (placed) {
+			float placeScale = Math.min(0.75F, (float) textWidth / this.font.width(row.place()));
+			RexStyle.small(graphics, this.font, row.place(), textX, countY - 1, placeScale, 0xFFD9CFF2);
+			countY += 8;
 		}
 
 		Component count = RexStyle.text("x" + RexStyle.count(row.count(), row.count() >= 1_000_000_000_000L));

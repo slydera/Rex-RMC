@@ -21,9 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * island, so there are no items for them.
  */
 public final class SmithBlocks {
-	/** Hangs over the road from an arm, with an anvil and the name on both sides. Goes in front of the post that holds it. */
-	public static final Block SIGN = register("smith_sign", 11, SoundType.CHAIN, Shapes.empty(), Block.box(4, 0, 0, 12, 6, 16));
-	/** The same over the door, nine blocks wide. */
+	/** An anvil and the name over the door, nine blocks wide. */
 	public static final Block BOARD = register("smith_board", 9, SoundType.WOOD, Shapes.empty(), Block.box(0, 0, 0, 16, 16, 5));
 	/** Shows the way: its arrow points to the left of whoever stands in front of it. */
 	public static final Block POST = register("smith_post", 6, SoundType.WOOD, Block.box(6, 0, 6, 10, 24, 10), Block.box(5, 0, 5, 11, 16, 11));
@@ -32,7 +30,7 @@ public final class SmithBlocks {
 	public static final Block INGOTS = register("smith_ingots", 5, SoundType.METAL, Shapes.empty(), Block.box(2, 0, 2, 14, 5, 14));
 	public static final Block BELLOWS = register("smith_bellows", 0, SoundType.WOOD, Block.box(1, 0, 1, 15, 16, 15), Block.box(1, 0, 1, 15, 16, 15));
 
-	private static final List<Block> ALL = List.of(SIGN, BOARD, POST, RACK, INGOTS, BELLOWS);
+	private static final List<Block> ALL = List.of(BOARD, POST, RACK, INGOTS, BELLOWS);
 	public static final BlockEntityType<SmithBlockEntity> ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, RexMod.id("smith"),
 			FabricBlockEntityTypeBuilder.create(SmithBlockEntity::new, ALL.toArray(Block[]::new)).build());
 

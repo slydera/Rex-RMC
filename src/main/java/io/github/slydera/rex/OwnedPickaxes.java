@@ -39,7 +39,7 @@ public final class OwnedPickaxes {
 		});
 	}
 
-	/** Also works in a player's own game. */
+	/** Whether it is unlocked in the pickaxes menu, so that they can take it out of there. Also works in a player's own game. */
 	public static boolean has(Player player, Pickaxe pickaxe) {
 		return player.getAttachedOrElse(TYPE, List.of()).contains(pickaxe.id);
 	}

@@ -82,7 +82,7 @@ public class SettingsGameTest {
 		}
 
 		for (Setting setting : Settings.ALL) {
-			boolean ofPickaxe = setting.page == Setting.Page.ABILITIES && !Set.of("tunnel", "limits").contains(setting.section);
+			boolean ofPickaxe = setting.page == Setting.Page.ABILITIES && !Set.of("tunnel", "in_mine", "limits").contains(setting.section);
 			helper.assertValueEqual(Pickaxe.of(setting) != null, ofPickaxe, setting + " is of a pickaxe");
 		}
 

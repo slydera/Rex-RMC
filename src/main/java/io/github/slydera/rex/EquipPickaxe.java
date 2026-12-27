@@ -9,7 +9,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
@@ -29,10 +28,8 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 		YES("yes"),
 		/** Nobody gets a second one. */
 		CARRIED("carried"),
-		/** They have never had it. */
+		/** They have not unlocked it. */
 		LOCKED("locked"),
-		/** Nobody can unlock it yet. */
-		NEEDS_CHEATS("needs_cheats"),
 		NO_ROOM("no_room");
 
 		public final String id;
@@ -54,12 +51,10 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 
 	/** Also works in a player's own game. */
 	public static Answer ask(Player player, Pickaxe pickaxe) {
-		if (OwnedPickaxes.carries(player, pickaxe)) {
-			return Answer.CARRIED;
-		} else if (pickaxe.unlockable && !OwnedPickaxes.has(player, pickaxe)) {
+		if (!OwnedPickaxes.has(player, pickaxe)) {
 			return Answer.LOCKED;
-		} else if (!pickaxe.unlockable && !player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-			return Answer.NEEDS_CHEATS;
+		} else if (OwnedPickaxes.carries(player, pickaxe)) {
+			return Answer.CARRIED;
 		}
 
 		return player.getInventory().getFreeSlot() == Inventory.NOT_FOUND_INDEX ? Answer.NO_ROOM : Answer.YES;

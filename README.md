@@ -11,7 +11,7 @@ A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx
 
 ## The Prism of Chaos
 
-Get it from the Tools tab or with `/give @s rex:prism_of_chaos`. It has no recipe for now. One for the [blacksmith](#the-blacksmith) comes in a later version.
+For now it only comes from the Creative inventory (Tools tab), or with `/give @s rex:prism_of_chaos` like any item. In the [pickaxes menu](#the-pickaxes-menu) it is locked until you have had it in your inventory. A way to earn it comes in a later version.
 
 It breaks any breakable block in one hit, from twice as far away as other tools, and has a luck of 2. With every block, however far away, it also mines the block below that one, down to the level of your feet, and the two blocks right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. These extra blocks never set off abilities. You can turn them off in the [settings](#the-settings).
 
@@ -34,7 +34,7 @@ All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/Pris
 
 ![The Stone Ravager in the hand of a player in the smithy](docs/stone_ravager.png)
 
-A tier 2 pickaxe with two blades, the first one that the [blacksmith](#the-blacksmith) makes. It is unbreakable and as fast as a golden pickaxe with Efficiency IV: about 3.6 times as fast as a diamond pickaxe, but it never breaks a block at once. Its ability is the **tunnel**: with every block it also mines the one below and the two right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. The price is luck: ores in the mines are 15% less likely with it.
+A tier 2 pickaxe with two blades, the first one that the [blacksmith](#the-blacksmith) makes. It is unbreakable and as fast as a golden pickaxe with Efficiency IV: about 3.6 times as fast as a diamond pickaxe. In [the mines](#pickaxes-in-the-mines) one tap is enough for every block. Its ability is the **tunnel**: every block takes the one behind it along, on the side away from you, and both take the one below. The two blocks right in front of you go too, so that you can walk straight on. When you mine down, only the block you aim at goes. It also brings luck: 1.25 times, so ores in the mines are 25% more likely with it.
 
 Its numbers are in [`StoneRavagerItem.java`](src/main/java/io/github/slydera/rex/StoneRavagerItem.java), and the [admin panel](#the-admin-panel) changes them in the game.
 
@@ -42,23 +42,23 @@ Its numbers are in [`StoneRavagerItem.java`](src/main/java/io/github/slydera/rex
 
 ![The pickaxes menu](docs/pickaxes.png)
 
-Press **P** (changeable in Controls) to see every pickaxe of the mod and which ones you own. Click one to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, its luck and all of its abilities, each with its own chance and luck. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
+Press **P** (changeable in Controls) to see every pickaxe of the mod. Those that you haven't unlocked yet only show a lock and *???*, not what they are, and can't be opened. Click one of the others to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, its luck and all of its abilities, each with its own chance and luck. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
 
-A pickaxe is owned once you have had it in your inventory, and stays owned if you lose it or die. For the others, the menu says how to get them.
+The [blacksmith](#the-blacksmith) unlocks the Stone Ravager by making it. A pickaxe that you have had in your inventory counts as unlocked too, and it stays unlocked if you lose it or die. That is also how the Prism of Chaos is unlocked for now: take it from the Creative inventory once.
 
-**Equip pickaxe**, the button below the model, puts the pickaxe in your hand. You can only have one of each in your inventory, so the button is off while you have it. It needs a free slot, and nothing is lost: if your hotbar is full, what you held moves there. It is meant only for pickaxes that you own. For the Prism of Chaos it needs cheats instead for now, until it has a recipe again.
+**Equip pickaxe**, the button below the model, puts the pickaxe in your hand. You can only have one of each in your inventory, so the button is off while you have it. It needs a free slot, and nothing is lost: if your hotbar is full, what you held moves there.
 
 An equipped pickaxe is bound to you. In anybody else's hands it mines like an empty hand, sets off no abilities, and its name and tooltip say whose it is. There is only ever one: if you drop it, give it away or lose it, you can equip it again, and the one from before disappears. One that lies in a closed chest goes when somebody opens the chest. Pickaxes that come from `/give`, the Creative inventory or the admin panel are bound to nobody.
 
 Minecraft uses P for its *Social Interactions* screen. As long as both are on the same key, the pickaxes menu opens. To use the other one too, give either a different key in Controls.
 
-**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `unlockable` in `Pickaxe.java` says whether equipping it takes owning it, or cheats. The server decides that in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
+**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `earnable` in `Pickaxe.java` says whether the game has a way to earn it, or only the Creative inventory has it. The server decides who may equip it in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
 ## The blacksmith
 
 ![The blacksmith's house in Natura](docs/blacksmith.png)
 
-Bram Emberroot has his forge in Natura, between the World Tree and the east gate of the old town. The signs at the spawn lead there. Walking in opens a menu: talk to him, look at the recipes, or leave. It can be turned off in the settings (*Gameplay*).
+Bram Emberroot has his forge in Natura, between the World Tree and the east gate of the old town. Two signposts on the way lead there. Walking in opens a menu: talk to him, look at the recipes, or leave. It can be turned off in the settings (*Gameplay*).
 
 ![The talk with the blacksmith](docs/blacksmith_talk.png)
 
@@ -68,7 +68,7 @@ The first talk is a scene with its own camera. He tells about Natura and the Wor
 
 The recipe menu shows the pickaxe in 3D, what it can do, and each material with how much you have in backpack and inventory together, where it is found and how rare it is. Press **J** to open it anywhere, also in the mine. The key can be changed in Controls.
 
-- *Pin to screen* puts the list at the right of the screen. Materials are grey and turn green once you have enough. A click on a single material takes it off the screen or puts it back. The list moves out of the way of status effects, the charge circle and scoreboards, and can be hidden in the settings (*Visuals*). With several pinned recipes, turn the pages with *Previous* and *Next* while the chat or your inventory is open.
+- *Pin to screen* puts the list at the right of the screen. Materials are grey and turn green once you have enough. A click on a single material takes it off the screen or puts it back. The list moves out of the way of status effects, the charge circle and scoreboards, and can be hidden in the settings (*Visuals*). The list has **a page for each layer** of the mine, with the ores and the rock that you find there. What is in more than one of these layers, like Copper and Quartz, is on all of their pages. When you get to another layer, its page opens by itself. The **left and right arrow keys** turn the pages, and so do *Previous* and *Next* while the chat or your inventory is open. You can choose other keys in the [settings](#the-settings) (*Visuals*, *Pinned recipe*) or in Controls. Several pinned recipes follow each other.
 - *Craft* lights up when everything is there and you are close to the blacksmith. It uses up the materials, Bram forges the pickaxe in front of you, and it is yours in the [pickaxes menu](#the-pickaxes-menu).
 
 The Stone Ravager takes what it takes in REx: 1 Petrified Wood, 2 Chalcedony, 5 Chrysoberyl, 5 Yvonite, 65 Druzurite, 950 Quartz, 650 Copper, 10,000 Basalt and 15,000 Stone. The [admin panel](#the-admin-panel) can make all amounts smaller or larger, and give a player everything that a recipe needs.
@@ -86,6 +86,7 @@ Open it with **V** (change it under Controls) or with the button next to the rec
 - **Take:** pick a row and use the buttons, right-click a row for one, or Shift-click it for a stack.
 - **Store:** click a slot of your inventory, Shift-click it for everything of that kind, or press *Store all* for all blocks and ore materials outside the hotbar.
 - **Find:** search by name or tier, filter by kind, and sort by rarity, amount, name or most recent.
+- **Layer:** the small text below each name says in which layers of the mine it is found, or in which cave.
 - **Rarity:** each ore of the mines shows its 1 in X in small letters next to its name, and next to its picture when you pick it. The numbers are for the layers and without luck, and follow what the admin panel has changed.
 - **Auto-collect** switches the whole thing off, and mined blocks go to your inventory again.
 
@@ -139,6 +140,7 @@ The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
 - **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. A short beep tells everyone in that world. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).
+- **Pickaxes are stronger in there**, all of them. See [below](#pickaxes-in-the-mines).
 - The mine glows by itself, so you don't need torches. Press **N** (changeable in Controls) for night vision, which stays on until you leave the world.
 - On the island you run and jump **twice as fast**, and you can **jump again in the air**: press jump a second time for a boost upwards and to where you are walking. Both end at the edge of the mine and don't work in it. The numbers are in [`IslandMovement.java`](src/main/java/io/github/slydera/rex/mine/IslandMovement.java).
 - A box above the hotbar shows the name of the block under your crosshair, in the colour of its rarity.
@@ -148,9 +150,33 @@ The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/
 - Falling off the island puts you back at the spawn, unhurt.
 - The islands also appear in worlds that you made before you had the mod.
 
+### Pickaxes in the mines
+
+In the mine worlds this holds for every pickaxe, also for Minecraft's own ones. Outside it is as it always was.
+
+- **One tap breaks any block**, whatever it is made of. With the button held, they all mine as fast as the Prism of Chaos: 20 blocks a second.
+- **Twice the reach.**
+- **They don't wear out.** The damage that a pickaxe already has stays.
+
+The [admin panel](#the-admin-panel) can change or turn off each of these. The code is in [`MinePickaxes.java`](src/main/java/io/github/slydera/rex/mine/MinePickaxes.java).
+
+### The music of Natura
+
+The first time you arrive, you complete the challenge *World 1*, with the sound that Minecraft plays for challenges. A few seconds later the music starts. There are five calm songs, about 15 minutes in all:
+
+- *Under the World Tree* (piano, harp, strings and flute)
+- *The Mossy Path* (guitar, flute and clarinet)
+- *Lanterns of the Old Town* (a slow waltz for celesta, harp and clarinet)
+- *Rain on the Leaves* (almost only a piano)
+- *Deep Roots* (kalimba, cello and horn)
+
+They come in a random order, each once before any comes again, with a break of 10 to 30 seconds. *Music* on the Sounds page of the [settings](#the-settings) turns them off, and *Music* in Minecraft's own sound options makes them louder or softer. Minecraft's *Music Toast* option shows their names.
+
+The songs were written for this mod, note by note in [`art/music/songs.py`](art/music/songs.py). [`art/music/build.py`](art/music/build.py) plays them with the instruments of the soundfont MuseScore General (MIT licence) and writes them into the mod. [`MineMusic.java`](src/client/java/io/github/slydera/rex/client/mine/MineMusic.java) says which song is next, and is where songs of other worlds go.
+
 The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py), and its picture of the island is rendered in Blender by [`art/natura/island_picture.py`](art/natura/island_picture.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
 
-The blacksmith's house stands between the World Tree and the east gate of the old town, at -49 67 45. Its blocks are in [`art/natura/smithy.py`](art/natura/smithy.py), which is built last and keeps the rest of the island as it was. The signs, the signposts on the way and the tools inside are modelled in Blender by [`art/smithy/build.py`](art/smithy/build.py), and are blocks of their own without an item ([`SmithBlocks.java`](src/main/java/io/github/slydera/rex/smith/SmithBlocks.java)). Where the blacksmith stands and what counts as inside is in [`Smithy.java`](src/main/java/io/github/slydera/rex/smith/Smithy.java).
+The blacksmith's house stands between the World Tree and the east gate of the old town, at -49 67 45. Its blocks are in [`art/natura/smithy.py`](art/natura/smithy.py), which is built last and keeps the rest of the island as it was. The sign on the house, the signposts on the way and the tools inside are modelled in Blender by [`art/smithy/build.py`](art/smithy/build.py), and are blocks of their own without an item ([`SmithBlocks.java`](src/main/java/io/github/slydera/rex/smith/SmithBlocks.java)). Where the blacksmith stands and what counts as inside is in [`Smithy.java`](src/main/java/io/github/slydera/rex/smith/Smithy.java).
 
 ## The ores
 
@@ -175,7 +201,7 @@ Exotic and higher tiers are not in yet. The rock of the layers itself has the ti
 
 - Nothing is hidden in the rock beforehand. A block is rolled once, at the moment when you uncover it by mining the block next to it, or when an ability reaches it. So X-ray doesn't help.
 - One random number decides between all ores of the layer and plain rock. Each ore has its own share of it, exactly as large as its rarity says. The numbers come from a strong generator that starts from random noise of the computer, not from the world's seed.
-- **Luck** multiplies the chances, for Common ores by 3 at most, so that they don't cover everything. Other tools than the Prism of Chaos have a luck of 1.
+- **Luck** multiplies the chances, for Common ores by 3 at most, so that they don't cover everything. The Prism of Chaos has a luck of 2, the Stone Ravager of 1.25, and every other tool of 1.
 - **Protection from droughts:** from Uncommon up, each player has a counter for every ore. As long as an ore isn't overdue, its chance stays the same, a bit below the listed one (82%). Once you have been without it for longer than its rarity says, the chance climbs with every block until you find it, and then starts again. Both make up for each other: on average you still find it as often as the wiki says, but endless bad luck can't happen. In 99 of 100 cases it takes no more than about 3 times the listed number of blocks, instead of 4.6 times with plain luck.
 - You hear a chime when you uncover an ore from Master up. Surreal and Mythic ones show up in the chat once you have mined them, and Mythic ones for everyone in the mine.
 - The Prism of Chaos uncovers about 500 blocks a second with an average luck of 4.6, measured in a minute of mining without a break. At that pace one particular Mythic ore turns up about every 4 to 7 minutes, a Surreal one every 40 seconds to 2.5 minutes.
@@ -226,8 +252,8 @@ Press **B** (changeable in Controls) or type `/rex settings`. They are for every
   - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
   - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
   - *Tunnel mining*.
-- **Sounds:** each kind has its own switch: breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, the blacksmith, night vision and the backpack.
-- **Visuals:** the particles of blocks, the effects of ores, the pickup list, block names, the panel of the mine, the charge circle and the pinned recipe.
+- **Sounds:** each kind has its own switch: the [music of Natura](#the-music-of-natura), breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, the blacksmith, night vision and the backpack.
+- **Visuals:** the particles of blocks, the swing of your arm, the pinned recipe, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle. Without the swing, your arm and what you hold stay still while you mine, hit or place something. Other players still see it move. Next to the pinned recipe are the two keys that turn its pages: click one to choose another key.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
 
 Toggle mining and auto walk go on while a screen is open, the game is in the pause menu or you are in another window. A single player world doesn't pause as long as one of them runs. Worlds that are open to LAN never pause.
@@ -244,11 +270,11 @@ In a mine world there is also a button that teleports you to the surface, where 
 
 `/rex panel` opens it for operators and for the owner of a single player world. The first time after joining, a warning comes up. After *Yes, continue*, everyone sees in the chat that the panel is in use, and cheats are turned on if the world didn't have them. They stay on. Friends in a world that is open to LAN don't get them. It has about 200 settings:
 
-- **Abilities:** choose a pickaxe first. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck, speed or reach, tunnel mining, and what Chaotization needs and does.
+- **Abilities:** choose a pickaxe first. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck, speed or reach, tunnel mining, what Chaotization needs and does, and what [every pickaxe can do in the mines](#pickaxes-in-the-mines).
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
 - **Mine:** how many blocks can be mined before it resets, who may enter, how much the blacksmith needs for his recipes, hunger, fall damage, the sounds, and the speed and double jump on the island.
-- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get a pickaxe, what its recipe needs or a Worldknot, unlock or lock World 1, or reset the mine. A click on the picture of an ore gives a stack of it.
+- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the Stone Ravager, what its recipe needs or a Worldknot, unlock or lock World 1, or reset the mine. A click on the picture of an ore gives a stack of it.
 
 At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.
 
@@ -266,7 +292,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 - With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs

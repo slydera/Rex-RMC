@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -15,13 +16,18 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
-/** All pickaxes of the mod on the left, and next to them the chosen one in 3D with everything there is to know about it. */
+/** All pickaxes of the mod on the left, and next to them the chosen one in 3D with everything there is to know about it. Only unlocked ones can be chosen. */
 public final class PickaxesScreen extends Screen {
+	static final Identifier LOCK = RexMod.id("textures/gui/worlds/lock.png");
+	private static final int LOCK_SIZE = 32;
 	private static final int TITLE_HEIGHT = 22;
 	private static final int PAD = 6;
 	private static final int SCROLL_WIDTH = 8;
@@ -37,10 +43,15 @@ public final class PickaxesScreen extends Screen {
 	private int top;
 	private int windowWidth;
 	private int windowHeight;
-	private Pickaxe selected;
-	private List<Pickaxe> owned = List.of();
+	/** Null while everything is locked. */
+	private @Nullable Pickaxe selected;
+	private List<Pickaxe> unlocked = List.of();
 	private @Nullable PickaxeStage stage;
-	private StyledButton equip;
+	private @Nullable StyledButton equip;
+	/** Where the chosen pickaxe is, or why there is none. */
+	private int pageX;
+	private int pageY;
+	private int pageHeight;
 	/** What the button shows. */
 	private EquipPickaxe.Answer answer;
 
@@ -53,26 +64,30 @@ public final class PickaxesScreen extends Screen {
 		return PickaxePage.of(pickaxe).powers().size();
 	}
 
-	private List<Pickaxe> findOwned() {
+	private List<Pickaxe> findUnlocked() {
 		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.has(this.minecraft.player, pickaxe)).toList();
 	}
 
-	/** What the player holds, or else what they looked at last, have, or could have. */
-	private Pickaxe first() {
-		for (Pickaxe pickaxe : Pickaxe.values()) {
-			if (this.minecraft.player.getMainHandItem().is(pickaxe.item())) {
-				return pickaxe;
-			}
+	/** What the player holds, or else what they looked at last, or have. */
+	private @Nullable Pickaxe first() {
+		Pickaxe held = Pickaxe.of(this.minecraft.player.getMainHandItem());
+
+		if (this.isUnlocked(held)) {
+			return held;
 		}
 
-		return chosen != null ? chosen : this.owned.isEmpty() ? Pickaxe.values()[0] : this.owned.getFirst();
+		return this.isUnlocked(chosen) ? chosen : this.unlocked.isEmpty() ? null : this.unlocked.getFirst();
+	}
+
+	private boolean isUnlocked(@Nullable Pickaxe pickaxe) {
+		return pickaxe != null && this.unlocked.contains(pickaxe);
 	}
 
 	@Override
 	protected void init() {
-		this.owned = this.findOwned();
+		this.unlocked = this.findUnlocked();
 
-		if (this.selected == null) {
+		if (!this.isUnlocked(this.selected)) {
 			this.selected = this.first();
 		}
 
@@ -93,7 +108,7 @@ public final class PickaxesScreen extends Screen {
 		LinearLayout rows = LinearLayout.vertical();
 
 		for (Pickaxe pickaxe : Pickaxe.values()) {
-			rows.addChild(new PickaxeRow(listWidth - (scrolls ? SCROLL_WIDTH : 0), PickaxePage.of(pickaxe), this.owned.contains(pickaxe), () -> this.selected == pickaxe, () -> this.select(pickaxe)));
+			rows.addChild(new PickaxeRow(listWidth - (scrolls ? SCROLL_WIDTH : 0), PickaxePage.of(pickaxe), this.unlocked.contains(pickaxe), () -> this.selected == pickaxe, () -> this.select(pickaxe)));
 		}
 
 		rows.arrangeElements();
@@ -103,6 +118,14 @@ public final class PickaxesScreen extends Screen {
 		list.setMaxHeight(contentHeight);
 		list.setPosition(this.left + PAD, contentY);
 		list.visitWidgets(this::addRenderableWidget);
+
+		this.pageX = stageX;
+		this.pageY = contentY;
+		this.pageHeight = contentHeight;
+
+		if (this.selected == null) {
+			return;
+		}
 
 		PickaxePage page = PickaxePage.of(this.selected);
 		PickaxeStage before = this.stage;
@@ -117,7 +140,7 @@ public final class PickaxesScreen extends Screen {
 				.accent(ARGB.opaque(page.rgb())).prominent());
 		this.showAnswer();
 
-		this.addRenderableWidget(new PickaxeInfo(this.font, infoX, contentY, this.left + this.windowWidth - PAD - infoX, contentHeight, page, this.owned.contains(this.selected)));
+		this.addRenderableWidget(new PickaxeInfo(this.font, infoX, contentY, this.left + this.windowWidth - PAD - infoX, contentHeight, page));
 	}
 
 	private void select(Pickaxe pickaxe) {
@@ -148,6 +171,10 @@ public final class PickaxesScreen extends Screen {
 	}
 
 	private void updateAnswer() {
+		if (this.selected == null) {
+			return;
+		}
+
 		EquipPickaxe.Answer now = EquipPickaxe.ask(this.minecraft.player, this.selected);
 
 		if (now != this.answer) {
@@ -177,8 +204,31 @@ public final class PickaxesScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		RexStyle.outlined(graphics, this.font, RexStyle.translated("pickaxes.header"), this.left + 8, this.top + 7, RexStyle.WHITE);
-		Component count = RexStyle.translated("pickaxes.count", this.owned.size(), Pickaxe.values().length);
+		Component count = RexStyle.translated("pickaxes.count", this.unlocked.size(), Pickaxe.values().length);
 		graphics.text(this.font, count, this.left + this.windowWidth - 8 - this.font.width(count), this.top + 7, 0xFFE4D8FF, false);
+
+		if (this.selected == null) {
+			this.nothing(graphics);
+		}
+	}
+
+	/** Instead of a pickaxe, as long as all of them are locked. */
+	private void nothing(GuiGraphicsExtractor graphics) {
+		int width = this.left + this.windowWidth - PAD - this.pageX;
+		int middle = this.pageX + width / 2;
+		RexStyle.box(graphics, this.pageX, this.pageY, width, this.pageHeight, RexStyle.VIOLET, 0xFF0D0A16, 0xFF15101F);
+		List<FormattedCharSequence> about = this.font.split(RexStyle.translated("pickaxes.none.about"), Math.min(width - 24, 190));
+		int y = this.pageY + (this.pageHeight - LOCK_SIZE - 22 - about.size() * 11) / 2;
+		graphics.blit(RenderPipelines.GUI_TEXTURED, LOCK, middle - LOCK_SIZE / 2, y, 0.0F, 0.0F, LOCK_SIZE, LOCK_SIZE, LOCK_SIZE, LOCK_SIZE);
+		y += LOCK_SIZE + 8;
+		Component title = RexStyle.translated("pickaxes.none");
+		graphics.text(this.font, title, middle - this.font.width(title) / 2, y, RexStyle.WHITE, false);
+		y += 14;
+
+		for (FormattedCharSequence line : about) {
+			graphics.text(this.font, line, middle - this.font.width(line) / 2, y, RexStyle.MUTED, false);
+			y += 11;
+		}
 	}
 
 	@Override
@@ -200,7 +250,7 @@ public final class PickaxesScreen extends Screen {
 
 		this.updateAnswer();
 
-		if (!this.findOwned().equals(this.owned)) {
+		if (!this.findUnlocked().equals(this.unlocked)) {
 			this.rebuildWidgets();
 		}
 	}

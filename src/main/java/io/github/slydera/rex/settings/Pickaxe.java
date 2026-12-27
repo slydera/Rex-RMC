@@ -29,8 +29,8 @@ public enum Pickaxe {
 	private final Supplier<Item> item;
 	/** Its own luck, which multiplies with that of each ability. */
 	private final Supplier<Setting> luck;
-	/** Whether players can unlock it yet. If not, equipping it in the pickaxes menu needs cheats instead. */
-	public final boolean unlockable;
+	/** Whether there is a way to earn it yet. If not, only the creative inventory has it, and taking it from there unlocks it. */
+	public final boolean earnable;
 	/** Whether it can be charged for Chaotization. */
 	public final boolean charges;
 	/** The headings of its settings. No other pickaxe has the same. */
@@ -38,11 +38,11 @@ public enum Pickaxe {
 	/** What {@link RexActions#ability} knows its abilities as. */
 	public final List<String> abilities;
 
-	Pickaxe(String id, Supplier<Item> item, Supplier<Setting> luck, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
+	Pickaxe(String id, Supplier<Item> item, Supplier<Setting> luck, boolean earnable, boolean charges, List<String> sections, List<String> abilities) {
 		this.id = id;
 		this.item = item;
 		this.luck = luck;
-		this.unlockable = unlockable;
+		this.earnable = earnable;
 		this.charges = charges;
 		this.sections = sections;
 		this.abilities = abilities;

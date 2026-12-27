@@ -257,16 +257,7 @@ def logs(w):
 
 
 def road(w):
-    """The big sign over the road, and small ones that show the way there."""
-    x, z, y = -55, 54, FLOOR
-    w.fill(x - 1, y, z - 1, x + 1, y, z + 1, "stone_brick_slab[type=bottom]")
-    w.set(x, y, z, "chiseled_stone_bricks")
-    w.fill(x, y + 1, z, x, y + 10, z, "stripped_dark_oak_log[axis=y]")
-    w.set(x, y + 1, z, "stone_bricks")
-    w.set(x, y + 11, z, "dark_oak_slab[type=bottom]")
-    w.set(x - 1, y + 8, z, "rex:smith_sign[rotation=4]")
-    w.set(x + 1, y + 5, z, "dark_oak_fence")
-    w.set(x + 1, y + 4, z, "lantern[hanging=true]")
-    # At the spawn, where the road to the town leaves the plaza, and before the east gate, in view of the whole street
-    for x, z, rotation in ((-5, 97, 0), (-25, 83, 1), (-62, 28, 12)):
+    """Small signs that show the way there."""
+    # Where the road to the town leaves the plaza, and before the east gate, in view of the whole street
+    for x, z, rotation in ((-25, 83, 1), (-62, 28, 12)):
         w.set(x, w.ground(x, z) + 1, z, f"rex:smith_post[rotation={rotation}]")

@@ -1,8 +1,11 @@
 package io.github.slydera.rex.test;
 
+import java.util.List;
 import java.util.Locale;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.options.PlayerOptions;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -35,6 +38,8 @@ public class StoneRavagerClientGameTest implements FabricClientGameTest {
 			singleplayer.getConnection().waitForChunksRender();
 			mines(context, server);
 			looks(context, server);
+			grips(context, server);
+			still(context);
 			menu(context);
 		}
 	}
@@ -126,8 +131,9 @@ public class StoneRavagerClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		screenshot(context, "ravager_mined");
 		check(context, gone(server, aimed.below()), "The block below is still there");
+		check(context, gone(server, aimed.south()) && gone(server, aimed.below().south()), "The blocks behind are still there");
 		check(context, gone(server, new BlockPos(0, FLOOR + 1, 1)), "The block in front is still there");
-		check(context, !gone(server, aimed.above()) && !gone(server, aimed.south()) && !gone(server, aimed.below().south()), "It mines too much");
+		check(context, !gone(server, aimed.above()) && !gone(server, aimed.south().above()) && !gone(server, aimed.south(2)) && !gone(server, aimed.below().south(2)) && !gone(server, aimed.east()), "It mines too much");
 
 		// On and on, through six blocks of stone
 		scene(context, server);
@@ -136,6 +142,71 @@ public class StoneRavagerClientGameTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyAttack);
 		double z = context.computeOnClient(client -> client.player.getZ());
 		check(context, z > 8.0, "The player only got to " + z);
+	}
+
+	/** Next to a diamond pickaxe: it has to be held the same way, in both hands, and from inside and outside. */
+	private static void grips(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @a");
+		scene(context, server);
+
+		for (String item : new String[] {"minecraft:diamond_pickaxe", ITEM}) {
+			String name = item.substring(item.indexOf(':') + 1);
+
+			for (String hand : new String[] {"mainhand", "offhand"}) {
+				server.runCommand("tp @a 0.5 %d 0.5 0 0".formatted(FLOOR + 1));
+				server.runCommand("clear @a");
+				server.runCommand("item replace entity @a weapon." + hand + " with " + item);
+				// An item comes up slowly after it was changed
+				context.waitTicks(40);
+				screenshot(context, "grip_" + name + "_" + hand);
+				server.runCommand("tp @a 0.5 %d -3.5 0 0".formatted(FLOOR + 1));
+
+				for (CameraType type : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
+					context.runOnClient(client -> client.options.setCameraType(type));
+					context.waitTicks(10);
+					screenshot(context, "grip_" + name + "_" + hand + "_" + type.name().toLowerCase(Locale.ROOT));
+				}
+
+				context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+			}
+
+			// From the side
+			server.runCommand("summon minecraft:mannequin 0.5 %d 1.5 {Rotation:[90f,0f],NoGravity:1b,equipment:{mainhand:{id:\"%s\",count:1}}}".formatted(FLOOR + 1, item));
+			server.runCommand("clear @a");
+			context.waitTicks(10);
+			screenshot(context, "grip_" + name + "_side");
+			server.runCommand("kill @e[type=!minecraft:player]");
+			context.waitTicks(25);
+		}
+
+		server.runCommand("tp @a 0.5 %d 0.5 0 0".formatted(FLOOR + 1));
+		server.runCommand("item replace entity @a hotbar.0 with " + ITEM);
+		context.waitTicks(20);
+	}
+
+	/** The arm swings, unless the player doesn't want it to. */
+	private static void still(ClientGameTestContext context) {
+		check(context, swing(context) > 0.0F, "The arm doesn't swing");
+		context.runOnClient(client -> PlayerOptions.choose(List.of(Option.SWING), false));
+		check(context, swing(context) == 0.0F, "The arm still swings");
+		screenshot(context, "ravager_still");
+		context.runOnClient(client -> PlayerOptions.choose(List.of(Option.SWING), true));
+	}
+
+	/** The most that the arm has swung while mining. */
+	private static float swing(ClientGameTestContext context) {
+		float most = 0.0F;
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyAttack);
+
+		for (int i = 0; i < 8; i++) {
+			context.waitTick();
+			most = Math.max(most, context.computeOnClient(client -> client.player.getSwingAnimation(1.0F)));
+		}
+
+		screenshot(context, "ravager_swing_" + (most > 0.0F ? "on" : "off"));
+		context.getInput().releaseKey(options -> options.keyAttack);
+		return most;
 	}
 
 	private static void menu(ClientGameTestContext context) {

@@ -1,11 +1,17 @@
 package io.github.slydera.rex;
 
+import java.util.List;
+
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Mines a few more blocks with each block mined by hand, so that players can walk straight on. They can turn it off. */
@@ -32,8 +38,9 @@ public final class TunnelMining {
 	}
 
 	/**
-	 * Mines the block below the mined one and the two in front of the player, however far away the mined one is.
-	 * They charge Chaotization like any other, but never roll for abilities. Whoever mines down only gets the block they aim at.
+	 * Mines the block below the mined one and the two in front of the player, however far away the mined one is. The Stone Ravager
+	 * also mines the ones behind those first two. They charge Chaotization like any other, but never roll for abilities. Whoever
+	 * mines down only gets the block they aim at.
 	 */
 	static void mineExtraBlocks(ServerPlayer player, BlockPos mined, ItemStack tool) {
 		if (!isEnabled(player)) {
@@ -46,15 +53,33 @@ public final class TunnelMining {
 			return;
 		}
 
-		BlockPos below = mined.below();
+		mineAbove(player, mined.below(), feetLevel, tool);
 
-		if (below.getY() >= feetLevel) {
-			AbilityManager.mineByAbility(player, below, tool, 1.0);
+		if (tool.getItem() instanceof StoneRavagerItem) {
+			BlockPos behind = mined.relative(through(player, mined));
+			mineAbove(player, behind, feetLevel, tool);
+			mineAbove(player, behind.below(), feetLevel, tool);
 		}
 
 		BlockPos front = inFront(player, feetLevel);
 		AbilityManager.mineByAbility(player, front, tool, 1.0);
 		AbilityManager.mineByAbility(player, front.above(), tool, 1.0);
+	}
+
+	/** Unless it is floor. */
+	private static void mineAbove(ServerPlayer player, BlockPos pos, int feetLevel, ItemStack tool) {
+		if (pos.getY() >= feetLevel) {
+			AbilityManager.mineByAbility(player, pos, tool, 1.0);
+		}
+	}
+
+	/** The way from the side of the block that the player looks at to the one behind it. Never down, as that would dig a hole. */
+	private static Direction through(ServerPlayer player, BlockPos mined) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 end = eye.add(player.getLookAngle().scale(player.blockInteractionRange() + 2.0));
+		BlockHitResult hit = AABB.clip(List.of(new AABB(mined)), eye, end, BlockPos.ZERO);
+		// Without a hit, the player has already looked on
+		return hit == null || hit.getDirection() == Direction.UP ? player.getDirection() : hit.getDirection().getOpposite();
 	}
 
 	/** The block that the player walks into first when going straight ahead. */

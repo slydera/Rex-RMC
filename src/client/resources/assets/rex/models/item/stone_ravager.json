@@ -5,24 +5,24 @@
 	},
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [62, 90, 0],
-			"translation": [0, -0.8, 0],
-			"scale": [0.8, 0.8, 0.8]
+			"rotation": [-10, 90, 0],
+			"translation": [0, 1.64, 0.92],
+			"scale": [0.55, 0.55, 0.55]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [62, -90, 0],
-			"translation": [0, -0.8, 0],
-			"scale": [0.8, 0.8, 0.8]
+			"rotation": [-10, -90, 0],
+			"translation": [0, 1.64, 0.92],
+			"scale": [0.55, 0.55, 0.55]
 		},
 		"firstperson_righthand": {
-			"rotation": [26.6, 123.6, -21.8],
-			"translation": [2.2, -0.2, 0],
-			"scale": [0.49, 0.49, 0.49]
+			"rotation": [20, 90, 0],
+			"translation": [1.13, 1.47, 0.5],
+			"scale": [0.42, 0.42, 0.42]
 		},
 		"firstperson_lefthand": {
-			"rotation": [26.6, -56.4, 21.8],
-			"translation": [2.2, -0.2, 0],
-			"scale": [0.49, 0.49, 0.49]
+			"rotation": [20, -90, 0],
+			"translation": [1.13, 1.47, 0.5],
+			"scale": [0.42, 0.42, 0.42]
 		},
 		"gui": {
 			"rotation": [0, 0, 8.5],

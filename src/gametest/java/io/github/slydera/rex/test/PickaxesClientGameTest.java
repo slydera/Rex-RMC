@@ -1,5 +1,8 @@
 package io.github.slydera.rex.test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.OwnedPickaxes;
@@ -25,12 +28,16 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
-/** Opens the pickaxes menu with its key, before and after the player owns a pickaxe, and takes screenshots to look at by eye. */
+/** Opens the pickaxes menu with its key, before and after a pickaxe is unlocked, and takes screenshots to look at by eye. */
 public class PickaxesClientGameTest implements FabricClientGameTest {
+	private static final Pickaxe PRISM = Pickaxe.PRISM_OF_CHAOS;
+	private static final Pickaxe RAVAGER = Pickaxe.STONE_RAVAGER;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (ClientTests.skips(this)) {
@@ -38,9 +45,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 		}
 
 		for (Pickaxe pickaxe : Pickaxe.values()) {
-			for (String text : new String[] {"about", "get"}) {
-				check(context, Language.getInstance().has("pickaxe.rex." + pickaxe.id + "." + text), "No text " + text + " for " + pickaxe);
-			}
+			check(context, Language.getInstance().has("pickaxe.rex." + pickaxe.id + ".about"), "No text about " + pickaxe);
 		}
 
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
@@ -51,26 +56,49 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			singleplayer.getConnection().waitForChunksRender();
 			press(context, InputConstants.KEY_P);
 			check(context, isOpen(context), "P did not open the menu");
-			check(context, !owns(context), "The pickaxe is owned too early");
 			context.waitTicks(20);
-			context.takeScreenshot("pickaxes_not_owned");
+			context.takeScreenshot("pickaxes_all_locked");
+			context.getInput().resizeWindow(640, 480);
+			context.runOnClient(c -> c.options.guiScale().set(2));
+			context.waitTicks(5);
+			context.takeScreenshot("pickaxes_all_locked_smallest");
+			context.runOnClient(c -> c.options.guiScale().set(0));
+			context.getInput().resizeWindow(1280, 720);
+			context.waitTicks(5);
 
-			// No pickaxe without cheats, whatever is clicked or sent
-			check(context, !canEquip(context), "The button works without cheats");
-			click(context, "StyledButton");
-			context.runOnClient(c -> ClientPlayNetworking.send(new EquipPickaxe(Pickaxe.PRISM_OF_CHAOS.id)));
-			context.waitTicks(10);
-			context.takeScreenshot("pickaxes_needs_cheats");
-			check(context, carried(context) == 0, "A pickaxe was given without cheats");
-
-			// The open menu notices when cheats are turned on, as after the warning of the admin panel
+			// No pickaxe while they are locked, whatever is clicked or sent, and also with cheats
 			server.runOnServer(s -> {
 				s.getWorldData().setAllowCommands(true);
-				s.getPlayerList().getPlayers().forEach(s.getPlayerList()::sendPlayerPermissionLevel);
+				s.getPlayerList().getPlayers().forEach(player -> s.getPlayerList().sendPlayerPermissionLevel(player));
 			});
 			context.waitTicks(5);
-			check(context, canEquip(context), "The button is off with cheats");
+
+			for (Pickaxe pickaxe : Pickaxe.values()) {
+				check(context, !row(context, pickaxe).active, pickaxe + " can be clicked");
+				check(context, says(context, pickaxe).equals("???, Locked"), "The row of the locked " + pickaxe + " says " + says(context, pickaxe));
+				click(context, pickaxe);
+				context.waitTicks(3);
+				check(context, !shows(context, "PickaxeStage") && !shows(context, "PickaxeInfo") && !shows(context, "StyledButton"), "One can look at " + pickaxe);
+				context.runOnClient(c -> ClientPlayNetworking.send(new EquipPickaxe(pickaxe.id)));
+			}
+
+			// Nor with the keyboard
+			context.getInput().pressKey(InputConstants.KEY_TAB);
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(10);
+			check(context, isOpen(context) && !shows(context, "PickaxeStage"), "The keyboard can choose a locked pickaxe");
+			check(context, context.computeOnClient(c -> c.player.getInventory().isEmpty()), "A locked pickaxe was given");
+
+			// The open menu notices when one is unlocked
+			server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player -> OwnedPickaxes.add(player, RAVAGER)));
+			context.waitTicks(5);
+			check(context, shows(context, "PickaxeStage") && canEquip(context), "The unlocked pickaxe can't be equipped");
+			context.waitTicks(20);
 			context.takeScreenshot("pickaxes_can_equip");
+			click(context, PRISM);
+			context.waitTicks(3);
+			check(context, says(context, RAVAGER).equals("Stone Ravager, Unlocked") && says(context, PRISM).equals("???, Locked"), "The rows say " + says(context, RAVAGER) + " and " + says(context, PRISM));
+			check(context, !row(context, PRISM).active && RAVAGER.displayName().getString().equals(title(context)), "One can look at the Prism of Chaos");
 
 			server.runCommand("item replace entity @a hotbar.0 with minecraft:torch 5");
 			context.waitTicks(3);
@@ -78,8 +106,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			click(context, "StyledButton");
 			context.waitTicks(15);
 			check(context, carried(context) == 1, "There are " + carried(context) + " pickaxes after two clicks");
-			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(Pickaxe.PRISM_OF_CHAOS.item()) && c.player.getInventory().countItem(Items.TORCH) == 5), "The pickaxe is not in the hand, or something is gone");
-			check(context, owns(context), "The pickaxe is not owned");
+			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(RAVAGER.item()) && c.player.getInventory().countItem(Items.TORCH) == 5), "The pickaxe is not in the hand, or something is gone");
 			check(context, !canEquip(context), "A second pickaxe can be equipped");
 			context.takeScreenshot("pickaxes_owned");
 
@@ -96,10 +123,10 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			// Somebody else's: slow, without the circle, and its tooltip says whose it is
 			context.setScreen(() -> null);
 			server.runCommand("clear @a");
-			server.runCommand("item replace entity @a weapon.mainhand with rex:prism_of_chaos[rex:bond={owner:[I;1,2,3,4],name:\"SomeFriend\",number:0}]");
+			server.runCommand("item replace entity @a weapon.mainhand with rex:stone_ravager[rex:bond={owner:[I;1,2,3,4],name:\"SomeFriend\",number:0}]");
 			context.waitTicks(10);
-			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(Pickaxe.PRISM_OF_CHAOS.item()) && c.player.getMainHandItem().getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F
-					&& !PickaxeBond.works(c.player, c.player.getMainHandItem()) && c.player.blockInteractionRange() < 5.0), "Somebody else's pickaxe works");
+			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(RAVAGER.item()) && c.player.getMainHandItem().getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F
+					&& !PickaxeBond.works(c.player, c.player.getMainHandItem())), "Somebody else's pickaxe works");
 			context.takeScreenshot("pickaxes_of_a_friend");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitTicks(3);
@@ -160,15 +187,13 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("pickaxes_turned");
 
 			// A click on the pickaxe shows it off again
-			click(context, "PickaxeRow");
+			click(context, RAVAGER);
 			context.waitTicks(4);
 			context.takeScreenshot("pickaxes_clicked");
 
 			// What an operator changes shows at once
 			server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player -> {
-				RexSettings.setFor(player, Settings.REFRACTION_CHANCE, 5.0);
-				RexSettings.setFor(player, Settings.BURST_CHANCE, 0.0);
-				RexSettings.setFor(player, Settings.PICKAXE_LUCK, 12.5);
+				RexSettings.setFor(player, Settings.RAVAGER_LUCK, 12.5);
 			}));
 			context.waitTicks(20);
 			context.takeScreenshot("pickaxes_changed");
@@ -182,7 +207,24 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.waitFor(c -> c.player != null && c.player.isAlive() && c.player.tickCount < 20 && c.gui.screen() == null);
 			context.waitTicks(20);
 			check(context, owns(context), "The pickaxe is no longer owned after dying");
-			check(context, !context.computeOnClient(c -> OwnedPickaxes.carries(c.player, Pickaxe.PRISM_OF_CHAOS)), "The pickaxe is still there");
+			check(context, !context.computeOnClient(c -> OwnedPickaxes.carries(c.player, RAVAGER)), "The pickaxe is still there");
+
+			// The Prism of Chaos is unlocked by taking it from the creative inventory, and stays so in survival without it
+			check(context, saysInMenu(context, PRISM).equals("???, Locked"), "The Prism of Chaos was unlocked before");
+			server.runCommand("gamemode creative @a");
+			context.waitTicks(3);
+			context.runOnClient(c -> c.gameMode.handleCreativeModeItemAdd(PRISM.stack(), InventoryMenu.USE_ROW_SLOT_START));
+			context.waitTicks(15);
+			check(context, saysInMenu(context, PRISM).equals("Prism of Chaos, Unlocked"), "The Prism of Chaos is " + saysInMenu(context, PRISM));
+			server.runCommand("gamemode survival @a");
+			server.runCommand("clear @a");
+			context.waitTicks(15);
+			press(context, InputConstants.KEY_P);
+			click(context, PRISM);
+			context.waitTicks(20);
+			context.takeScreenshot("pickaxes_prism_unlocked");
+			check(context, PRISM.displayName().getString().equals(title(context)) && canEquip(context), "The Prism of Chaos can't be equipped");
+			press(context, InputConstants.KEY_P);
 
 			// Letters in the chat are only letters
 			context.getInput().pressKey(options -> options.keyChat);
@@ -227,10 +269,54 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 
 	/** The first part of the menu of this class. */
 	private static void click(ClientGameTestContext context, String type) {
-		double[] middle = middle(context, type);
+		click(context, middle(context, type));
+	}
+
+	/** Its row in the list, whether it is locked or not. */
+	private static void click(ClientGameTestContext context, Pickaxe pickaxe) {
+		click(context, middle(context, pickaxe));
+	}
+
+	private static void click(ClientGameTestContext context, double[] middle) {
 		context.getInput().setCursorPos(middle[0], middle[1]);
 		context.waitTick();
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	private static AbstractWidget row(ClientGameTestContext context, Pickaxe pickaxe) {
+		return context.computeOnClient(c -> row(c, pickaxe));
+	}
+
+	private static AbstractWidget row(Minecraft client, Pickaxe pickaxe) {
+		List<AbstractWidget> rows = new ArrayList<>();
+		find(client.gui.screen().children(), "PickaxeRow", rows);
+		return rows.get(pickaxe.ordinal());
+	}
+
+	/** The same with the menu closed before and after. */
+	private static String saysInMenu(ClientGameTestContext context, Pickaxe pickaxe) {
+		press(context, InputConstants.KEY_P);
+		String says = says(context, pickaxe);
+		press(context, InputConstants.KEY_P);
+		return says;
+	}
+
+	/** What its row tells the narrator. */
+	private static String says(ClientGameTestContext context, Pickaxe pickaxe) {
+		return context.computeOnClient(c -> row(c, pickaxe).getMessage().getString());
+	}
+
+	private static double[] middle(ClientGameTestContext context, Pickaxe pickaxe) {
+		return context.computeOnClient(c -> middle(c, row(c, pickaxe)));
+	}
+
+	private static boolean shows(ClientGameTestContext context, String type) {
+		return context.computeOnClient(c -> find(c.gui.screen().children(), type) != null);
+	}
+
+	/** The name of the pickaxe that the menu shows. */
+	private static String title(ClientGameTestContext context) {
+		return context.computeOnClient(c -> find(c.gui.screen().children(), "PickaxeStage").getMessage().getString());
 	}
 
 	/** Whether the button that gives the pickaxe is on. */
@@ -243,7 +329,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			int count = 0;
 
 			for (Entity entity : s.overworld().getAllEntities()) {
-				count += entity instanceof ItemEntity item && item.getItem().is(Pickaxe.PRISM_OF_CHAOS.item()) ? 1 : 0;
+				count += entity instanceof ItemEntity item && item.getItem().is(RAVAGER.item()) ? 1 : 0;
 			}
 
 			return count;
@@ -260,11 +346,11 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 	}
 
 	private static int carried(ClientGameTestContext context) {
-		return context.computeOnClient(c -> c.player.getInventory().countItem(Pickaxe.PRISM_OF_CHAOS.item()));
+		return context.computeOnClient(c -> c.player.getInventory().countItem(RAVAGER.item()));
 	}
 
 	private static boolean owns(ClientGameTestContext context) {
-		return context.computeOnClient(c -> OwnedPickaxes.has(c.player, Pickaxe.PRISM_OF_CHAOS));
+		return context.computeOnClient(c -> OwnedPickaxes.has(c.player, RAVAGER));
 	}
 
 	private static boolean isOpen(ClientGameTestContext context) {
@@ -282,27 +368,28 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 
 	/** Of the first part of the menu of this class, in pixels of the window. */
 	private static double[] middle(ClientGameTestContext context, String type) {
-		return context.computeOnClient(c -> {
-			AbstractWidget widget = find(c.gui.screen().children(), type);
-			double scale = c.getWindow().getGuiScale();
-			return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};
-		});
+		return context.computeOnClient(c -> middle(c, find(c.gui.screen().children(), type)));
+	}
+
+	private static double[] middle(Minecraft client, AbstractWidget widget) {
+		double scale = client.getWindow().getGuiScale();
+		return new double[] {(widget.getX() + widget.getWidth() / 2.0) * scale, (widget.getY() + widget.getHeight() / 2.0) * scale};
 	}
 
 	private static AbstractWidget find(Iterable<? extends GuiEventListener> all, String type) {
+		List<AbstractWidget> found = new ArrayList<>();
+		find(all, type, found);
+		return found.isEmpty() ? null : found.getFirst();
+	}
+
+	private static void find(Iterable<? extends GuiEventListener> all, String type, List<AbstractWidget> found) {
 		for (GuiEventListener one : all) {
 			if (one instanceof AbstractWidget widget && one.getClass().getSimpleName().equals(type)) {
-				return widget;
+				found.add(widget);
 			} else if (one instanceof ContainerEventHandler container) {
-				AbstractWidget found = find(container.children(), type);
-
-				if (found != null) {
-					return found;
-				}
+				find(container.children(), type, found);
 			}
 		}
-
-		return null;
 	}
 
 	private static void check(ClientGameTestContext context, boolean good, String problem) {

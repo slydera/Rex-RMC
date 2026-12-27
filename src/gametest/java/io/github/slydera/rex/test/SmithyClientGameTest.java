@@ -132,7 +132,7 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 			}
 		}
 
-		check(count(level, SmithBlocks.SIGN) == 1 && count(level, SmithBlocks.BOARD) == 1, "A sign is missing");
+		check(count(level, SmithBlocks.BOARD) == 1, "A sign is missing");
 	}
 
 	private static long count(Level level, Block block) {

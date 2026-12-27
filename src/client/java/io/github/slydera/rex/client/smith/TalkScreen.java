@@ -69,7 +69,7 @@ final class TalkScreen extends SceneScreen {
 	private void show(int line) {
 		SmithScript.Line said = this.part.lines().get(line);
 		this.line = line;
-		this.typing = new Typing(this.font, SmithText.line(this.key(said)));
+		this.typing = new Typing(this.font, SmithText.line(SmithText.fitting(said.key())));
 		this.typedAt = this.ticks();
 		this.voiced = 0;
 		this.completeAt = -1;
@@ -77,11 +77,6 @@ final class TalkScreen extends SceneScreen {
 		this.film(said.shot());
 		this.smith.gesture(said.gesture());
 		this.triggerImmediateNarration(false);
-	}
-
-	/** Without a loss of luck, there is nothing to warn of. */
-	private String key(SmithScript.Line line) {
-		return SmithText.luck() >= 1.0 && SmithText.exists(line.key() + ".lucky") ? line.key() + ".lucky" : line.key();
 	}
 
 	private void enter(String next) {
@@ -278,7 +273,7 @@ final class TalkScreen extends SceneScreen {
 	}
 
 	private MutableComponent answerText(int number) {
-		return SmithText.line(this.part.answers().get(number).key());
+		return SmithText.line(SmithText.fitting(this.part.answers().get(number).key()));
 	}
 
 	/** Which one is under the mouse, or -1. */

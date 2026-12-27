@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.slydera.rex.mine.MinePickaxes;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
@@ -145,10 +146,9 @@ public final class Chaotization {
 		setModifier(player, Attributes.MOVEMENT_SPEED, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
 		setModifier(player, Attributes.JUMP_STRENGTH, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
 		setModifier(player, Attributes.GRAVITY, TRAP_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, trapped);
-		// On top of what the pickaxe itself brings
-		double reach = settings.get(Settings.PICKAXE_REACH) - 1.0 - PrismConfig.REACH_BONUS;
-		setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, REACH_ID, reach, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
-				reach != 0.0 && AbilityManager.holds(player, Pickaxe.PRISM_OF_CHAOS));
+		// For the Prism of Chaos, on top of what it brings itself
+		double reach = AbilityManager.holds(player, Pickaxe.PRISM_OF_CHAOS) ? settings.get(Settings.PICKAXE_REACH) - 1.0 - PrismConfig.REACH_BONUS : MinePickaxes.extraReach(player);
+		setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, REACH_ID, reach, AttributeModifier.Operation.ADD_MULTIPLIED_BASE, reach != 0.0);
 		double speed = settings.get(Settings.RAVAGER_SPEED) - 1.0;
 		setModifier(player, Attributes.BLOCK_BREAK_SPEED, MINING_ID, speed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
 				speed != 0.0 && AbilityManager.holds(player, Pickaxe.STONE_RAVAGER));

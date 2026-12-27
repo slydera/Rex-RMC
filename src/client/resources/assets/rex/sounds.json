@@ -1,4 +1,19 @@
 {
+	"music.natura.world_tree": {
+		"sounds": [{"name": "rex:music/natura/world_tree", "stream": true, "volume": 0.6}]
+	},
+	"music.natura.mossy_path": {
+		"sounds": [{"name": "rex:music/natura/mossy_path", "stream": true, "volume": 0.6}]
+	},
+	"music.natura.town_lanterns": {
+		"sounds": [{"name": "rex:music/natura/town_lanterns", "stream": true, "volume": 0.6}]
+	},
+	"music.natura.soft_rain": {
+		"sounds": [{"name": "rex:music/natura/soft_rain", "stream": true, "volume": 0.6}]
+	},
+	"music.natura.deep_roots": {
+		"sounds": [{"name": "rex:music/natura/deep_roots", "stream": true, "volume": 0.6}]
+	},
 	"smith.voice": {
 		"sounds": ["rex:smith/voice1", "rex:smith/voice2", "rex:smith/voice3", "rex:smith/voice4", "rex:smith/voice5"]
 	}

@@ -37,7 +37,6 @@ final class PickaxeInfo extends AbstractScrollArea {
 	private static final float SMALL = 0.8F;
 	private static final int SMALL_LINE = 9;
 	private static final int TEXT = 0xFFD9CFF2;
-	private static final int GOLD = 0xFFFFCB4D;
 	private static final int LUCKY = 0xFF9DFFB0;
 	private static final Identifier CLOVER_PICTURE = RexMod.id("textures/gui/pickaxes/luck.png");
 	private static final Identifier GLOW = RexMod.id("textures/gui/worlds/glow.png");
@@ -53,16 +52,14 @@ final class PickaxeInfo extends AbstractScrollArea {
 
 	private final Font font;
 	private final PickaxePage page;
-	private final boolean owned;
 	private List<Block> blocks = List.of();
 	/** What the texts were made with. */
 	private SettingValues values;
 
-	PickaxeInfo(Font font, int x, int y, int width, int height, PickaxePage page, boolean owned) {
+	PickaxeInfo(Font font, int x, int y, int width, int height, PickaxePage page) {
 		super(x, y, width, height, page.pickaxe().displayName(), defaultSettings(16));
 		this.font = font;
 		this.page = page;
-		this.owned = owned;
 		this.build(RexSettings.shown());
 	}
 
@@ -74,13 +71,7 @@ final class PickaxeInfo extends AbstractScrollArea {
 	private void build(SettingValues values) {
 		this.values = values;
 		List<Block> list = new ArrayList<>();
-		String id = "pickaxe.rex." + this.page.pickaxe().id;
-		list.add(new Paragraph(Component.translatable(id + ".about"), TEXT, 0));
-
-		if (!this.owned) {
-			list.add(new Paragraph(Component.translatable(id + ".get"), GOLD, 0xFF5E4A1C));
-		}
-
+		list.add(new Paragraph(Component.translatable("pickaxe.rex." + this.page.pickaxe().id + ".about")));
 		list.add(new Luck(this.page.luck().format(values.get(this.page.luck()))));
 		list.add(new Heading(RexStyle.translated("pickaxes.abilities")));
 		this.page.powers().forEach(power -> list.add(new Card(power)));
@@ -112,31 +103,22 @@ final class PickaxeInfo extends AbstractScrollArea {
 		graphics.pose().popMatrix();
 	}
 
-	/** Text on its own, in a box if it has a border. */
+	/** Text on its own. */
 	private final class Paragraph implements Block {
 		private final List<FormattedCharSequence> lines;
-		private final int color;
-		private final int border;
 
-		Paragraph(Component text, int color, int border) {
-			this.lines = PickaxeInfo.this.split(text, PickaxeInfo.this.contentWidth() - (border == 0 ? 4 : PAD * 2));
-			this.color = color;
-			this.border = border;
+		Paragraph(Component text) {
+			this.lines = PickaxeInfo.this.split(text, PickaxeInfo.this.contentWidth() - 4);
 		}
 
 		@Override
 		public int height() {
-			return this.lines.size() * SMALL_LINE + (this.border == 0 ? 2 : PAD * 2 - 2);
+			return this.lines.size() * SMALL_LINE + 2;
 		}
 
 		@Override
 		public void draw(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			if (this.border == 0) {
-				PickaxeInfo.this.lines(graphics, this.lines, x + 2, y + 2, this.color);
-			} else {
-				RexStyle.box(graphics, x, y, PickaxeInfo.this.contentWidth(), this.height(), this.border, 0xFF251C0C, 0xFF1A130A);
-				PickaxeInfo.this.lines(graphics, this.lines, x + PAD, y + PAD - 1, this.color);
-			}
+			PickaxeInfo.this.lines(graphics, this.lines, x + 2, y + 2, TEXT);
 		}
 	}
 
