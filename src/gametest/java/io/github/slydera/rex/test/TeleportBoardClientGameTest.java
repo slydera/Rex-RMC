@@ -12,15 +12,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** Looks at the Teleportation Board from near and far, and takes trips with it. */
+/** Looks at the Teleportation Board from near and far, and takes trips with it. {@code -Pshaders=Pack.zip} adds pictures with that shader pack. */
 public class TeleportBoardClientGameTest implements FabricClientGameTest {
 	private static final MineWorld WORLD = MineWorld.NATURA;
 	private static final int GRANITE = 2;
@@ -51,6 +52,11 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 			stand(context, server, board, 0.0, 9.0, 0.0, 2.85);
 			MineClientGameTest.waitForChunks(context, singleplayer.getConnection());
 			pictures(context, server, board);
+
+			if (!ShaderClientGameTest.PACK.isEmpty()) {
+				shaders(context, server, board);
+			}
+
 			trips(context, server, board);
 		}
 	}
@@ -81,13 +87,15 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 
 	private static void pictures(ClientGameTestContext context, TestServerContext server, BlockPos board) {
 		context.runOnClient(c -> c.gui.hud.toggle());
+		server.runCommand("gamemode spectator @a");
 
 		for (int time : new int[] {DAY, NIGHT}) {
 			String when = time == DAY ? "day" : "night";
 			server.runCommand("time set " + time);
 
-			for (int distance : new int[] {4, 9, 20, 50}) {
-				stand(context, server, board, 0.0, distance, 0.0, 2.85);
+			for (int distance : new int[] {5, 9, 20, 50}) {
+				// Over the roofs of the market
+				stand(context, server, distance == 50 ? board.above(14) : board, 0.0, distance, 0.0, distance == 50 ? -11.0 : 2.85);
 				context.waitTicks(distance == 50 ? 60 : 10);
 				context.takeScreenshot("board_" + when + "_" + distance);
 			}
@@ -96,7 +104,14 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("board_" + when + "_side");
 		}
 
-		context.runOnClient(c -> c.gui.hud.toggle());
+		context.runOnClient(c -> c.options.improvedTransparency().set(true));
+		stand(context, server, board, 0.0, 6.0, 0.0, 2.85);
+		context.takeScreenshot("board_improved_transparency");
+		context.runOnClient(c -> {
+			c.options.improvedTransparency().set(false);
+			c.gui.hud.toggle();
+		});
+		server.runCommand("gamemode creative @a");
 		server.runCommand("time set " + DAY);
 
 		for (int layer : new int[] {GRANITE, 7}) {
@@ -104,6 +119,22 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 			context.waitTicks(25);
 			context.takeScreenshot("board_hover_" + layer);
 		}
+	}
+
+	/** With {@code -Pshaders=Pack.zip}, as in {@link ShaderClientGameTest}. */
+	private static void shaders(ClientGameTestContext context, TestServerContext server, BlockPos board) {
+		ShaderClientGameTest.copyPack();
+		ShaderClientGameTest.shaders(context, true);
+
+		for (int time : new int[] {DAY, NIGHT}) {
+			server.runCommand("time set " + time);
+			lookAt(context, server, board, GRANITE, 6.0);
+			context.waitTicks(40);
+			context.takeScreenshot("board_shaders_" + (time == DAY ? "day" : "night"));
+		}
+
+		server.runCommand("time set " + DAY);
+		ShaderClientGameTest.shaders(context, false);
 	}
 
 	private static void trips(ClientGameTestContext context, TestServerContext server, BlockPos board) {
@@ -167,12 +198,24 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 		check(context, onIsland(context), "The buttons work while sneaking");
 		context.waitTicks(5);
 
+		// One that looks another way, in the sky
+		BlockPos other = board.above(20);
+		server.runCommand("execute in rex:natura run fill %1$d %2$d %3$d %4$d %2$d %5$d minecraft:grass_block".formatted(
+				other.getX() - 1, other.getY() - 1, other.getZ() - 3, other.getX() + 8, other.getZ() + 3));
+		server.runCommand("execute in rex:natura run setblock %d %d %d rex:teleport_board[facing=east]".formatted(other.getX(), other.getY(), other.getZ()));
+		context.waitTicks(5);
+		lookAt(context, server, other, 1, 5.0);
+		context.takeScreenshot("board_east");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(25);
+		arrived(context, server, 1);
+
 		// After a reset, the wide button leads back
 		lookAt(context, server, board, GRANITE, 5.0);
 		context.getInput().pressKey(options -> options.keyAttack);
 		context.waitTicks(25);
 		BlockPos before = context.computeOnClient(c -> c.player.blockPosition());
-		server.runCommand("execute in rex:natura run mine reset natura");
+		server.runCommand("execute in rex:natura run mine reset");
 		context.waitFor(c -> c.player.getY() > WORLD.blueprint().layerTop(), 600);
 		context.waitTicks(100);
 		lookAt(context, server, board, TeleportBoard.BACK, 6.0);
@@ -208,16 +251,19 @@ public class TeleportBoardClientGameTest implements FabricClientGameTest {
 		stand(context, server, board, 0.0, distance, (button.x0() + button.x1()) / 2.0, (button.y0() + button.y1()) / 2.0);
 	}
 
-	/** Puts the player in front of the board, which looks south. */
+	/** Puts the player in front of the board. All numbers are in its own directions, as in {@link TeleportBoard}. */
 	private static void stand(ClientGameTestContext context, TestServerContext server, BlockPos board, double x, double distance, double lookX, double lookY) {
-		Vec3 middle = Vec3.atBottomCenterOf(board);
-		server.runCommand("execute in rex:natura run tp @a %f %f %f facing %f %f %f".formatted(middle.x + x, middle.y, middle.z + distance,
-				middle.x + lookX, middle.y + lookY, middle.z + TeleportBoard.SCREEN_FRONT));
+		Direction front = server.computeOnServer(minecraft -> {
+			BlockState state = minecraft.getLevel(WORLD.level).getBlockState(board);
+			return state.is(MineBlocks.TELEPORT_BOARD) ? state.getValue(HorizontalDirectionalBlock.FACING) : Direction.SOUTH;
+		});
+		Vec3 right = front.getCounterClockWise().getUnitVec3();
+		Vec3 feet = Vec3.atBottomCenterOf(board).add(right.scale(x)).add(front.getUnitVec3().scale(distance));
+		Vec3 look = Vec3.atBottomCenterOf(board).add(right.scale(lookX)).add(front.getUnitVec3().scale(TeleportBoard.SCREEN_FRONT)).add(0.0, lookY, 0.0);
+		server.runCommand("execute in rex:natura run tp @a %f %f %f".formatted(feet.x, feet.y, feet.z));
 		context.waitTicks(3);
-		// Where the eyes are, and not the feet
-		context.runOnClient((Minecraft c) -> {
-			Vec3 eye = c.player.getEyePosition();
-			Vec3 to = middle.add(lookX, lookY, TeleportBoard.SCREEN_FRONT).subtract(eye);
+		context.runOnClient(c -> {
+			Vec3 to = look.subtract(c.player.getEyePosition());
 			c.player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
 			c.player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
 		});

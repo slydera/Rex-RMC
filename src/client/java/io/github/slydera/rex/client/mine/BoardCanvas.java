@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -40,6 +41,8 @@ final class BoardCanvas {
 	/** Points of each round corner. */
 	private static final int CORNER = 5;
 	private static final int POINTS = 4 * CORNER;
+	/** How much larger the shape behind a block is, in blocks. */
+	private static final float OUTLINE = 0.028F;
 	/** The dark edge around letters, in the font's own measure. */
 	private static final float EDGE = 0.75F;
 	private static final int EDGE_COLOR = 0x050B06;
@@ -182,32 +185,43 @@ final class BoardCanvas {
 	}
 
 	/**
-	 * A block around the origin, in the pose of the inventory but nearly flat.
+	 * A block around the origin, in the pose of the inventory but nearly flat. A line around it keeps dark ones apart from the dark screen.
 	 *
 	 * @param turn   from the usual pose, in degrees
 	 * @param bright how bright it is, from 0 to 1
+	 * @param rgb    the colour of the line
 	 */
-	void block(List<BakedQuad> quads, float size, float turn, float bright) {
+	void block(List<BakedQuad> quads, float size, float turn, float bright, int rgb) {
+		int line = ARGB.srgbLerp(bright * 0.6F, 0xFF000000, ARGB.opaque(rgb));
+		this.poseStack.pushPose();
+		this.poseStack.translate(0.0F, 0.0F, -0.02F);
+		this.poseStack.scale(size + OUTLINE, size + OUTLINE, 0.001F);
+		this.paint(Pass.SOLID, SOLID, (pose, buffer) -> cube(pose, buffer, quads, turn, true, normal -> line));
+		this.poseStack.popPose();
 		this.poseStack.pushPose();
 		this.poseStack.scale(size, size, size * 0.1F);
-		this.paint(Pass.SOLID, BLOCKS, (pose, buffer) -> {
-			Matrix4f turned = new Matrix4f().rotateX(30.0F * Mth.DEG_TO_RAD).rotateY((225.0F + turn) * Mth.DEG_TO_RAD);
-			Matrix4f matrix = new Matrix4f(pose.pose()).mul(turned).translate(-0.5F, -0.5F, -0.5F);
-
-			for (BakedQuad quad : quads) {
-				Vector3f normal = turned.transformDirection(quad.direction().getUnitVec3f().get(new Vector3f()));
-				// The light of the inventory: from above, and more from the left than from the right
-				int shade = Math.clamp(Math.round((0.62F - 0.156F * normal.x + 0.294F * normal.y + 0.251F * normal.z) * bright * 255.0F), 0, 255);
-
-				for (int i = 0; i < 4; i++) {
-					Vector3f at = matrix.transformPosition(quad.position(i), new Vector3f());
-					long uv = quad.packedUV(i);
-					buffer.addVertex(at.x, at.y, at.z).setColor(ARGB.color(shade, shade, shade)).setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
-							.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
-				}
-			}
-		});
+		this.paint(Pass.SOLID, BLOCKS, (pose, buffer) -> cube(pose, buffer, quads, turn, false, normal -> {
+			// The light of the inventory: from above, and more from the left than from the right
+			int shade = Math.clamp(Math.round((0.65F - 0.17F * normal.x + 0.33F * normal.y + 0.2F * normal.z) * bright * 255.0F), 0, 255);
+			return ARGB.color(shade, shade, shade);
+		}));
 		this.poseStack.popPose();
+	}
+
+	private static void cube(PoseStack.Pose pose, VertexConsumer buffer, List<BakedQuad> quads, float turn, boolean plain, ToIntFunction<Vector3f> color) {
+		Matrix4f turned = new Matrix4f().rotateX(30.0F * Mth.DEG_TO_RAD).rotateY((225.0F + turn) * Mth.DEG_TO_RAD);
+		Matrix4f matrix = new Matrix4f(pose.pose()).mul(turned).translate(-0.5F, -0.5F, -0.5F);
+
+		for (BakedQuad quad : quads) {
+			int light = color.applyAsInt(turned.transformDirection(quad.direction().getUnitVec3f().get(new Vector3f())));
+
+			for (int i = 0; i < 4; i++) {
+				Vector3f at = matrix.transformPosition(quad.position(i), new Vector3f());
+				long uv = quad.packedUV(i);
+				buffer.addVertex(at.x, at.y, at.z).setColor(light).setUv(plain ? 0.5F : UVPair.unpackU(uv), plain ? 0.5F : UVPair.unpackV(uv))
+						.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
+			}
+		}
 	}
 
 	/**

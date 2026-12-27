@@ -8,6 +8,7 @@ import java.util.WeakHashMap;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.slydera.rex.client.PrismMesh;
 import io.github.slydera.rex.client.PrismMeshRenderer;
 import io.github.slydera.rex.client.PrismMeshes;
 import io.github.slydera.rex.mine.MineBlocks;
@@ -33,6 +34,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /** Draws the Teleportation Board: its frame from art/teleport_board/build.py, and on the screen a button with the rock and the name of each layer. */
@@ -45,6 +47,10 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 	/** Degrees per second, for the block of the button that the player looks at. */
 	private static final float TURNING = 45.0F;
 
+	private static final String LEAVES = "teleport_board_leaves_";
+	/** In degrees to each side. */
+	private static final float SWAY = 2.2F;
+
 	private static final int GREEN = 0x79E065;
 	private static final int BRIGHT = 0xD6FFC2;
 	private static final int SCREEN = 0xFF09100B;
@@ -52,8 +58,10 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 	private static final int TILE_BOTTOM = 0xFF0D170F;
 	private static final float TITLE_SIZE = 0.33F;
 	private static final float BACK_SIZE = 0.215F;
-	private static final float NAME_SIZE = 0.215F;
-	private static final float BLOCK_SIZE = 0.41F;
+	private static final float NAME_SIZE = 0.2F;
+	private static final float BLOCK_SIZE = 0.455F;
+	/** The names are a bit below the middle, so that the top of the block stays free. */
+	private static final float NAME_DOWN = 0.07F;
 	private static final int SPARKS = 9;
 
 	/** How a button moves. All of it is smooth, however many pictures the game draws in a second. */
@@ -146,12 +154,35 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 		int pulse = Math.round(255.0F * (0.88F + 0.12F * Mth.sin(seconds * 1.3F)));
 		PrismMeshRenderer.submit("teleport_board_glow", ARGB.color(pulse, pulse, pulse) & 0xFFFFFF, 1.0F, poseStack, collector, LightCoordsUtil.FULL_BRIGHT);
 		PrismMeshRenderer.submit("teleport_board_bloom", ARGB.color(pulse, pulse, pulse) & 0xFFFFFF, 1.0F, poseStack, collector, LightCoordsUtil.FULL_BRIGHT);
+		leaves(seconds, poseStack, collector, state.lightCoords);
 
 		if (state.camera.z > TeleportBoard.SCREEN_FRONT) {
 			this.submitScreen(state, seconds, poseStack, collector, camera);
 		}
 
 		poseStack.popPose();
+	}
+
+	/** They sway in the wind, each group around the point where it grows. */
+	private static void leaves(float seconds, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+		for (int i = 0; PrismMeshes.has(LEAVES + i); i++) {
+			PrismMesh.Part[] parts = PrismMeshes.get(LEAVES + i).parts(PrismMesh.Layer.SOLID);
+
+			if (parts.length == 0) {
+				continue;
+			}
+
+			Vector3f pivot = parts[0].pivot();
+			// Now and then a gust, which runs over the board
+			float wind = 0.6F + 0.4F * Mth.sin(seconds * 0.37F - pivot.x * 0.3F);
+			poseStack.pushPose();
+			poseStack.translate(pivot.x, pivot.y, pivot.z);
+			poseStack.rotateDegrees(Axis.ZP, wind * SWAY * Mth.sin(seconds * 1.5F + i * 1.9F));
+			poseStack.rotateDegrees(Axis.XP, wind * SWAY * 0.7F * Mth.sin(seconds * 1.1F + i * 2.7F));
+			poseStack.translate(-pivot.x, -pivot.y, -pivot.z);
+			PrismMeshRenderer.submit(LEAVES + i, 0xFFFFFF, 1.0F, poseStack, collector, light);
+			poseStack.popPose();
+		}
 	}
 
 	private void submitScreen(State state, float seconds, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
@@ -163,7 +194,7 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 		poseStack.pushPose();
 		poseStack.translate(0.0F, 0.0F, (float) TeleportBoard.SCREEN_FRONT + 0.004F);
 
-		if (PrismMeshes.get("teleport_board") == null) {
+		if (!PrismMeshes.has("teleport_board")) {
 			canvas.fill(BoardCanvas.Pass.SOLID, new BoardCanvas.Box(-3.0F, (float) TeleportBoard.SCREEN_BOTTOM, 3.0F, (float) TeleportBoard.SCREEN_TOP, 0.0F), SCREEN, SCREEN);
 		}
 
@@ -206,12 +237,12 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 
 		poseStack.translate(0.0F, 0.0F, 0.003F);
 		int line = ARGB.srgbLerp(works ? 0.0F : 0.55F, ARGB.opaque(GREEN), TILE_TOP);
-		line = ARGB.srgbLerp(hovered, line, ARGB.srgbLerp(0.35F, ARGB.opaque(accent), 0xFFFFFFFF));
+		line = ARGB.srgbLerp(hovered, line, ARGB.srgbLerp(0.25F, ARGB.opaque(accent), 0xFFFFFFFF));
 		line = ARGB.srgbLerp(look.flash, line, 0xFFFFFFFF);
 		canvas.halo(box, 0.09F + 0.05F * hovered, ARGB.color((works ? 0.3F : 0.1F) + 0.35F * hovered + 0.3F * look.flash, line));
 
 		if (!back && seen > 0.0F) {
-			canvas.glow(0.0F, 0.0F, width * 0.85F, height * 1.0F, ARGB.color((0.3F + 0.3F * hovered) * seen, accent));
+			canvas.glow(0.0F, 0.0F, width * 1.0F, height * 1.0F, ARGB.color(0.7F * seen, accent));
 		}
 
 		poseStack.translate(0.0F, 0.0F, 0.003F);
@@ -234,15 +265,15 @@ final class BoardRenderer implements BlockEntityRenderer<TeleportBoardBlockEntit
 		int layer = look.button.target();
 		poseStack.pushPose();
 		poseStack.translate(0.0F, 0.0F, 0.045F);
-		canvas.block(this.quads(world.blueprint().layerRock(layer)), BLOCK_SIZE * (1.0F + 0.14F * hovered), look.turn, seen * (0.92F + 0.08F * hovered));
+		canvas.block(this.quads(world.blueprint().layerRock(layer)), BLOCK_SIZE * (1.0F + 0.12F * hovered), look.turn, seen, world.layerColor(layer));
 		poseStack.popPose();
 
-		poseStack.translate(0.0F, 0.0F, 0.1F);
+		poseStack.translate(0.0F, 0.0F, 0.09F);
 		String[] lines = Component.translatable("gui.rex.board.button", world.layerName(layer)).getString().split("\n");
 
 		for (int i = 0; i < lines.length; i++) {
-			float y = ((lines.length - 1) / 2.0F - i) * NAME_SIZE * 0.92F;
-			canvas.text(lines[i], 0.0F, y, NAME_SIZE, width * 1.85F, false, ARGB.color(seen, 0xFFFFFF));
+			float y = ((lines.length - 1) / 2.0F - i) * NAME_SIZE * 0.92F - NAME_DOWN;
+			canvas.text(lines[i], 0.0F, y, NAME_SIZE, width * 1.76F, false, ARGB.color(seen, 0xFFFFFF));
 		}
 	}
 
