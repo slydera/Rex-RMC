@@ -51,7 +51,7 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 
 	/** Also works in a player's own game. */
 	public static Answer ask(Player player, Pickaxe pickaxe) {
-		if (!OwnedPickaxes.isUnlocked(player, pickaxe)) {
+		if (!OwnedPickaxes.has(player, pickaxe)) {
 			return Answer.LOCKED;
 		} else if (OwnedPickaxes.carries(player, pickaxe)) {
 			return Answer.CARRIED;

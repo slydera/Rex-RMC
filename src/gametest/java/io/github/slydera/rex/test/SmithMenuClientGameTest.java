@@ -9,6 +9,7 @@ import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.OwnedPickaxes;
 import io.github.slydera.rex.client.ChargeCircle;
 import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.options.OptionsScreen;
 import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.client.smith.PinnedRecipe;
@@ -137,6 +138,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			singleplayer.getConnection().waitForChunksRender();
 			sizes(context, "smith_panel_grey");
 			pages(context, server);
+			keys(context);
 			give(server, Items.STONE, 9_480);
 			give(server, Items.SMOOTH_BASALT, 10_000);
 			give(server, material("druzurite").items().getFirst(), 65);
@@ -144,7 +146,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			context.takeScreenshot("smith_panel_glow");
 			context.waitTicks(60);
-			press(context, InputConstants.KEY_K);
+			press(context, InputConstants.KEY_RIGHT);
 			give(server, material("yvonite").items().getFirst(), 5);
 			context.waitTicks(3);
 			context.takeScreenshot("smith_panel_glow_one");
@@ -160,7 +162,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("smith_panel_unpinned");
 			shows(context, "chalcedony", "yvonite", "druzurite", "basalt");
-			press(context, InputConstants.KEY_K);
+			press(context, InputConstants.KEY_RIGHT);
 			shows(context, "chrysoberyl", "stone");
 
 			// With everything else that can be at the right
@@ -313,18 +315,18 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		String[] basalt = {"chalcedony", "yvonite", "druzurite", "quartz", "copper", "basalt"};
 		shows(context, stone);
 		ScreenRectangle panel = bounds(context);
-		press(context, InputConstants.KEY_K);
+		press(context, InputConstants.KEY_RIGHT);
 		shows(context, basalt);
 		check(context, panel.equals(bounds(context)), "The panel is at " + bounds(context) + " and was at " + panel);
 		context.waitTicks(10);
 		sizes(context, "smith_panel_grey_second");
-		press(context, InputConstants.KEY_K);
+		press(context, InputConstants.KEY_LEFT);
 		shows(context, stone);
 
 		context.getInput().pressKey(options -> options.keyChat);
 		context.waitTicks(3);
 		context.takeScreenshot("smith_panel_pages_chat");
-		press(context, InputConstants.KEY_K);
+		press(context, InputConstants.KEY_RIGHT);
 		shows(context, stone);
 		panel = bounds(context);
 		clickAt(context, panel.right() - panel.width() / 4, panel.bottom() - 7);
@@ -338,7 +340,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		inTheRock(context, server, top - 64 - 20);
 		shows(context, basalt);
 		context.takeScreenshot("smith_panel_in_basalt");
-		press(context, InputConstants.KEY_K);
+		press(context, InputConstants.KEY_RIGHT);
 		shows(context, stone);
 		inTheRock(context, server, top - 64 - 30);
 		shows(context, stone);
@@ -351,6 +353,53 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		teleport(context, server, FAR);
 		context.waitTicks(20);
 		shows(context, stone);
+	}
+
+	/** Both keys can be chosen in the settings, and are back to the arrows after a reset. */
+	private static void keys(ClientGameTestContext context) {
+		press(context, InputConstants.KEY_B);
+		check(context, isOpen(context, OptionsScreen.class), "B did not open the settings");
+		click(context, "Visuals");
+		AbstractWidget row = button(context, "Pinned recipe");
+		// Next to each other, left of the word and the switch
+		int next = row.getRight() - 24 - 6 - 5 - 24 - 8;
+		int y = row.getY() + 12;
+		clickAt(context, next, y);
+		context.takeScreenshot("smith_keys_choosing");
+		press(context, InputConstants.KEY_K);
+		clickAt(context, next - 18, y);
+		press(context, InputConstants.KEY_G);
+		context.takeScreenshot("smith_keys_chosen");
+		check(context, context.computeOnClient(c -> Option.PINNED_RECIPE.isOn()), "A click on a key also moved the switch");
+		check(context, boundTo(context, "G", "K"), "The keys were not changed");
+		context.setScreen(() -> null);
+		context.waitTicks(5);
+		context.takeScreenshot("smith_panel_other_keys");
+		List<String> first = context.computeOnClient(c -> PinnedRecipe.shown());
+		press(context, InputConstants.KEY_RIGHT);
+		shows(context, first.toArray(String[]::new));
+		press(context, InputConstants.KEY_K);
+		check(context, !first.equals(context.computeOnClient(c -> PinnedRecipe.shown())), "The new key does nothing");
+		press(context, InputConstants.KEY_G);
+		shows(context, first.toArray(String[]::new));
+
+		press(context, InputConstants.KEY_B);
+		hover(context, "Reset");
+		// Again, as it asks whether one is sure
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		check(context, boundTo(context, "Left Arrow", "Right Arrow"), "The keys are not back to the arrows");
+		context.getInput().setCursorPos(2, 2);
+		context.waitTicks(3);
+		context.takeScreenshot("smith_keys");
+		context.setScreen(() -> null);
+		context.waitTicks(3);
+	}
+
+	private static boolean boundTo(ClientGameTestContext context, String previous, String next) {
+		return context.computeOnClient(c -> PinnedRecipe.PREVIOUS.getTranslatedKeyMessage().getString().equals(previous) && PinnedRecipe.NEXT.getTranslatedKeyMessage().getString().equals(next));
 	}
 
 	private static void inTheRock(ClientGameTestContext context, TestServerContext server, int y) {

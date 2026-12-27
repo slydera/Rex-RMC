@@ -389,8 +389,8 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 						button("chaotize", () -> this.act(AdminPanel.CHAOTIZE, "", true)))));
 			}
 
-			// One that nobody can unlock yet is only in the creative inventory
-			if (owner.unlockable) {
+			// One that nobody can earn yet is only in the creative inventory
+			if (owner.earnable) {
 				rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
 			}
 

@@ -21,6 +21,8 @@ import io.github.slydera.rex.settings.Setting;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ServerboundPlayChannelEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 
 /**
  * Keeps what this player has chosen in {@code config/rex.json}, so that it holds in every world and on every server. Servers
@@ -65,9 +67,12 @@ public final class PlayerOptions {
 
 		for (Option option : Option.values()) {
 			choices.put(option, option.normal);
+			option.keys().forEach(key -> key.setKey(key.getDefaultKey()));
 		}
 
 		choose(choices);
+		KeyMapping.resetMapping();
+		Minecraft.getInstance().options.save();
 	}
 
 	/** After an operator has changed their own settings in the admin panel, those hold and not what was chosen here before. */

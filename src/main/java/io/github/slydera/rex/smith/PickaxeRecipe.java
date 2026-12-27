@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What the blacksmith needs for a pickaxe, in the order in which it is shown. For a new one, add it to {@link #ALL}, and set
- * {@code unlockable} of the {@link Pickaxe}. The menu, the list on the screen and the server all read it from here.
+ * {@code earnable} of the {@link Pickaxe}. The menu, the list on the screen and the server all read it from here.
  */
 public record PickaxeRecipe(Pickaxe pickaxe, List<Material> materials) {
 	/**

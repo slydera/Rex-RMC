@@ -28,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -68,15 +69,13 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			// No pickaxe while they are locked, whatever is clicked or sent, and also with cheats
 			server.runOnServer(s -> {
 				s.getWorldData().setAllowCommands(true);
-				s.getPlayerList().getPlayers().forEach(player -> {
-					s.getPlayerList().sendPlayerPermissionLevel(player);
-					OwnedPickaxes.add(player, PRISM);
-				});
+				s.getPlayerList().getPlayers().forEach(player -> s.getPlayerList().sendPlayerPermissionLevel(player));
 			});
 			context.waitTicks(5);
 
 			for (Pickaxe pickaxe : Pickaxe.values()) {
 				check(context, !row(context, pickaxe).active, pickaxe + " can be clicked");
+				check(context, says(context, pickaxe).equals("???, Locked"), "The row of the locked " + pickaxe + " says " + says(context, pickaxe));
 				click(context, pickaxe);
 				context.waitTicks(3);
 				check(context, !shows(context, "PickaxeStage") && !shows(context, "PickaxeInfo") && !shows(context, "StyledButton"), "One can look at " + pickaxe);
@@ -98,6 +97,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("pickaxes_can_equip");
 			click(context, PRISM);
 			context.waitTicks(3);
+			check(context, says(context, RAVAGER).equals("Stone Ravager, Unlocked") && says(context, PRISM).equals("???, Locked"), "The rows say " + says(context, RAVAGER) + " and " + says(context, PRISM));
 			check(context, !row(context, PRISM).active && RAVAGER.displayName().getString().equals(title(context)), "One can look at the Prism of Chaos");
 
 			server.runCommand("item replace entity @a hotbar.0 with minecraft:torch 5");
@@ -209,6 +209,23 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			check(context, owns(context), "The pickaxe is no longer owned after dying");
 			check(context, !context.computeOnClient(c -> OwnedPickaxes.carries(c.player, RAVAGER)), "The pickaxe is still there");
 
+			// The Prism of Chaos is unlocked by taking it from the creative inventory, and stays so in survival without it
+			check(context, saysInMenu(context, PRISM).equals("???, Locked"), "The Prism of Chaos was unlocked before");
+			server.runCommand("gamemode creative @a");
+			context.waitTicks(3);
+			context.runOnClient(c -> c.gameMode.handleCreativeModeItemAdd(PRISM.stack(), InventoryMenu.USE_ROW_SLOT_START));
+			context.waitTicks(15);
+			check(context, saysInMenu(context, PRISM).equals("Prism of Chaos, Unlocked"), "The Prism of Chaos is " + saysInMenu(context, PRISM));
+			server.runCommand("gamemode survival @a");
+			server.runCommand("clear @a");
+			context.waitTicks(15);
+			press(context, InputConstants.KEY_P);
+			click(context, PRISM);
+			context.waitTicks(20);
+			context.takeScreenshot("pickaxes_prism_unlocked");
+			check(context, PRISM.displayName().getString().equals(title(context)) && canEquip(context), "The Prism of Chaos can't be equipped");
+			press(context, InputConstants.KEY_P);
+
 			// Letters in the chat are only letters
 			context.getInput().pressKey(options -> options.keyChat);
 			context.waitTicks(3);
@@ -276,6 +293,19 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 		return rows.get(pickaxe.ordinal());
 	}
 
+	/** The same with the menu closed before and after. */
+	private static String saysInMenu(ClientGameTestContext context, Pickaxe pickaxe) {
+		press(context, InputConstants.KEY_P);
+		String says = says(context, pickaxe);
+		press(context, InputConstants.KEY_P);
+		return says;
+	}
+
+	/** What its row tells the narrator. */
+	private static String says(ClientGameTestContext context, Pickaxe pickaxe) {
+		return context.computeOnClient(c -> row(c, pickaxe).getMessage().getString());
+	}
+
 	private static double[] middle(ClientGameTestContext context, Pickaxe pickaxe) {
 		return context.computeOnClient(c -> middle(c, row(c, pickaxe)));
 	}
@@ -320,7 +350,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 	}
 
 	private static boolean owns(ClientGameTestContext context) {
-		return context.computeOnClient(c -> OwnedPickaxes.isUnlocked(c.player, RAVAGER));
+		return context.computeOnClient(c -> OwnedPickaxes.has(c.player, RAVAGER));
 	}
 
 	private static boolean isOpen(ClientGameTestContext context) {
