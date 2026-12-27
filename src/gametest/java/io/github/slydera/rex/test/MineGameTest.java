@@ -5,32 +5,42 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.slydera.rex.Ability;
+import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
+import io.github.slydera.rex.mine.MinePickaxes;
 import io.github.slydera.rex.mine.MineSaves;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.Ores;
+import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -378,6 +388,87 @@ public class MineGameTest {
 			helper.assertValueEqual(player.getAttributeValue(Attributes.MOVEMENT_SPEED), usual, "speed after leaving");
 			finish(helper, player);
 		});
+	}
+
+	/** One tap for every block, twice the reach and no wear, also for Minecraft's own pickaxes. None of that outside. */
+	@GameTest(maxTicks = 200)
+	public void everyPickaxeIsStrongInTheMine(GameTestHelper helper) {
+		ServerPlayer player = PrismGameTest.player(helper);
+		List<Item> pickaxes = List.of(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.COPPER_PICKAXE, Items.IRON_PICKAXE, Items.GOLDEN_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE, RexItems.STONE_RAVAGER);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+		pickaxes.forEach(item -> helper.assertFalse(isStrong(player, item), item + " is strong outside of the mine"));
+		helper.assertTrue(MineTravel.join(player, WORLD), "Could not join");
+		player.hasChangedDimension();
+		ServerLevel level = player.level();
+		BlockPos far = mineBlock(level, 6, 4);
+		BlockState ground = level.getBlockState(far);
+		player.setNoGravity(true);
+		player.snapTo(Vec3.atBottomCenterOf(far.above(7)));
+
+		for (Item item : pickaxes) {
+			helper.assertTrue(isStrong(player, item), item + " is weak in the mine");
+			helper.assertValueEqual(MinePickaxes.ticks(player), item == RexItems.STONE_RAVAGER ? MinePickaxes.RAVAGER_TICKS : MinePickaxes.TICKS, "ticks between blocks with " + item);
+			Ores.ALL.forEach(ore -> helper.assertTrue(progress(player, ore.block()) >= 1.0F, ore.id() + " needs more than a tap with " + item));
+			helper.assertValueEqual(progress(player, Blocks.BEDROCK), 0.0F, "progress for bedrock with " + item);
+		}
+
+		helper.assertFalse(isStrong(player, Items.NETHERITE_AXE), "An axe is as strong as a pickaxe");
+		player.setItemInHand(InteractionHand.MAIN_HAND, RexItems.PRISM_OF_CHAOS.getDefaultInstance());
+		helper.assertValueEqual(MinePickaxes.ticks(player), 1, "ticks between blocks with the Prism of Chaos");
+		// Somebody else's
+		ItemStack sealed = new ItemStack(RexItems.STONE_RAVAGER);
+		sealed.set(PickaxeBond.TYPE, new PickaxeBond(UUID.randomUUID(), "SomeFriend", 0, true));
+		player.setItemInHand(InteractionHand.MAIN_HAND, sealed);
+		helper.assertTrue(progress(player, Blocks.OBSIDIAN) < 1.0F, "Somebody else's pickaxe is strong");
+		// The admin panel can turn it off
+		RexSettings.setFor(player, Settings.MINE_TAP, 0.0);
+		RexSettings.setFor(player, Settings.MINE_LASTING, 0.0);
+		helper.assertFalse(isStrong(player, Items.NETHERITE_PICKAXE), "It can't be turned off");
+		RexSettings.resetFor(player, setting -> true);
+
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+		double normal = player.getAttributeBaseValue(Attributes.BLOCK_INTERACTION_RANGE);
+		helper.runAfterDelay(3, () -> {
+			helper.assertValueEqual(player.blockInteractionRange(), normal * 2.0, "reach in the mine");
+			// One tap, from further away than usual
+			helper.assertFalse(player.getEyePosition().closerThan(Vec3.atCenterOf(far), normal + 2.0), "The block is too near for this test");
+			player.gameMode.handleBlockBreakAction(far, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP, level.getMaxY(), 1);
+			helper.assertTrue(level.getBlockState(far).isAir(), "The block is still there after one tap");
+			level.setBlockAndUpdate(far, ground);
+			helper.assertValueEqual(pickaxe.getDamageValue(), 0, "damage of the pickaxe");
+			player.setItemInHand(InteractionHand.MAIN_HAND, RexItems.PRISM_OF_CHAOS.getDefaultInstance());
+		});
+		helper.runAfterDelay(6, () -> {
+			// It brings its own reach, which players in these tests don't get from it
+			helper.assertValueEqual(player.blockInteractionRange(), normal, "reach that the Prism of Chaos gets on top of its own");
+			player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+			helper.assertTrue(MineTravel.leave(player), "Could not leave");
+			player.hasChangedDimension();
+		});
+		helper.runAfterDelay(9, () -> {
+			helper.assertValueEqual(player.blockInteractionRange(), normal, "reach after leaving");
+			helper.assertFalse(isStrong(player, Items.DIAMOND_PICKAXE), "Still strong after leaving");
+			finish(helper, player);
+		});
+	}
+
+	/** Whether this breaks obsidian at once and doesn't wear out. Fails if it is only one of the two. */
+	private static boolean isStrong(ServerPlayer player, Item item) {
+		ItemStack stack = new ItemStack(item);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		boolean fast = progress(player, Blocks.OBSIDIAN) >= 1.0F;
+		stack.hurtAndBreak(3, player, EquipmentSlot.MAINHAND);
+
+		if (stack.isDamageableItem() && fast == (stack.getDamageValue() > 0)) {
+			throw new IllegalStateException(item + (fast ? " wears out" : " doesn't wear out"));
+		}
+
+		return fast;
+	}
+
+	private static float progress(ServerPlayer player, Block block) {
+		return block.defaultBlockState().getDestroyProgress(player, player.level(), player.blockPosition());
 	}
 
 	@GameTest

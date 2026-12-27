@@ -69,7 +69,7 @@ public class SmithGameTest {
 		helper.assertTrue(copper.icon().is(Items.COPPER_ORE), "The picture of copper is " + copper.icon());
 
 		for (PickaxeRecipe recipe : PickaxeRecipe.ALL) {
-			helper.assertTrue(recipe.pickaxe().unlockable, recipe.pickaxe() + " can be forged, but the pickaxes menu wants cheats for it");
+			helper.assertTrue(recipe.pickaxe().unlockable, recipe.pickaxe() + " can be forged, but stays locked in the pickaxes menu");
 			Set<Item> seen = new HashSet<>();
 
 			for (Material material : recipe.materials()) {

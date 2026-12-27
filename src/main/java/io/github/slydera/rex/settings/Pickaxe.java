@@ -19,17 +19,18 @@ import org.jspecify.annotations.Nullable;
  * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
 public enum Pickaxe {
-	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, () -> Settings.PICKAXE_LUCK, false, true,
+	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, () -> Settings.PICKAXE_LUCK, () -> null, false, true,
 			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
 			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid")),
-	STONE_RAVAGER("stone_ravager", () -> RexItems.STONE_RAVAGER, () -> Settings.RAVAGER_LUCK, true, false, List.of("ravager"), List.of());
+	STONE_RAVAGER("stone_ravager", () -> RexItems.STONE_RAVAGER, () -> Settings.RAVAGER_LUCK, () -> Settings.RAVAGER_MINE_TIME, true, false, List.of("ravager"), List.of());
 
 	public final String id;
 	/** Not the item itself, as the settings are needed before there are items. */
 	private final Supplier<Item> item;
 	/** Its own luck, which multiplies with that of each ability. */
 	private final Supplier<Setting> luck;
-	/** Whether players can unlock it yet. If not, equipping it in the pickaxes menu needs cheats instead. */
+	private final Supplier<@Nullable Setting> mineTime;
+	/** Whether players can unlock it yet. If not, it is locked for everybody in the pickaxes menu, and only in the creative inventory. */
 	public final boolean unlockable;
 	/** Whether it can be charged for Chaotization. */
 	public final boolean charges;
@@ -38,10 +39,11 @@ public enum Pickaxe {
 	/** What {@link RexActions#ability} knows its abilities as. */
 	public final List<String> abilities;
 
-	Pickaxe(String id, Supplier<Item> item, Supplier<Setting> luck, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
+	Pickaxe(String id, Supplier<Item> item, Supplier<Setting> luck, Supplier<@Nullable Setting> mineTime, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
 		this.id = id;
 		this.item = item;
 		this.luck = luck;
+		this.mineTime = mineTime;
 		this.unlockable = unlockable;
 		this.charges = charges;
 		this.sections = sections;
@@ -58,6 +60,11 @@ public enum Pickaxe {
 
 	public Component displayName() {
 		return Component.translatable("item.rex." + this.id);
+	}
+
+	/** How long it takes from one block to the next in the mine worlds, or null if it mines as fast as the game can. */
+	public @Nullable Setting mineTime() {
+		return this.mineTime.get();
 	}
 
 	/** What the panel asks to reset for this pickaxe alone. */

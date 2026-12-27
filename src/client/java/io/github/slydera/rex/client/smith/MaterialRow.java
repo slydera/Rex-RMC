@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import io.github.slydera.rex.client.ore.Whereabouts;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** A material of a recipe: how much of it there is, where to find it, and whether it is on the screen, which a click changes. */
 final class MaterialRow extends AbstractButton {
@@ -34,7 +36,7 @@ final class MaterialRow extends AbstractButton {
 	private final Runnable action;
 	private final ItemStack icon;
 	private final Component name;
-	private final Whereabouts where;
+	private final @Nullable Whereabouts where;
 	private final int color;
 	private final int rowHeight;
 	/** Follows the real part smoothly. */
@@ -50,7 +52,7 @@ final class MaterialRow extends AbstractButton {
 		this.action = action;
 		this.icon = line.get().material().icon();
 		this.name = RexStyle.styled(line.get().material().displayName());
-		this.where = Whereabouts.of(line.get().material());
+		this.where = Whereabouts.of(line.get().material().items().getFirst());
 		this.color = SmithStyle.readable(line.get().material().tier().rgb);
 	}
 
@@ -102,7 +104,7 @@ final class MaterialRow extends AbstractButton {
 		float nameScale = SmithStyle.fit(font, this.name, nameRoom, textScale);
 		SmithStyle.write(graphics, font, this.name, x + TEXT_X, textY + (textScale - nameScale) * 4.0F, nameScale, this.color);
 
-		if (tall) {
+		if (tall && this.where != null) {
 			Component place = RexStyle.styled(this.where.line());
 			SmithStyle.write(graphics, font, place, x + TEXT_X, y + 11.6F, SmithStyle.fit(font, place, end - x - TEXT_X, SMALL), SmithStyle.MUTED);
 		}
@@ -142,7 +144,7 @@ final class MaterialRow extends AbstractButton {
 	private void tooltip(GuiGraphicsExtractor graphics, Font font, boolean tall, int mouseX, int mouseY) {
 		List<Component> lines = new ArrayList<>();
 
-		if (!tall) {
+		if (!tall && this.where != null) {
 			lines.add(this.where.place().copy().withColor(SmithStyle.TEXT));
 
 			if (this.where.chance() != null) {

@@ -1,6 +1,5 @@
 package io.github.slydera.rex.test;
 
-import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -19,7 +18,6 @@ import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.smith.PickaxeRecipe;
 import io.github.slydera.rex.smith.Smith;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -29,7 +27,9 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -136,6 +136,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			singleplayer.getConnection().waitForChunksRender();
 			sizes(context, "smith_panel_grey");
+			pages(context, server);
 			give(server, Items.STONE, 9_480);
 			give(server, Items.SMOOTH_BASALT, 10_000);
 			give(server, material("druzurite").items().getFirst(), 65);
@@ -143,6 +144,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			context.takeScreenshot("smith_panel_glow");
 			context.waitTicks(60);
+			press(context, InputConstants.KEY_K);
 			give(server, material("yvonite").items().getFirst(), 5);
 			context.waitTicks(3);
 			context.takeScreenshot("smith_panel_glow_one");
@@ -157,6 +159,9 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 			context.waitTicks(5);
 			context.takeScreenshot("smith_panel_unpinned");
+			shows(context, "chalcedony", "yvonite", "druzurite", "basalt");
+			press(context, InputConstants.KEY_K);
+			shows(context, "chrysoberyl", "stone");
 
 			// With everything else that can be at the right
 			server.runCommand("effect give @a minecraft:haste 1000 1");
@@ -199,19 +204,6 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.runOnClient(c -> c.debugEntries.setOverlayVisible(false));
 			context.waitTicks(3);
 			check(context, bounds(context) != null, "The panel did not come back");
-
-			// Two pages, as soon as there are two recipes
-			pages(server, List.of(RECIPE.pickaxe().id, RECIPE.pickaxe().id));
-			context.waitTicks(5);
-			sizes(context, "smith_panel_pages");
-			context.getInput().pressKey(options -> options.keyChat);
-			context.waitTicks(3);
-			context.takeScreenshot("smith_panel_pages_before");
-			ScreenRectangle panel = bounds(context);
-			clickAt(context, panel.left() + panel.width() / 4, panel.bottom() - 7);
-			context.takeScreenshot("smith_panel_pages_after");
-			context.setScreen(() -> null);
-			pages(server, List.of(RECIPE.pickaxe().id));
 
 			// Everything is there, but the blacksmith is not
 			onServer(server, player -> Smith.giveMaterials(player, RECIPE.pickaxe()));
@@ -315,18 +307,68 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		return state;
 	}
 
-	/** There is only one recipe so far, so the same one twice. */
-	@SuppressWarnings("unchecked")
-	private static void pages(TestServerContext server, List<String> pinned) {
+	/** One page for each layer of the mine. The key turns them, and so do the buttons and the way down. */
+	private static void pages(ClientGameTestContext context, TestServerContext server) {
+		String[] stone = {"petrified_wood", "chrysoberyl", "quartz", "copper", "stone"};
+		String[] basalt = {"chalcedony", "yvonite", "druzurite", "quartz", "copper", "basalt"};
+		shows(context, stone);
+		ScreenRectangle panel = bounds(context);
+		press(context, InputConstants.KEY_K);
+		shows(context, basalt);
+		check(context, panel.equals(bounds(context)), "The panel is at " + bounds(context) + " and was at " + panel);
+		context.waitTicks(10);
+		sizes(context, "smith_panel_grey_second");
+		press(context, InputConstants.KEY_K);
+		shows(context, stone);
+
+		context.getInput().pressKey(options -> options.keyChat);
+		context.waitTicks(3);
+		context.takeScreenshot("smith_panel_pages_chat");
+		press(context, InputConstants.KEY_K);
+		shows(context, stone);
+		panel = bounds(context);
+		clickAt(context, panel.right() - panel.width() / 4, panel.bottom() - 7);
+		shows(context, basalt);
+		clickAt(context, panel.left() + panel.width() / 4, panel.bottom() - 7);
+		shows(context, stone);
+		context.setScreen(() -> null);
+
+		// A page that the player chose stays until they get to another layer
+		int top = MineWorld.NATURA.blueprint().layerTop();
+		inTheRock(context, server, top - 64 - 20);
+		shows(context, basalt);
+		context.takeScreenshot("smith_panel_in_basalt");
+		press(context, InputConstants.KEY_K);
+		shows(context, stone);
+		inTheRock(context, server, top - 64 - 30);
+		shows(context, stone);
+		inTheRock(context, server, top - 20);
+		shows(context, stone);
+		inTheRock(context, server, top - 64 - 20);
+		shows(context, basalt);
+		inTheRock(context, server, top - 20);
+		shows(context, stone);
+		teleport(context, server, FAR);
+		context.waitTicks(20);
+		shows(context, stone);
+	}
+
+	private static void inTheRock(ClientGameTestContext context, TestServerContext server, int y) {
 		onServer(server, player -> {
-			try {
-				Field field = Smith.class.getDeclaredField("STATE");
-				field.setAccessible(true);
-				player.setAttached((AttachmentType<Smith.State>) field.get(null), new Smith.State(true, pinned, List.of()));
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
+			ServerLevel level = player.level();
+			BlockPos feet = new BlockPos(108, y, 0);
+			level.getChunk(feet);
+			level.removeBlock(feet, false);
+			level.removeBlock(feet.above(), false);
 		});
+		teleport(context, server, "108.5 %d 0.5 -90 0".formatted(y));
+		context.waitTicks(15);
+	}
+
+	/** Checks what the panel lists, by the ids of the materials. */
+	private static void shows(ClientGameTestContext context, String... materials) {
+		List<String> shown = context.computeOnClient(c -> PinnedRecipe.shown());
+		check(context, shown.equals(List.of(materials)), "The panel shows " + shown + " and not " + List.of(materials));
 	}
 
 	private static ScreenRectangle bounds(ClientGameTestContext context) {

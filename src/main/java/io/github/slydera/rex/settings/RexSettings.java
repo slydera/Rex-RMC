@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
@@ -90,6 +91,11 @@ public final class RexSettings {
 		}
 
 		return values;
+	}
+
+	/** What holds for this player, on the server or in their own game. */
+	public static SettingValues known(Player player) {
+		return player instanceof ServerPlayer serverPlayer ? of(serverPlayer) : shown();
 	}
 
 	/** What holds for everyone who has nothing of their own. */

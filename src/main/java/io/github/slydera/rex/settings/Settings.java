@@ -16,6 +16,7 @@ import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.CaveVeins;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.IslandMovement;
+import io.github.slydera.rex.mine.MinePickaxes;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreTable;
@@ -87,9 +88,16 @@ public final class Settings {
 	// The Stone Ravager
 	public static final Setting RAVAGER_LUCK = times("ravager.luck", Page.ABILITIES, "ravager", StoneRavagerItem.LUCK, 1000.0);
 	public static final Setting RAVAGER_SPEED = add("ravager.speed", Page.ABILITIES, "ravager", Kind.TIMES, 1.0, 0.1, 20.0);
+	public static final Setting RAVAGER_MINE_TIME = seconds("ravager.mine_time", Page.ABILITIES, "ravager", MinePickaxes.RAVAGER_TICKS, 0.05, 2.0);
 
 	// All pickaxes
 	public static final Setting TUNNEL = toggle("pickaxe.tunnel", Page.ABILITIES, "tunnel", true);
+	/** Whether all pickaxes break blocks with one tap in the mine worlds. */
+	public static final Setting MINE_TAP = toggle("pickaxe.mine_tap", Page.ABILITIES, "in_mine", true);
+	/** From one block to the next for a pickaxe without a number of its own. */
+	public static final Setting MINE_TIME = seconds("pickaxe.mine_time", Page.ABILITIES, "in_mine", MinePickaxes.TICKS, 0.05, 2.0);
+	public static final Setting MINE_REACH = add("pickaxe.mine_reach", Page.ABILITIES, "in_mine", Kind.TIMES, MinePickaxes.REACH, 1.0, 10.0);
+	public static final Setting MINE_LASTING = toggle("pickaxe.mine_lasting", Page.ABILITIES, "in_mine", true);
 	public static final Setting MAX_ABILITIES = number("limits.abilities", Page.ABILITIES, "limits", PrismConfig.MAX_ACTIVE_ABILITIES, 1, 50);
 	public static final Setting MAX_BLOCKS = number("limits.blocks", Page.ABILITIES, "limits", PrismConfig.MAX_BLOCKS_PER_TICK, 10, 5000);
 	public static final Setting MAX_BLOCKS_SERVER = forEveryone("limits.server", Page.ABILITIES, "limits", PrismConfig.MAX_BLOCKS_PER_TICK_SERVER, 10, 20_000);

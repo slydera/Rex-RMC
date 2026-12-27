@@ -8,20 +8,24 @@ import java.util.Objects;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.client.ChaotizeKey;
 import io.github.slydera.rex.client.ChargeCircle;
 import io.github.slydera.rex.client.mine.MineHud;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
+import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.smith.PickaxeRecipe;
 import io.github.slydera.rex.smith.Smith;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,8 +44,11 @@ import net.minecraft.util.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 import org.jspecify.annotations.Nullable;
 
-/** The list at the right of the screen of what a pinned recipe still needs, as REx has it. */
+/** The list at the right of the screen of what a pinned recipe still needs, as REx has it, with a page for each layer of the mine. */
 public final class PinnedRecipe {
+	/** Next to the one for all recipes. */
+	public static final KeyMapping KEY = new KeyMapping("key.rex.recipe_page", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, ChaotizeKey.CATEGORY);
+
 	/** Everything below is in the pixels of the panel itself, which is drawn smaller where the grid of the screen is coarse. */
 	private static final int MIN_WIDTH = 122;
 	private static final int PAD = 4;
@@ -51,6 +58,7 @@ public final class PinnedRecipe {
 	private static final int BUTTON_HEIGHT = 15;
 	private static final int TEXT_X = 5;
 	private static final int KEY_SIZE = 9;
+	private static final int LAYER_HEIGHT = 12;
 
 	/** From the edge of the screen. */
 	private static final int MARGIN = 4;
@@ -68,9 +76,17 @@ public final class PinnedRecipe {
 	private static final int BACK_BOTTOM = 0xE61A1033;
 	private static final long GAIN_MILLIS = 700;
 	private static final long DONE_MILLIS = 2200;
+	private static final long TURN_MILLIS = 350;
+
+	/** @param layer see {@link LayerPages} */
+	private record Page(PickaxeRecipe recipe, int layer) {
+	}
 
 	/** What stands in the panel. */
-	private record Row(Component text, boolean done, String key) {
+	private record Row(Component text, boolean done, PickaxeRecipe.Material material) {
+		String key() {
+			return this.material.id();
+		}
 	}
 
 	/** @param scale of the panel, @param rows how many materials there is room for, or 0 for only the title */
@@ -78,8 +94,17 @@ public final class PinnedRecipe {
 	}
 
 	private static List<PickaxeRecipe> recipes = List.of();
-	private static int page;
+	private static List<Page> pages = List.of();
+	private static @Nullable Page page;
+	/** Of the longest page. All are that high, so that the buttons stay where they are. */
+	private static int mostRows;
+	/** Where the player is, or -1 for the surface and other worlds. */
+	private static int layer = -1;
+	private static long turnedAt;
+	/** Of the recipe that the page is from. */
 	private static @Nullable RecipeProgress progress;
+	private static List<Row> allRows = List.of();
+	/** Those on the page. */
 	private static List<Row> rows = List.of();
 	/** When a line has last changed, and when it was completed. */
 	private static final Map<String, Long> GAINED = new HashMap<>();
@@ -95,6 +120,7 @@ public final class PinnedRecipe {
 	}
 
 	static void init() {
+		KeyMappingHelper.registerKeyMapping(KEY);
 		ClientTickEvents.END_CLIENT_TICK.register(PinnedRecipe::tick);
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, RexMod.id("pinned_recipe"), PinnedRecipe::extract);
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -114,40 +140,113 @@ public final class PinnedRecipe {
 		return place == null ? null : new ScreenRectangle(place.x, place.y, place.width, place.height);
 	}
 
+	/** For tests: the materials on the page. */
+	public static List<String> shown() {
+		return rows.stream().map(Row::key).toList();
+	}
+
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
+		boolean turns = false;
+
+		while (KEY.consumeClick()) {
+			turns = true;
+		}
 
 		if (player == null) {
 			recipes = List.of();
+			pages = List.of();
+			page = null;
+			layer = -1;
 			progress = null;
 			place = null;
 			return;
 		}
 
-		List<PickaxeRecipe> now = Smith.state(player).pinned().stream().map(Pickaxe::byId).filter(Objects::nonNull).map(PickaxeRecipe::of).filter(Objects::nonNull).toList();
+		Smith.State state = Smith.state(player);
+		findPages(state);
+		follow(player);
 
-		if (!now.equals(recipes)) {
-			// The one that is new, or else the one that was there before
-			PickaxeRecipe before = page < recipes.size() ? recipes.get(page) : null;
-			int added = now.size() > recipes.size() ? now.size() - 1 : now.indexOf(before);
-			recipes = now;
-			page = Math.max(0, added);
+		if (turns && place != null) {
+			turn(1);
+			SmithStyle.play(SoundEvents.BOOK_PAGE_TURN, 1.2F, 0.6F);
 		}
 
-		if (recipes.isEmpty()) {
+		update(player, state);
+	}
+
+	private static void update(LocalPlayer player, Smith.State state) {
+		if (page == null) {
 			progress = null;
+			allRows = List.of();
 			rows = List.of();
 			return;
 		}
 
 		RecipeProgress before = progress;
-		progress = RecipeProgress.of(player, recipes.get(page));
+		progress = RecipeProgress.of(player, page.recipe);
 
 		if (before != null && before.recipe() == progress.recipe() && !before.lines().equals(progress.lines())) {
-			compare(before, progress, Smith.state(player));
+			compare(before, progress, state);
 		}
 
-		rows = write(progress, Smith.state(player));
+		allRows = write(progress, state);
+		rows = allRows.stream().filter(row -> LayerPages.isOn(page.layer, row.material)).toList();
+	}
+
+	private static void findPages(Smith.State state) {
+		List<PickaxeRecipe> now = state.pinned().stream().map(Pickaxe::byId).filter(Objects::nonNull).map(PickaxeRecipe::of).filter(Objects::nonNull).toList();
+		List<Page> found = new ArrayList<>();
+		mostRows = 0;
+
+		for (PickaxeRecipe recipe : now) {
+			List<PickaxeRecipe.Material> materials = recipe.materials().stream().filter(material -> state.shows(recipe, material)).toList();
+
+			for (int one : LayerPages.of(materials)) {
+				found.add(new Page(recipe, one));
+				mostRows = Math.max(mostRows, (int) materials.stream().filter(material -> LayerPages.isOn(one, material)).count());
+			}
+		}
+
+		PickaxeRecipe added = now.stream().filter(recipe -> !recipes.contains(recipe)).reduce((first, last) -> last).orElse(null);
+		recipes = now;
+		pages = found;
+
+		if (added != null) {
+			page = first(added);
+		} else if (!pages.contains(page)) {
+			page = page == null || first(page.recipe) == null ? pages.stream().findFirst().orElse(null) : first(page.recipe);
+		}
+	}
+
+	/** The page of the layer where the player is, or else the first one of this recipe. Null if it has none. */
+	private static @Nullable Page first(PickaxeRecipe recipe) {
+		Page here = new Page(recipe, layer);
+		return pages.contains(here) ? here : pages.stream().filter(one -> one.recipe == recipe).findFirst().orElse(null);
+	}
+
+	/** Turns to the page of a layer when the player gets there. */
+	private static void follow(LocalPlayer player) {
+		MineWorld world = MineWorld.of(player.level());
+		int y = player.getBlockY();
+		int now = world == null || y >= world.blueprint().layerTop() ? -1 : world.blueprint().layer(y);
+
+		if (now != layer) {
+			layer = now;
+
+			if (page != null && now >= 0 && pages.contains(new Page(page.recipe, now)) && page.layer != now) {
+				page = new Page(page.recipe, now);
+				turnedAt = Util.getMillis();
+			}
+		}
+	}
+
+	/** @param by how many pages */
+	private static void turn(int by) {
+		if (pages.size() > 1) {
+			page = pages.get(Math.floorMod(pages.indexOf(page) + by, pages.size()));
+			turnedAt = Util.getMillis();
+		}
 	}
 
 	/** Remembers which lines have to light up. */
@@ -183,7 +282,7 @@ public final class PinnedRecipe {
 		for (RecipeProgress.Line line : progress.lines()) {
 			if (state.shows(progress.recipe(), line.material())) {
 				String count = RexStyle.count(line.owned(), true) + "/" + RexStyle.count(line.needed(), false) + " ";
-				list.add(new Row(RexStyle.text(count).append(line.material().displayName()), line.isComplete(), line.material().id()));
+				list.add(new Row(RexStyle.text(count).append(line.material().displayName()), line.isComplete(), line.material()));
 			}
 		}
 
@@ -239,9 +338,9 @@ public final class PinnedRecipe {
 
 	/** Of the panel itself. */
 	private static int width(Font font) {
-		int widest = Math.max(MIN_WIDTH - PAD * 2, font.width(RexStyle.styled(progress.recipe().pickaxe().displayName())) + 12 + (recipes.size() > 1 ? 24 : 0));
+		int widest = Math.max(MIN_WIDTH - PAD * 2, font.width(RexStyle.styled(progress.recipe().pickaxe().displayName())) + 12 + (pages.size() > 1 ? 24 : 0));
 
-		for (Row row : rows) {
+		for (Row row : allRows) {
 			widest = Math.max(widest, Math.round(font.width(row.text) * 0.9F) + TEXT_X * 2 + 10);
 		}
 
@@ -249,7 +348,7 @@ public final class PinnedRecipe {
 	}
 
 	private static int bodyHeight(int lines) {
-		return LINE + 5 + lines * LINE + (lines < rows.size() ? LINE : 0) + 3 + (isComplete() ? LINE + 3 : 0);
+		return LINE + 5 + LAYER_HEIGHT + 2 + lines * LINE + (lines < mostRows ? LINE : 0) + 3 + (isComplete() ? LINE + 3 : 0);
 	}
 
 	private static int height(int lines) {
@@ -257,7 +356,7 @@ public final class PinnedRecipe {
 			return PAD * 2 + TITLE_HEIGHT;
 		}
 
-		return PAD * 2 + TITLE_HEIGHT + GAP + bodyHeight(lines) + (recipes.size() > 1 ? GAP + BUTTON_HEIGHT : 0);
+		return PAD * 2 + TITLE_HEIGHT + GAP + bodyHeight(lines) + (pages.size() > 1 ? GAP + BUTTON_HEIGHT : 0);
 	}
 
 	/** The highest place at the right edge where nothing else is. If all are too small, the panel gets smaller, then shorter, and at last only the title is left. */
@@ -266,14 +365,14 @@ public final class PinnedRecipe {
 		float wanted = Mth.clamp(WANTED_PIXELS / client.getWindow().getGuiScale(), MIN_SCALE, 1.0F);
 
 		for (float scale = wanted; scale > MIN_SCALE - 0.01F; scale -= 0.04F) {
-			Place found = find(client, guiWidth, guiHeight, width, scale, rows.size());
+			Place found = find(client, guiWidth, guiHeight, width, scale, mostRows);
 
 			if (found != null) {
 				return found;
 			}
 		}
 
-		for (int lines = rows.size() - 1; lines >= 0; lines--) {
+		for (int lines = mostRows - 1; lines >= 0; lines--) {
 			Place found = find(client, guiWidth, guiHeight, width, Math.max(MIN_SCALE, wanted * 0.8F), lines);
 
 			if (found != null) {
@@ -384,8 +483,8 @@ public final class PinnedRecipe {
 
 		RexStyle.outlined(graphics, font, name, x + 6, y + 5, complete ? ARGB.srgbLerp(pulse * 0.6F, 0xFFD9FFD0, GREEN) : RexStyle.WHITE);
 
-		if (recipes.size() > 1 || lines == 0) {
-			Component number = RexStyle.text(lines == 0 ? progress.done() + "/" + progress.lines().size() : page + 1 + "/" + recipes.size());
+		if (pages.size() > 1 || lines == 0) {
+			Component number = RexStyle.text(lines == 0 ? progress.done() + "/" + progress.lines().size() : pages.indexOf(page) + 1 + "/" + pages.size());
 			RexStyle.small(graphics, font, number, x + inner - 6 - font.width(number) * 0.9F, y + 5.5F, 0.9F, RexStyle.WHITE);
 		}
 
@@ -397,11 +496,11 @@ public final class PinnedRecipe {
 		RoundBox.draw(graphics, x, y, inner, bodyHeight(lines), 3.5F, 0.8F, border, 0xFF131216, 0xFF1B1036);
 		body(graphics, client, x, y + 4, inner, lines, now, pulse);
 
-		if (recipes.size() > 1) {
+		if (pages.size() > 1) {
 			int buttonY = y + bodyHeight(lines) + GAP;
 			int half = (inner - GAP) / 2;
-			button(graphics, font, "pinned.previous", x, buttonY, half);
-			button(graphics, font, "pinned.next", x + inner - half, buttonY, half);
+			button(graphics, font, "pinned.previous", x, buttonY, half, null);
+			button(graphics, font, "pinned.next", x + inner - half, buttonY, half, KEY);
 		}
 	}
 
@@ -410,10 +509,12 @@ public final class PinnedRecipe {
 		RexStyle.small(graphics, font, SmithStyle.text("pinned.materials"), x + TEXT_X, y + 1, 0.85F, 0xFFD5CFE2);
 
 		if (!SmithMenus.KEY.isUnbound()) {
-			key(graphics, font, x + width - TEXT_X + 1, y);
+			key(graphics, font, SmithMenus.KEY, x + width - TEXT_X + 1, y);
 		}
 
-		y += LINE + 1;
+		y += LINE + 2;
+		layer(graphics, font, x, y, width, left(turnedAt, now, TURN_MILLIS));
+		y += LAYER_HEIGHT + 1;
 
 		for (Row row : shown(lines)) {
 			row(graphics, font, row, x, y, width, now);
@@ -429,6 +530,20 @@ public final class PinnedRecipe {
 			graphics.fill(x + TEXT_X, y + 2, x + width - TEXT_X, y + 3, ARGB.color(0.5F, GREEN));
 			Component text = SmithStyle.text("pinned.return");
 			RexStyle.small(graphics, font, text, x + TEXT_X, y + 5, SmithStyle.fit(font, text, width - TEXT_X * 2, 0.85F), ARGB.srgbLerp(pulse, 0xFFFFC27A, RexStyle.WHITE));
+		}
+	}
+
+	/** The name of the page, in the colour of the layer. */
+	private static void layer(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, float light) {
+		int rgb = LayerPages.rgb(page.layer);
+		int color = ARGB.opaque(rgb);
+		graphics.fill(x + 2, y, x + width - 2, y + LAYER_HEIGHT - 1, ARGB.color(0.12F + 0.25F * light, rgb));
+		RexStyle.ramp(graphics, x + 2, y, width - 4, LAYER_HEIGHT - 1, rgb, 0.45F + 0.4F * light);
+		graphics.fill(x + 2, y, x + 4, y + LAYER_HEIGHT - 1, color);
+		RexStyle.small(graphics, font, LayerPages.name(page.layer), x + TEXT_X + 2, y + 1.8F, 0.95F, ARGB.srgbLerp(0.55F + 0.45F * light, color, RexStyle.WHITE));
+
+		if (rows.stream().allMatch(Row::done)) {
+			SmithStyle.picture(graphics, SmithStyle.TICK, x + width - TEXT_X - 8, y + 2.6F, 0.95F, GREEN);
 		}
 	}
 
@@ -450,8 +565,8 @@ public final class PinnedRecipe {
 	}
 
 	private static void row(GuiGraphicsExtractor graphics, Font font, Row row, int x, int y, int width, long now) {
-		float gained = left(GAINED.get(row.key), now, GAIN_MILLIS);
-		float done = left(DONE.get(row.key), now, DONE_MILLIS);
+		float gained = left(GAINED.get(row.key()), now, GAIN_MILLIS);
+		float done = left(DONE.get(row.key()), now, DONE_MILLIS);
 		float light = Math.max(gained * 0.6F, done);
 
 		if (row.done) {
@@ -478,25 +593,35 @@ public final class PinnedRecipe {
 		return since == null ? 0.0F : Mth.clamp(1.0F - (float) (now - since) / millis, 0.0F, 1.0F);
 	}
 
-	/** The key that opens the recipes. */
-	private static void key(GuiGraphicsExtractor graphics, Font font, int right, int y) {
-		Component name = RexStyle.styled(SmithMenus.KEY.getTranslatedKeyMessage());
+	private static float keyWidth(Font font, KeyMapping key) {
+		return Math.max(KEY_SIZE, font.width(RexStyle.styled(key.getTranslatedKeyMessage())) * 0.75F + 5.0F);
+	}
+
+	/** What to press for it. */
+	private static void key(GuiGraphicsExtractor graphics, Font font, KeyMapping key, float right, float y) {
+		Component name = RexStyle.styled(key.getTranslatedKeyMessage());
 		float nameWidth = font.width(name) * 0.75F;
-		float width = Math.max(KEY_SIZE, nameWidth + 5.0F);
+		float width = keyWidth(font, key);
 		RoundBox.draw(graphics, right - width, y, width, KEY_SIZE, 2.0F, 0.6F, RexStyle.VIOLET_BRIGHT, 0xFF33254F, 0xFF241C36);
 		RexStyle.small(graphics, font, name, right - width + (width - nameWidth) / 2.0F, y + 1.7F, 0.75F, RexStyle.WHITE);
 	}
 
-	private static void button(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int width) {
+	private static void button(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int width, @Nullable KeyMapping key) {
 		RoundBox.draw(graphics, x, y, width, BUTTON_HEIGHT, 3.5F, 0.8F, RexStyle.VIOLET, 0xFF171619, 0xFF1C1236);
 		Component label = SmithStyle.text(text);
-		float scale = SmithStyle.fit(font, label, width - 6, 0.9F);
-		RexStyle.small(graphics, font, label, x + (width - font.width(label) * scale) / 2.0F, y + 4, scale, RexStyle.WHITE);
+		float keyWidth = key == null || key.isUnbound() ? 0.0F : keyWidth(font, key) + 4.0F;
+		float scale = SmithStyle.fit(font, label, width - 6 - keyWidth, 0.9F);
+		float from = x + (width - font.width(label) * scale - keyWidth) / 2.0F;
+		RexStyle.small(graphics, font, label, from, y + 4, scale, RexStyle.WHITE);
+
+		if (keyWidth > 0.0F) {
+			key(graphics, font, key, from + font.width(label) * scale + keyWidth, y + (BUTTON_HEIGHT - KEY_SIZE) / 2.0F);
+		}
 	}
 
 	/** The buttons below the panel, while there is a mouse pointer. */
 	private static boolean click(Minecraft client, MouseButtonEvent event) {
-		if (place == null || place.rows == 0 || recipes.size() < 2 || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
+		if (place == null || place.rows == 0 || pages.size() < 2 || client.player == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return false;
 		}
 
@@ -509,9 +634,8 @@ public final class PinnedRecipe {
 			return false;
 		}
 
-		page = Math.floorMod(page + (x < width / 2.0F ? -1 : 1), recipes.size());
-		progress = null;
-		tick(client);
+		turn(x < width / 2.0F ? -1 : 1);
+		update(client.player, Smith.state(client.player));
 		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 		return true;
 	}

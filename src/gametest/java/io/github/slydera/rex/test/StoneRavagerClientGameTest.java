@@ -126,8 +126,9 @@ public class StoneRavagerClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		screenshot(context, "ravager_mined");
 		check(context, gone(server, aimed.below()), "The block below is still there");
+		check(context, gone(server, aimed.south()) && gone(server, aimed.below().south()), "The blocks behind are still there");
 		check(context, gone(server, new BlockPos(0, FLOOR + 1, 1)), "The block in front is still there");
-		check(context, !gone(server, aimed.above()) && !gone(server, aimed.south()) && !gone(server, aimed.below().south()), "It mines too much");
+		check(context, !gone(server, aimed.above()) && !gone(server, aimed.south().above()) && !gone(server, aimed.south(2)) && !gone(server, aimed.below().south(2)) && !gone(server, aimed.east()), "It mines too much");
 
 		// On and on, through six blocks of stone
 		scene(context, server);

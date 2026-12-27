@@ -44,6 +44,11 @@ public final class OwnedPickaxes {
 		return player.getAttachedOrElse(TYPE, List.of()).contains(pickaxe.id);
 	}
 
+	/** Whether they can take it out of the pickaxes menu. One that can't be unlocked yet stays locked, even for those who had it. */
+	public static boolean isUnlocked(Player player, Pickaxe pickaxe) {
+		return pickaxe.unlockable && has(player, pickaxe);
+	}
+
 	/** Whether the player has one with them right now that they can use. Somebody else's doesn't count. */
 	public static boolean carries(Player player, Pickaxe pickaxe) {
 		return player.getInventory().contains(stack -> stack.is(pickaxe.item()) && PickaxeBond.works(player, stack));

@@ -2,7 +2,7 @@
 
 Coordinates are world coordinates: x grows east, y up, z south. The World Tree stands at x = z = 0.
 Blocks are written as in commands without the namespace, such as "stone" or "oak_stairs[facing=east,half=top]".
-Those of the mod have it: "rex:smith_sign[rotation=4]".
+Those of the mod have it: "rex:smith_post[rotation=4]".
 Fences, walls, panes, bars and stair corners connect by themselves when the game loads the world.
 """
 import math

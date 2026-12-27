@@ -389,7 +389,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 						button("chaotize", () -> this.act(AdminPanel.CHAOTIZE, "", true)))));
 			}
 
-			rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
+			// One that nobody can unlock yet is only in the creative inventory
+			if (owner.unlockable) {
+				rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
+			}
 
 			if (PickaxeRecipe.of(owner) != null) {
 				rows.add(new ButtonRow(List.of(button("materials", () -> this.act(AdminPanel.MATERIALS, owner.id, false)))));
