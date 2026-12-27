@@ -7,7 +7,6 @@ import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -89,27 +88,8 @@ final class PickaxeInfo extends AbstractScrollArea {
 		this.refreshScrollAmount();
 	}
 
-	private static Component rarity(double chance) {
-		if (chance <= 0.0) {
-			return Component.translatable("gui.rex.panel.value.never");
-		}
-
-		double blocks = 1.0 / chance;
-		return Component.translatable("gui.rex.panel.value.rarity", Setting.number(Math.round(blocks * 10.0) / 10.0));
-	}
-
 	private Component when(PickaxePage.When when) {
-		return switch (when) {
-			case PickaxePage.Mining mining -> {
-				double chance = this.page.chance(mining, this.values);
-				yield chance > 0.0 ? Component.translatable("gui.rex.pickaxes.proc", rarity(chance)) : rarity(chance);
-			}
-			case PickaxePage.Every every -> this.values.on(every.times())
-					? Component.translatable("gui.rex.pickaxes.every." + every.key(), every.times().format(this.values.get(every.times())))
-					: Component.translatable("gui.rex.panel.value.never");
-			case PickaxePage.Always always -> Component.translatable("gui.rex.pickaxes.always");
-			case PickaxePage.Key key -> Component.translatable("gui.rex.pickaxes.press", Component.keybind(key.key()));
-		};
+		return this.page.when(when, this.values);
 	}
 
 	/** Text in smaller letters than usual, in as many lines as it needs. */

@@ -9,6 +9,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
@@ -33,7 +34,7 @@ import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.client.options.Option;
 
 /** The circle at the right of the screen that shows how far Chaotization is charged, or how long it still lasts. */
-final class ChargeCircle {
+public final class ChargeCircle {
 	private static final Identifier SYMBOL = RexClient.id("textures/gui/prism_symbol.png");
 	/** Half as large, because shrinking the other one this far would make it grainy. */
 	private static final Identifier SMALL_SYMBOL = RexClient.id("textures/gui/prism_symbol_small.png");
@@ -73,6 +74,8 @@ final class ChargeCircle {
 	private static float hue;
 	private static float symbolAngle;
 	private static float seconds;
+	/** Where it is on the screen, or null while there is none. */
+	private static @Nullable ScreenRectangle bounds;
 
 	// Text is only laid out again when it changes
 	private static int shownCount = -1;
@@ -95,8 +98,14 @@ final class ChargeCircle {
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, RexClient.id("charge_circle"), ChargeCircle::extract);
 	}
 
+	/** So that nothing else is put there. */
+	public static @Nullable ScreenRectangle bounds() {
+		return bounds;
+	}
+
 	private static void tick(Minecraft client) {
 		if (client.level == null) {
+			bounds = null;
 			status = null;
 			opacity = 0.0F;
 		} else if (chaosTicks > 1 && !client.isPaused()) {
@@ -107,6 +116,8 @@ final class ChargeCircle {
 
 	private static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
+
+		bounds = null;
 
 		if (status == null || client.player == null || client.player.isSpectator() || !Option.CHARGE_CIRCLE.isOn()) {
 			opacity = 0.0F;
@@ -128,16 +139,16 @@ final class ChargeCircle {
 		Objective objective = sidebar(client);
 
 		if (objective != null) {
-			int entries = Math.min(15, (int) objective.getScoreboard().listPlayerScores(objective).stream().filter(entry -> !entry.isHidden()).count());
-			int bottom = graphics.guiHeight() / 2 + entries * LINE_HEIGHT / 3;
-			int top = bottom - (entries + 1) * LINE_HEIGHT - 1;
+			ScreenRectangle sidebar = sidebar(client.font, objective, graphics.guiWidth(), graphics.guiHeight());
+			int bottom = sidebar.bottom();
+			int top = sidebar.top();
 
 			if (bottom + MARGIN + HEIGHT <= graphics.guiHeight() - BOTTOM_SPACE) {
 				y = bottom + MARGIN + RADIUS;
 			} else if (top - MARGIN - HEIGHT >= MARGIN) {
 				y = top - MARGIN - HEIGHT + RADIUS;
 			} else {
-				x -= sidebarWidth(client.font, objective) + 2;
+				x -= sidebar.width();
 
 				if (x - halfWidth < graphics.guiWidth() / 2 + 10) {
 					// Not over the crosshair
@@ -146,6 +157,7 @@ final class ChargeCircle {
 			}
 		}
 
+		bounds = new ScreenRectangle(x - halfWidth, y - RADIUS, halfWidth * 2, HEIGHT);
 		graphics.nextStratum();
 		float pixel = 1.0F / client.getWindow().getGuiScale();
 		float pulse = 0.5F + 0.5F * Mth.sin(seconds * 3.6F);
@@ -256,6 +268,19 @@ final class ChargeCircle {
 			graphics.text(font, countText, left, y, ARGB.color(opacity, WHITE));
 			graphics.text(font, requirementText, left + countWidth, y, ARGB.color(opacity, PALE));
 		}
+	}
+
+	/** Where {@code Hud} shows the scoreboard, or null while there is none. */
+	public static @Nullable ScreenRectangle sidebar(Minecraft client, int guiWidth, int guiHeight) {
+		Objective objective = sidebar(client);
+		return objective == null ? null : sidebar(client.font, objective, guiWidth, guiHeight);
+	}
+
+	private static ScreenRectangle sidebar(Font font, Objective objective, int guiWidth, int guiHeight) {
+		int entries = Math.min(15, (int) objective.getScoreboard().listPlayerScores(objective).stream().filter(entry -> !entry.isHidden()).count());
+		int width = sidebarWidth(font, objective) + 2;
+		int height = (entries + 1) * LINE_HEIGHT + 1;
+		return new ScreenRectangle(guiWidth - width, guiHeight / 2 + entries * LINE_HEIGHT / 3 - height, width, height);
 	}
 
 	/** What {@code Hud} shows in the sidebar. */
