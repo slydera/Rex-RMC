@@ -68,6 +68,16 @@ public enum Pickaxe {
 		return null;
 	}
 
+	public static @Nullable Pickaxe of(ItemStack stack) {
+		for (Pickaxe pickaxe : values()) {
+			if (stack.is(pickaxe.item())) {
+				return pickaxe;
+			}
+		}
+
+		return null;
+	}
+
 	/** The one that a setting belongs to, or null if it holds for all of them or for something else. */
 	public static @Nullable Pickaxe of(Setting setting) {
 		if (setting.page == Setting.Page.ABILITIES) {

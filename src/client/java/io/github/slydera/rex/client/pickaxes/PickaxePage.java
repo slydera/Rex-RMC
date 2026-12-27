@@ -19,9 +19,8 @@ import net.minecraft.network.chat.Component;
  * @param rgb   the colour of the light around it
  * @param luck  its own, which multiplies with that of each ability
  * @param rate  how much more often its abilities go off
- * @param reach how far it mines, compared with other tools
  */
-record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, Setting reach, List<Power> powers) {
+record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, List<Power> powers) {
 	/**
 	 * An ability.
 	 *
@@ -63,7 +62,7 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, Setting
 	/** There is no default, so that a new pickaxe can't be forgotten here. */
 	static PickaxePage of(Pickaxe pickaxe) {
 		return switch (pickaxe) {
-			case PRISM_OF_CHAOS -> new PickaxePage(pickaxe, 0x9B5CFF, Settings.PICKAXE_LUCK, Settings.ABILITY_RATE, Settings.PICKAXE_REACH, List.of(
+			case PRISM_OF_CHAOS -> new PickaxePage(pickaxe, 0x9B5CFF, Settings.PICKAXE_LUCK, Settings.ABILITY_RATE, List.of(
 					new Power("refraction", 0x3BA7FF, new Mining(Settings.REFRACTION_CHANCE), new Luck(Settings.REFRACTION_LUCK, false), AbilityModels.REFRACTION,
 							List.of(shown(Settings.REFRACTION_BOUNCES))),
 					new Power("shotgun", 0xFF9A2E, new Mining(Settings.SHOTGUN_CHANCE), new Luck(Settings.SHOTGUN_LUCK, false), AbilityModels.SHOTGUN,
@@ -93,18 +92,5 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, Setting
 	/** How likely a block that is mined by hand sets this ability off, from 0 to 1. */
 	double chance(Mining mining, SettingValues values) {
 		return Math.min(1.0, values.chance(mining.rarity) * values.get(this.rate));
-	}
-
-	/** The same for any of them. Each ability has its own chance, so several can go off at once. */
-	double chance(SettingValues values) {
-		double none = 1.0;
-
-		for (Power power : this.powers) {
-			if (power.when instanceof Mining mining) {
-				none *= 1.0 - this.chance(mining, values);
-			}
-		}
-
-		return 1.0 - none;
 	}
 }

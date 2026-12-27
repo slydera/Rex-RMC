@@ -43,9 +43,9 @@ public final class OwnedPickaxes {
 		return player.getAttachedOrElse(TYPE, List.of()).contains(pickaxe.id);
 	}
 
-	/** Whether the player has it with them right now. */
+	/** Whether the player has one with them right now that they can use. Somebody else's doesn't count. */
 	public static boolean carries(Player player, Pickaxe pickaxe) {
-		return player.getInventory().contains(stack -> stack.is(pickaxe.item()));
+		return player.getInventory().contains(stack -> stack.is(pickaxe.item()) && PickaxeBond.works(player, stack));
 	}
 
 	/** Adds what is in the inventory. */

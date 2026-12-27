@@ -34,6 +34,7 @@ public class RexMod implements ModInitializer {
 		PlayerChoices.init();
 		PrismState.init();
 		OwnedPickaxes.init();
+		PickaxeBond.init();
 		EquipPickaxe.init();
 		TunnelMining.init();
 		BlockMiner.init();

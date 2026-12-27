@@ -34,15 +34,17 @@ All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/Pris
 
 ![The pickaxes menu](docs/pickaxes.png)
 
-Press **P** (changeable in Controls) to see every pickaxe of the mod and which ones you own. Click one to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, luck, proc rate, reach and all of its abilities, each with its own chance and luck. The proc rate at the top is the chance that a block sets off any of them. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
+Press **P** (changeable in Controls) to see every pickaxe of the mod and which ones you own. Click one to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, its luck and all of its abilities, each with its own chance and luck. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
 
 A pickaxe is owned once you have had it in your inventory, and stays owned if you lose it or die. For the others, the menu says how to get them.
 
 **Equip pickaxe**, the button below the model, puts the pickaxe in your hand. You can only have one of each in your inventory, so the button is off while you have it. It needs a free slot, and nothing is lost: if your hotbar is full, what you held moves there. It is meant only for pickaxes that you own. For the Prism of Chaos it needs cheats instead for now, until there is a proper way to unlock it.
 
+An equipped pickaxe is bound to you. In anybody else's hands it mines like an empty hand, sets off no abilities, and its name and tooltip say whose it is. There is only ever one: if you drop it, give it away or lose it, you can equip it again, and the one from before disappears. One that lies in a closed chest goes when somebody opens the chest. Pickaxes that were crafted or come from `/give`, the Creative inventory or the admin panel are bound to nobody.
+
 Minecraft uses P for its *Social Interactions* screen. As long as both are on the same key, the pickaxes menu opens. To use the other one too, give either a different key in Controls.
 
-**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `unlockable` in `Pickaxe.java` says whether equipping it takes owning it, or cheats. The server decides that in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
+**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `unlockable` in `Pickaxe.java` says whether equipping it takes owning it, or cheats. The server decides that in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
 ## The backpack
 

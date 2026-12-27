@@ -65,7 +65,7 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 		return player.getInventory().getFreeSlot() == Inventory.NOT_FOUND_INDEX ? Answer.NO_ROOM : Answer.YES;
 	}
 
-	/** Puts the pickaxe into the player's hand, if they may have it. What was there moves over when the hotbar is full. */
+	/** Puts the pickaxe into the player's hand, if they may have it, for them alone. What was there moves over when the hotbar is full. */
 	public static void equip(ServerPlayer player, String id) {
 		Pickaxe pickaxe = Pickaxe.byId(id);
 
@@ -73,7 +73,7 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 			return;
 		}
 
-		player.getInventory().addAndPickItem(pickaxe.stack());
+		player.getInventory().addAndPickItem(PickaxeBond.equipped(player, pickaxe));
 		player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
 		player.inventoryMenu.broadcastChanges();
 		OwnedPickaxes.check(player);

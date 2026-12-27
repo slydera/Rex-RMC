@@ -3,6 +3,7 @@ package io.github.slydera.rex.client.pickaxes;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.settings.RexSettings;
@@ -15,34 +16,40 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 
-/** The scrolling part of the pickaxes menu: what the pickaxe is, its numbers and its abilities. */
+/** The scrolling part of the pickaxes menu: what the pickaxe is, its luck and its abilities. */
 final class PickaxeInfo extends AbstractScrollArea {
 	private static final int BAR_WIDTH = 4;
 	private static final int GAP = 4;
 	private static final int PAD = 6;
 	private static final int PICTURE = 34;
-	private static final int STAT_HEIGHT = 27;
+	private static final int CLOVER = 32;
 	private static final int CHIP_HEIGHT = 11;
 	/** Of the longer texts. */
 	private static final float SMALL = 0.8F;
 	private static final int SMALL_LINE = 9;
 	private static final int TEXT = 0xFFD9CFF2;
 	private static final int GOLD = 0xFFFFCB4D;
+	private static final int LUCKY = 0xFF9DFFB0;
+	private static final Identifier CLOVER_PICTURE = RexMod.id("textures/gui/pickaxes/luck.png");
+	private static final Identifier GLOW = RexMod.id("textures/gui/worlds/glow.png");
+	/** Where the sparks around the clover are, in the box of its picture. */
+	private static final int[][] SPARKS = {{5, 8}, {33, 6}, {36, 27}, {3, 29}, {20, 3}};
 
 	/** One of the boxes below each other. */
 	private interface Block {
 		int height();
 
 		void draw(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY);
-	}
-
-	private record Stat(String id, Component value) {
 	}
 
 	private final Font font;
@@ -75,11 +82,7 @@ final class PickaxeInfo extends AbstractScrollArea {
 			list.add(new Paragraph(Component.translatable(id + ".get"), GOLD, 0xFF5E4A1C));
 		}
 
-		list.add(new Stats(List.of(
-				new Stat("luck", this.page.luck().format(values.get(this.page.luck()))),
-				new Stat("proc", rarity(this.page.chance(values))),
-				new Stat("reach", this.page.reach().format(values.get(this.page.reach()))),
-				new Stat("power", Component.translatable("gui.rex.pickaxes.stat.power.value")))));
+		list.add(new Luck(this.page.luck().format(values.get(this.page.luck()))));
 		list.add(new Heading(RexStyle.translated("pickaxes.abilities")));
 		this.page.powers().forEach(power -> list.add(new Card(power)));
 		this.blocks = list;
@@ -126,12 +129,6 @@ final class PickaxeInfo extends AbstractScrollArea {
 		graphics.pose().scale(scale, scale);
 		graphics.text(this.font, text, 0, 0, color, false);
 		graphics.pose().popMatrix();
-	}
-
-	/** As large as it can be in this width. */
-	private void fitted(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, float largest, int color) {
-		float scale = Math.min(largest, (float) width / Math.max(1, this.font.width(text)));
-		this.scaled(graphics, text.getVisualOrderText(), x, y + (largest - scale) * 4.0F, scale, color);
 	}
 
 	/** Text on its own, in a box if it has a border. */
@@ -182,36 +179,69 @@ final class PickaxeInfo extends AbstractScrollArea {
 		}
 	}
 
-	/** Two next to each other. */
-	private final class Stats implements Block {
-		private final List<Stat> stats;
+	/** The luck of the pickaxe itself, in large letters next to a clover. */
+	private final class Luck implements Block {
+		private static final int PICTURE_WIDTH = CLOVER + 10;
+		private static final float VALUE_SCALE = 2.0F;
 
-		Stats(List<Stat> stats) {
-			this.stats = stats;
+		private final Component value;
+		private final List<FormattedCharSequence> lines;
+
+		Luck(Component value) {
+			this.value = RexStyle.styled(value);
+			this.lines = PickaxeInfo.this.split(Component.translatable("gui.rex.pickaxes.stat.luck.about"), PickaxeInfo.this.contentWidth() - PAD * 2);
+		}
+
+		private int headHeight() {
+			return CLOVER + 8;
 		}
 
 		@Override
 		public int height() {
-			return (this.stats.size() + 1) / 2 * (STAT_HEIGHT + 3) - 3;
+			return this.headHeight() + this.lines.size() * SMALL_LINE + 5;
 		}
 
 		@Override
 		public void draw(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
 			Font font = PickaxeInfo.this.font;
-			int width = (PickaxeInfo.this.contentWidth() - 3) / 2;
+			int width = PickaxeInfo.this.contentWidth();
+			RexStyle.box(graphics, x, y, width, this.height(), ARGB.srgbLerp(0.3F, RexStyle.GREEN, 0xFF120D1D), 0xFF16241F, 0xFF101A18);
+			RexStyle.ramp(graphics, x + 1, y + 1, width - 2, this.headHeight(), RexStyle.GREEN & 0xFFFFFF, 0.4F);
 
-			for (int i = 0; i < this.stats.size(); i++) {
-				Stat stat = this.stats.get(i);
-				int left = x + i % 2 * (width + 3);
-				int top = y + i / 2 * (STAT_HEIGHT + 3);
-				boolean lit = PickaxeInfo.this.isHovered() && mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + STAT_HEIGHT;
-				RexStyle.box(graphics, left, top, width, STAT_HEIGHT, lit ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET, 0xFF241C36, 0xFF181224);
-				PickaxeInfo.this.fitted(graphics, RexStyle.translated("pickaxes.stat." + stat.id), left + PAD, top + 4, width - PAD * 2, 0.7F, RexStyle.MUTED);
-				PickaxeInfo.this.fitted(graphics, RexStyle.styled(stat.value), left + PAD, top + 13, width - PAD * 2, 1.0F, RexStyle.WHITE);
+			long now = Util.getMillis();
+			int glow = CLOVER * 2;
+			int middleX = x + 4 + PICTURE_WIDTH / 2;
+			int middleY = y + 1 + this.headHeight() / 2;
+			float breath = 0.55F + 0.12F * Mth.sin(now % 3000L / 3000.0F * Mth.TWO_PI);
+			int bottom = y + this.headHeight() + 1;
+			graphics.enableScissor(x + 1, y + 1, x + width - 1, bottom);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, GLOW, middleX - glow / 2, middleY - glow / 2, 0.0F, 0.0F, glow, glow, glow, glow, ARGB.color(breath, 0x8CFFA8));
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(middleX, middleY);
+			graphics.pose().rotate(0.09F * Mth.sin(now % 4000L / 4000.0F * Mth.TWO_PI));
+			graphics.blit(RenderPipelines.GUI_TEXTURED, CLOVER_PICTURE, -CLOVER / 2, -CLOVER / 2, 0.0F, 0.0F, CLOVER, CLOVER, CLOVER, CLOVER);
+			graphics.pose().popMatrix();
 
-				if (lit) {
-					graphics.setTooltipForNextFrame(font, font.split(Component.translatable("gui.rex.pickaxes.stat." + stat.id + ".about"), 170), mouseX, mouseY);
-				}
+			for (int i = 0; i < SPARKS.length; i++) {
+				spark(graphics, x + 4 + SPARKS[i][0], y + SPARKS[i][1] + 1, Mth.sin((now % 2400L / 2400.0F + (float) i * 2 / SPARKS.length) * Mth.TWO_PI));
+			}
+
+			graphics.disableScissor();
+			int textX = x + 4 + PICTURE_WIDTH + 6;
+			int textWidth = x + width - PAD - textX;
+			PickaxeInfo.this.scaled(graphics, RexStyle.translated("pickaxes.stat.luck").getVisualOrderText(), textX, y + 7, 0.8F, LUCKY);
+			float scale = Math.min(VALUE_SCALE, (float) textWidth / Math.max(1, font.width(this.value)));
+			RexStyle.small(graphics, font, this.value, textX, y + 17 + (VALUE_SCALE - scale) * 4.0F, scale, RexStyle.WHITE);
+			PickaxeInfo.this.lines(graphics, this.lines, x + PAD, bottom + 1, TEXT);
+		}
+
+		/** @param strength below 0 there is nothing */
+		private static void spark(GuiGraphicsExtractor graphics, int x, int y, float strength) {
+			if (strength > 0.0F) {
+				int faint = ARGB.color(strength * 0.6F, 0xD8FFE0);
+				graphics.fill(x - 1, y, x + 2, y + 1, faint);
+				graphics.fill(x, y - 1, x + 1, y + 2, faint);
+				graphics.fill(x, y, x + 1, y + 1, ARGB.color(strength, 0xFFFFFF));
 			}
 		}
 	}
@@ -383,7 +413,8 @@ final class PickaxeInfo extends AbstractScrollArea {
 
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput output) {
-		output.add(NarratedElementType.TITLE, this.getMessage(), Component.translatable("pickaxe.rex." + this.page.pickaxe().id + ".about"));
+		output.add(NarratedElementType.TITLE, this.getMessage(), Component.translatable("pickaxe.rex." + this.page.pickaxe().id + ".about"),
+				Component.translatable("gui.rex.pickaxes.luck", this.page.luck().format(this.values.get(this.page.luck()))));
 
 		for (PickaxePage.Power power : this.page.powers()) {
 			output.add(NarratedElementType.USAGE, power.displayName(), this.when(power.when()), power.about(this.values));

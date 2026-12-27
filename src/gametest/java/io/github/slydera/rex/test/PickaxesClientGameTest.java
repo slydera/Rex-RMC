@@ -3,6 +3,7 @@ package io.github.slydera.rex.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.client.pickaxes.PickaxesKey;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -13,14 +14,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.locale.Language;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 /** Opens the pickaxes menu with its key, before and after the player owns a pickaxe, and takes screenshots to look at by eye. */
 public class PickaxesClientGameTest implements FabricClientGameTest {
@@ -75,6 +82,34 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			check(context, owns(context), "The pickaxe is not owned");
 			check(context, !canEquip(context), "A second pickaxe can be equipped");
 			context.takeScreenshot("pickaxes_owned");
+
+			// Dropped on the ground and equipped again, there is still only one in the world
+			context.setScreen(() -> null);
+			context.getInput().pressKey(options -> options.keyDrop);
+			context.waitTicks(5);
+			check(context, carried(context) == 0 && onGround(server) == 1, "The pickaxe was not dropped");
+			press(context, InputConstants.KEY_P);
+			click(context, "StyledButton");
+			context.waitTicks(5);
+			check(context, carried(context) == 1 && onGround(server) == 0, "There are " + carried(context) + " pickaxes in the inventory and " + onGround(server) + " on the ground");
+
+			// Somebody else's: slow, without the circle, and its tooltip says whose it is
+			context.setScreen(() -> null);
+			server.runCommand("clear @a");
+			server.runCommand("item replace entity @a weapon.mainhand with rex:prism_of_chaos[rex:bond={owner:[I;1,2,3,4],name:\"SomeFriend\",number:0}]");
+			context.waitTicks(10);
+			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(Pickaxe.PRISM_OF_CHAOS.item()) && c.player.getMainHandItem().getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F
+					&& !PickaxeBond.works(c.player, c.player.getMainHandItem()) && c.player.blockInteractionRange() < 5.0), "Somebody else's pickaxe works");
+			context.takeScreenshot("pickaxes_of_a_friend");
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitTicks(3);
+			double[] place = context.computeOnClient(PickaxesClientGameTest::selectedSlot);
+			context.getInput().setCursorPos(place[0], place[1]);
+			context.waitTicks(3);
+			context.takeScreenshot("pickaxes_of_a_friend_tooltip");
+			context.setScreen(() -> null);
+			press(context, InputConstants.KEY_P);
+			check(context, canEquip(context), "Somebody else's pickaxe is in the way");
 
 			// Without it the button works again, but not when there is no room
 			server.runCommand("clear @a");
@@ -201,6 +236,27 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 	/** Whether the button that gives the pickaxe is on. */
 	private static boolean canEquip(ClientGameTestContext context) {
 		return context.computeOnClient(c -> find(c.gui.screen().children(), "StyledButton").active);
+	}
+
+	private static int onGround(TestServerContext server) {
+		return server.computeOnServer(s -> {
+			int count = 0;
+
+			for (Entity entity : s.overworld().getAllEntities()) {
+				count += entity instanceof ItemEntity item && item.getItem().is(Pickaxe.PRISM_OF_CHAOS.item()) ? 1 : 0;
+			}
+
+			return count;
+		});
+	}
+
+	/** The middle of the slot in the player's hand on the inventory screen, in pixels of the window. */
+	private static double[] selectedSlot(Minecraft client) {
+		Slot slot = client.player.inventoryMenu.getSlot(InventoryMenu.USE_ROW_SLOT_START + client.player.getInventory().getSelectedSlot());
+		double scale = client.getWindow().getGuiScale();
+		double left = (client.getWindow().getGuiScaledWidth() - 176) / 2.0;
+		double top = (client.getWindow().getGuiScaledHeight() - 166) / 2.0;
+		return new double[] {(left + slot.x + 8) * scale, (top + slot.y + 8) * scale};
 	}
 
 	private static int carried(ClientGameTestContext context) {
