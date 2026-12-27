@@ -19,6 +19,7 @@ public final class Mines {
 		MineCapacity.init();
 		MineAccess.init();
 		MineTravel.init();
+		MineRooms.init();
 		IslandMovement.init();
 		MineCommand.init();
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> MineSaves.updateAll(server.getWorldPath(LevelResource.ROOT)));

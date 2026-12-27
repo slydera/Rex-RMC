@@ -170,6 +170,15 @@ public final class WorldBlueprint {
 		return this.layerTop;
 	}
 
+	public int layerHeight() {
+		return this.layerHeight;
+	}
+
+	/** The rock that the layer is made of. */
+	public BlockState layerRock(int layer) {
+		return this.layers[layer];
+	}
+
 	/** The layer at this height, counted from 0. */
 	public int layer(int y) {
 		return Math.clamp((this.layerTop - y) / this.layerHeight, 0, this.layers.length - 1);

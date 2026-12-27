@@ -3,6 +3,7 @@ package io.github.slydera.rex.mine;
 import java.util.List;
 
 import io.github.slydera.rex.RexMod;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -44,11 +45,18 @@ public final class MinePayloads {
 		}
 	}
 
-	/** To the client, while in a mine world: how full the mine is, in thousandths, and whether it is being made new. */
-	public record Status(String world, int permille, boolean resetting) implements CustomPacketPayload {
+	/**
+	 * To the client, while in a mine world.
+	 *
+	 * @param permille  how full the mine is, in thousandths
+	 * @param resetting whether it is being made new
+	 * @param canGoBack whether the player was in the mine when it was last made new, and can go back there
+	 */
+	public record Status(String world, int permille, boolean resetting, boolean canGoBack) implements CustomPacketPayload {
 		public static final Type<Status> TYPE = new Type<>(RexMod.id("mine_status"));
 		static final StreamCodec<RegistryFriendlyByteBuf, Status> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(MAX_ID), Status::world, ByteBufCodecs.VAR_INT, Status::permille, ByteBufCodecs.BOOL, Status::resetting, Status::new);
+				ByteBufCodecs.stringUtf8(MAX_ID), Status::world, ByteBufCodecs.VAR_INT, Status::permille, ByteBufCodecs.BOOL, Status::resetting,
+				ByteBufCodecs.BOOL, Status::canGoBack, Status::new);
 
 		@Override
 		public Type<Status> type() {
@@ -96,6 +104,23 @@ public final class MinePayloads {
 
 		@Override
 		public Type<Surface> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * To the server: a button of the Teleportation Board was pressed.
+	 *
+	 * @param board  the {@link MineBlocks#TELEPORT_BOARD}
+	 * @param target the {@link TeleportBoard.Button#target}
+	 */
+	public record PressBoard(BlockPos board, int target) implements CustomPacketPayload {
+		public static final Type<PressBoard> TYPE = new Type<>(RexMod.id("press_board"));
+		static final StreamCodec<RegistryFriendlyByteBuf, PressBoard> CODEC = StreamCodec.composite(
+				BlockPos.STREAM_CODEC, PressBoard::board, ByteBufCodecs.VAR_INT, PressBoard::target, PressBoard::new);
+
+		@Override
+		public Type<PressBoard> type() {
 			return TYPE;
 		}
 	}

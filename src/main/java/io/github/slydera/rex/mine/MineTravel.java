@@ -155,7 +155,7 @@ public final class MineTravel {
 		return true;
 	}
 
-	private static boolean canTravel(ServerPlayer player) {
+	static boolean canTravel(ServerPlayer player) {
 		return player.isAlive() && !player.isRemoved() && !player.hasDisconnected() && !player.isChangingDimension();
 	}
 
@@ -174,7 +174,7 @@ public final class MineTravel {
 		travel(player, new TeleportTransition(level, world.spawn, Vec3.ZERO, world.spawnYaw, world.spawnPitch, TeleportTransition.DO_NOTHING));
 	}
 
-	private static void travel(ServerPlayer player, TeleportTransition transition) {
+	static void travel(ServerPlayer player, TeleportTransition transition) {
 		if (player.isSleeping()) {
 			player.stopSleepInBed(true, true);
 		}
@@ -249,7 +249,7 @@ public final class MineTravel {
 		RexSounds.play(player, Settings.RESET_BEEP, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
 	}
 
-	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {
+	static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {
 		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
 		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty().withStyle(TITLE_FONT.withColor(subtitleColor)).append(subtitle)));
 		player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(TITLE_FONT)));

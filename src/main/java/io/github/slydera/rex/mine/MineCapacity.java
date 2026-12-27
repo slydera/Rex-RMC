@@ -185,6 +185,11 @@ public final class MineCapacity {
 
 			if (!player.isSpectator() && isInTheWay) {
 				AbilityManager.endAll(player);
+
+				if (world.blueprint().inMine(player.blockPosition())) {
+					MineRooms.remember(player, world);
+				}
+
 				MineTravel.toSpawn(player);
 			}
 		}
@@ -368,7 +373,7 @@ public final class MineCapacity {
 			if (world != null && ServerPlayNetworking.canSend(player, MinePayloads.Status.TYPE)) {
 				MineState state = MineState.of(player.level(), world);
 				int permille = (int) (1000.0 * filled(player.level(), world));
-				MinePayloads.Status status = new MinePayloads.Status(world.id, permille, state.resetting());
+				MinePayloads.Status status = new MinePayloads.Status(world.id, permille, state.resetting(), MineRooms.canGoBack(player, world));
 
 				if (!status.equals(SENT.put(player, status))) {
 					ServerPlayNetworking.send(player, status);
