@@ -232,6 +232,7 @@ public final class MineCapacity {
 		if (state.isRefilled()) {
 			current = null;
 			state.finishReset();
+			MineRooms.onceReset(world);
 		}
 	}
 

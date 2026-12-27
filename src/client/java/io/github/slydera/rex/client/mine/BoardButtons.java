@@ -10,7 +10,9 @@ import io.github.slydera.rex.mine.TeleportBoardBlockEntity;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -137,12 +139,12 @@ public final class BoardButtons {
 	/** Called for every click of the attack button. Returns whether it was for the board. */
 	public static boolean attack(Minecraft client) {
 		// Keys that are held go on clicking
-		return attackPressed || (attackPressed = press(client));
+		return attackPressed || (attackPressed = press(client, client.options.keyAttack, client.options.toggleAttack()));
 	}
 
 	/** Called for every click of the use button. Returns whether it was for the board. */
 	public static boolean use(Minecraft client) {
-		return usePressed || (usePressed = press(client));
+		return usePressed || (usePressed = press(client, client.options.keyUse, client.options.toggleUse()));
 	}
 
 	/** Whether holding the attack button must do nothing. */
@@ -155,11 +157,16 @@ public final class BoardButtons {
 		return usePressed || isTargeted();
 	}
 
-	private static boolean press(Minecraft client) {
+	private static boolean press(Minecraft client, KeyMapping key, OptionInstance<Boolean> toggles) {
 		Target target = target(client, 1.0F);
 
 		if (target == null) {
 			return false;
+		}
+
+		if (toggles.get() && key.isDown()) {
+			// With Minecraft's own toggle, the click has turned the button on for good. This turns it off again
+			key.setDown(true);
 		}
 
 		pressed = target;

@@ -1,6 +1,10 @@
 package io.github.slydera.rex.mine;
 
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 import com.mojang.serialization.Codec;
@@ -11,6 +15,7 @@ import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -51,6 +56,8 @@ public final class MineRooms {
 	private static final int COOLDOWN = 10;
 	/** The game time at which each player last pressed a button. */
 	private static final Map<ServerPlayer, Long> PRESSED = new WeakHashMap<>();
+	/** Whose place is known already, while a mine is being made new. */
+	private static final Map<MineWorld, Set<UUID>> REMEMBERED = new EnumMap<>(MineWorld.class);
 
 	private MineRooms() {
 	}
@@ -58,11 +65,19 @@ public final class MineRooms {
 	static void init() {
 		PayloadTypeRegistry.serverboundPlay().register(MinePayloads.PressBoard.TYPE, MinePayloads.PressBoard.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(MinePayloads.PressBoard.TYPE, (payload, context) -> press(context.player(), payload.board(), payload.target()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> REMEMBERED.clear());
 	}
 
-	/** Remembers where the player is, before a reset takes them out of the mine. */
+	/** Remembers where the player is, before a reset takes them out of the mine. Only once, as they can fall in again while it is being made new. */
 	static void remember(ServerPlayer player, MineWorld world) {
-		player.setAttached(BEFORE_RESET, new Place(world.id, player.blockPosition()));
+		if (REMEMBERED.computeIfAbsent(world, any -> new HashSet<>()).add(player.getUUID())) {
+			player.setAttached(BEFORE_RESET, new Place(world.id, player.blockPosition()));
+		}
+	}
+
+	/** The reset is over, and the next one can remember new places. */
+	static void onceReset(MineWorld world) {
+		REMEMBERED.remove(world);
 	}
 
 	public static boolean canGoBack(ServerPlayer player, MineWorld world) {
@@ -165,19 +180,33 @@ public final class MineRooms {
 		RexSounds.play(player, Settings.SOUND_BOARD, SoundEvents.PLAYER_TELEPORT, 0.6F, 1.2F);
 	}
 
-	/** Makes the room and a floor below it, and rock around it. What comes to light there isn't rolled for ores, or players could go on teleporting instead of mining. */
+	/**
+	 * Makes the room and a floor below it, and rock around it. Only rock goes, so that whatever players have put there is still
+	 * there when they come back. What comes to light isn't rolled for ores, or players could go on teleporting instead of mining.
+	 */
 	private static void clear(ServerLevel level, WorldBlueprint blueprint, BlockPos feet, int reach) {
-		EndlessRock.surround(level, blueprint, feet);
+		int around = reach + 1;
+		EndlessRock.surround(level, blueprint, feet, feet.offset(-around, -1, -around), feet.offset(around, reach * 2 + 1, around));
 
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-reach, -1, -reach), feet.offset(reach, reach * 2, reach))) {
 			if (!blueprint.inMine(pos)) {
 				continue;
 			}
 
-			if (pos.getY() >= feet.getY()) {
+			if (pos.getY() < feet.getY()) {
+				if (EndlessRock.isOpen(level, pos)) {
+					level.setBlock(pos, blueprint.layerRock(blueprint.layer(pos.getY())), QUIETLY);
+				}
+			} else if (blueprint.layerOf(level.getBlockState(pos)) >= 0) {
 				level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
-			} else if (EndlessRock.isOpen(level, pos)) {
-				level.setBlock(pos, blueprint.rock(pos.getY()), QUIETLY);
+			}
+		}
+
+		// The player needs some room whatever there is
+		for (BlockPos pos : BlockPos.betweenClosed(feet, feet.above())) {
+			if (blueprint.inMine(pos) && !(level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && level.getFluidState(pos).isEmpty())) {
+				level.destroyBlock(pos, true);
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
 			}
 		}
 	}

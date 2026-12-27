@@ -62,6 +62,15 @@ public class TeleportBoardGameTest {
 		RexSettings.setFor(player, Settings.ROOM, 6.0);
 		MineRooms.toLayer(player, WORLD, 4);
 		checkRoom(helper, player, 4, 3);
+		// The island is narrow down there, so that some of these rooms are where there was no rock yet
+		RexSettings.setFor(player, Settings.ROOM, 15.0);
+
+		for (int i = 0; i < 6; i++) {
+			MineRooms.toLayer(player, WORLD, 8);
+			player.hasChangedDimension();
+			checkRoom(helper, player, 8, 7);
+		}
+
 		finish(helper, player);
 	}
 
@@ -119,8 +128,16 @@ public class TeleportBoardGameTest {
 			digger.hasChangedDimension();
 			helper.assertValueEqual(digger.blockPosition(), place, "place");
 			checkRoom(helper, digger, 5, 1);
-			PrismGameTest.leave(visitor);
-			finish(helper, digger);
+			level.setBlockAndUpdate(place.east(), Blocks.CHEST.defaultBlockState());
+			level.setBlockAndUpdate(place.west(), Blocks.TORCH.defaultBlockState());
+			helper.runAfterDelay(LATER, () -> {
+				digger.snapTo(Vec3.atBottomCenterOf(BOARD.south(5)));
+				helper.assertTrue(MineRooms.press(digger, BOARD, TeleportBoard.BACK), "There is no second way back");
+				digger.hasChangedDimension();
+				helper.assertTrue(level.getBlockState(place.east()).is(Blocks.CHEST) && level.getBlockState(place.west()).is(Blocks.TORCH), "What was built in the room is gone");
+				PrismGameTest.leave(visitor);
+				finish(helper, digger);
+			});
 		});
 	}
 
@@ -129,29 +146,64 @@ public class TeleportBoardGameTest {
 	public void theWayBackIsSafeAtTheEdges(GameTestHelper helper) {
 		ServerPlayer player = join(helper);
 		WorldBlueprint blueprint = WORLD.blueprint();
-		int[] heights = {blueprint.rockBottom() + 2, blueprint.layerTop() - 14, blueprint.layerTop() - 1};
-		goBackTo(helper, player, heights, 0);
+		BlockPos[] places = {new BlockPos(3, blueprint.rockBottom() + 2, 3), new BlockPos(3, blueprint.layerTop() - 14, 3), new BlockPos(3, blueprint.layerTop() - 1, 3),
+				// Far outside of the island, in the middle of a chunk that nobody has loaded, also not in an earlier run
+				new BlockPos(16 * (100 + player.getRandom().nextInt(100_000)) + 8, MineGameTest.middleOf(7), 8)};
+		goBackTo(helper, player, places, 0);
 	}
 
-	private static void goBackTo(GameTestHelper helper, ServerPlayer player, int[] heights, int next) {
-		if (next == heights.length) {
+	private static void goBackTo(GameTestHelper helper, ServerPlayer player, BlockPos[] places, int next) {
+		if (next == places.length) {
 			finish(helper, player);
 			return;
 		}
 
 		ServerLevel level = player.level();
-		BlockPos place = new BlockPos(3, heights[next], 3);
+		BlockPos place = places[next];
 		player.snapTo(Vec3.atBottomCenterOf(place));
 		MineCapacity.reset(WORLD);
+		// Falling in again while the mine is being made new doesn't count
+		helper.runAfterDelay(1, () -> {
+			if (MineCapacity.isResetting(level)) {
+				player.snapTo(new Vec3(5.5, 40.0, 5.5));
+			}
+		});
 		helper.runAfterDelay(150, () -> {
 			helper.assertFalse(MineCapacity.isResetting(level), "The reset does not end");
 			player.snapTo(Vec3.atBottomCenterOf(BOARD.south(5)));
+			BlockPos below = place.below();
+
+			if (next == 2) {
+				// Somebody has dug at the entrance since then
+				level.removeBlock(below, false);
+			}
+
 			helper.assertTrue(MineRooms.press(player, BOARD, TeleportBoard.BACK), "There is no way back to " + place);
 			player.hasChangedDimension();
+			helper.assertValueEqual(player.blockPosition(), place, "place");
+			helper.assertFalse(next == 2 && level.getBlockState(below).is(Blocks.BEDROCK), "There is bedrock in the entrance");
 			helper.assertTrue(level.noBlockCollision(player, player.getBoundingBox()), "Stuck at " + place);
 			helper.assertFalse(level.getBlockState(place.below()).isAir(), "Nothing to stand on at " + place);
-			goBackTo(helper, player, heights, next + 1);
+			goBackTo(helper, player, places, next + 1);
 		});
+	}
+
+	/** Far away from the one on the island. */
+	@GameTest
+	public void theBoardBreaksAsAWhole(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().getLevel(WORLD.level);
+		BlockPos middle = new BlockPos(-150, 200, 0);
+
+		for (BlockPos broken : new BlockPos[] {middle, middle.offset(-3, 4, 0), middle.offset(2, 0, 0)}) {
+			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-3, 0, 0), middle.offset(3, 4, 0))) {
+				level.setBlockAndUpdate(pos, (pos.equals(middle) ? MineBlocks.TELEPORT_BOARD : MineBlocks.TELEPORT_BOARD_PART).defaultBlockState());
+			}
+
+			level.removeBlock(broken, false);
+			BlockPos.betweenClosed(middle.offset(-3, 0, 0), middle.offset(3, 4, 0)).forEach(pos -> helper.assertTrue(level.getBlockState(pos).isAir(), "Something is left at " + pos + " after " + broken + " was broken"));
+		}
+
+		helper.succeed();
 	}
 
 	private static void checkRoom(GameTestHelper helper, ServerPlayer player, int layer, int reach) {

@@ -161,7 +161,7 @@ It stands right of the entrance of the World Tree and has a button for each laye
 
 - The rock around a new room is never ore by itself. Ores are rolled as soon as you mine, as everywhere else, so teleporting over and over finds nothing. A room doesn't count towards the mine's capacity.
 - The [admin panel](#the-admin-panel) has the size of the rooms (*Mine* page), and the [settings](#the-settings) a switch for the sounds.
-- Builders in creative mode can break it like any block while they sneak.
+- Builders in creative mode can break it while they sneak. All of it goes at once.
 
 The frame is modelled in Blender by [`art/teleport_board/build.py`](art/teleport_board/build.py), and its place on the island is in [`art/natura/teleport_board.py`](art/natura/teleport_board.py). [`TeleportBoard.java`](src/main/java/io/github/slydera/rex/mine/TeleportBoard.java) says which button is where, [`BoardRenderer.java`](src/client/java/io/github/slydera/rex/client/mine/BoardRenderer.java) draws them, and [`MineRooms.java`](src/main/java/io/github/slydera/rex/mine/MineRooms.java) makes the rooms.
 
