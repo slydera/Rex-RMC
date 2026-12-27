@@ -195,9 +195,12 @@ def reverb(sound, length=3.4):
     random = np.random.default_rng(7)
     t = np.arange(int(length * RATE)) / RATE
     room = np.zeros((2, len(t)))
+    # Both ears hear a part of the same room, so that it doesn't sound hollow
+    noise = random.normal(0, 1, (3, len(t)))
+    noise = 0.7 * noise[:2] + 0.7 * noise[2]
 
     for low, high, time in ((150, 500, 3.0), (500, 1500, 2.6), (1500, 4000, 1.9), (4000, 9000, 1.0)):
-        band = signal.sosfilt(signal.butter(2, (low, high), "bandpass", fs=RATE, output="sos"), random.normal(0, 1, room.shape))
+        band = signal.sosfilt(signal.butter(2, (low, high), "bandpass", fs=RATE, output="sos"), noise)
         room += band * 10 ** (-3 * t / time)
 
     # It swells for a moment instead of starting with a bang

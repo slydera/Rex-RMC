@@ -46,8 +46,9 @@ import org.jspecify.annotations.Nullable;
 
 /** The list at the right of the screen of what a pinned recipe still needs, as REx has it, with a page for each layer of the mine. */
 public final class PinnedRecipe {
-	/** Next to the one for all recipes. */
-	public static final KeyMapping KEY = new KeyMapping("key.rex.recipe_page", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, ChaotizeKey.CATEGORY);
+	/** Both can also be changed in the settings, next to {@link Option#PINNED_RECIPE}. */
+	public static final KeyMapping PREVIOUS = new KeyMapping("key.rex.recipe_previous", InputConstants.Type.KEYBOARD, InputConstants.KEY_LEFT, ChaotizeKey.CATEGORY);
+	public static final KeyMapping NEXT = new KeyMapping("key.rex.recipe_next", InputConstants.Type.KEYBOARD, InputConstants.KEY_RIGHT, ChaotizeKey.CATEGORY);
 
 	/** Everything below is in the pixels of the panel itself, which is drawn smaller where the grid of the screen is coarse. */
 	private static final int MIN_WIDTH = 122;
@@ -101,6 +102,8 @@ public final class PinnedRecipe {
 	/** Where the player is, or -1 for the surface and other worlds. */
 	private static int layer = -1;
 	private static long turnedAt;
+	private static boolean previousWasDown;
+	private static boolean nextWasDown;
 	/** Of the recipe that the page is from. */
 	private static @Nullable RecipeProgress progress;
 	private static List<Row> allRows = List.of();
@@ -120,7 +123,8 @@ public final class PinnedRecipe {
 	}
 
 	static void init() {
-		KeyMappingHelper.registerKeyMapping(KEY);
+		KeyMappingHelper.registerKeyMapping(PREVIOUS);
+		KeyMappingHelper.registerKeyMapping(NEXT);
 		ClientTickEvents.END_CLIENT_TICK.register(PinnedRecipe::tick);
 		HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, RexMod.id("pinned_recipe"), PinnedRecipe::extract);
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -147,11 +151,9 @@ public final class PinnedRecipe {
 
 	private static void tick(Minecraft client) {
 		LocalPlayer player = client.player;
-		boolean turns = false;
-
-		while (KEY.consumeClick()) {
-			turns = true;
-		}
+		int by = (clicks(NEXT) && !nextWasDown ? 1 : 0) - (clicks(PREVIOUS) && !previousWasDown ? 1 : 0);
+		nextWasDown = NEXT.isDown();
+		previousWasDown = PREVIOUS.isDown();
 
 		if (player == null) {
 			recipes = List.of();
@@ -167,12 +169,23 @@ public final class PinnedRecipe {
 		findPages(state);
 		follow(player);
 
-		if (turns && place != null) {
-			turn(1);
+		if (by != 0 && place != null && pages.size() > 1) {
+			turn(by);
 			SmithStyle.play(SoundEvents.BOOK_PAGE_TURN, 1.2F, 0.6F);
 		}
 
 		update(player, state);
+	}
+
+	/** A held key keeps clicking, so one has to ask as well whether it was down before. */
+	private static boolean clicks(KeyMapping key) {
+		boolean clicks = false;
+
+		while (key.consumeClick()) {
+			clicks = true;
+		}
+
+		return clicks;
 	}
 
 	private static void update(LocalPlayer player, Smith.State state) {
@@ -499,8 +512,8 @@ public final class PinnedRecipe {
 		if (pages.size() > 1) {
 			int buttonY = y + bodyHeight(lines) + GAP;
 			int half = (inner - GAP) / 2;
-			button(graphics, font, "pinned.previous", x, buttonY, half, null);
-			button(graphics, font, "pinned.next", x + inner - half, buttonY, half, KEY);
+			button(graphics, font, "pinned.previous", x, buttonY, half, PREVIOUS, true);
+			button(graphics, font, "pinned.next", x + inner - half, buttonY, half, NEXT, false);
 		}
 	}
 
@@ -594,28 +607,29 @@ public final class PinnedRecipe {
 	}
 
 	private static float keyWidth(Font font, KeyMapping key) {
-		return Math.max(KEY_SIZE, font.width(RexStyle.styled(key.getTranslatedKeyMessage())) * 0.75F + 5.0F);
+		return Math.max(KEY_SIZE, font.width(RexStyle.key(key)) * 0.75F + 5.0F);
 	}
 
 	/** What to press for it. */
 	private static void key(GuiGraphicsExtractor graphics, Font font, KeyMapping key, float right, float y) {
-		Component name = RexStyle.styled(key.getTranslatedKeyMessage());
+		Component name = RexStyle.key(key);
 		float nameWidth = font.width(name) * 0.75F;
 		float width = keyWidth(font, key);
 		RoundBox.draw(graphics, right - width, y, width, KEY_SIZE, 2.0F, 0.6F, RexStyle.VIOLET_BRIGHT, 0xFF33254F, 0xFF241C36);
 		RexStyle.small(graphics, font, name, right - width + (width - nameWidth) / 2.0F, y + 1.7F, 0.75F, RexStyle.WHITE);
 	}
 
-	private static void button(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int width, @Nullable KeyMapping key) {
+	/** @param before whether the key is on the left of the text */
+	private static void button(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int width, KeyMapping key, boolean before) {
 		RoundBox.draw(graphics, x, y, width, BUTTON_HEIGHT, 3.5F, 0.8F, RexStyle.VIOLET, 0xFF171619, 0xFF1C1236);
 		Component label = SmithStyle.text(text);
-		float keyWidth = key == null || key.isUnbound() ? 0.0F : keyWidth(font, key) + 4.0F;
+		float keyWidth = key.isUnbound() ? 0.0F : keyWidth(font, key) + 4.0F;
 		float scale = SmithStyle.fit(font, label, width - 6 - keyWidth, 0.9F);
 		float from = x + (width - font.width(label) * scale - keyWidth) / 2.0F;
-		RexStyle.small(graphics, font, label, from, y + 4, scale, RexStyle.WHITE);
+		RexStyle.small(graphics, font, label, before ? from + keyWidth : from, y + 4, scale, RexStyle.WHITE);
 
 		if (keyWidth > 0.0F) {
-			key(graphics, font, key, from + font.width(label) * scale + keyWidth, y + (BUTTON_HEIGHT - KEY_SIZE) / 2.0F);
+			key(graphics, font, key, before ? from + keyWidth - 4.0F : from + font.width(label) * scale + keyWidth, y + (BUTTON_HEIGHT - KEY_SIZE) / 2.0F);
 		}
 	}
 

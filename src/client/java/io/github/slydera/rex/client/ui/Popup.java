@@ -59,7 +59,7 @@ public final class Popup {
 
 		Font font = client.font;
 		int accent = ARGB.color(opacity, on ? RexStyle.VIOLET_BRIGHT : RexStyle.VIOLET);
-		Component keyName = RexStyle.styled(key.getTranslatedKeyMessage());
+		Component keyName = RexStyle.key(key);
 		int keyWidth = Math.round(font.width(keyName) * SCALE) + 6;
 		int width = keyWidth + Math.round(font.width(text) * SCALE) + 9;
 		int x = (graphics.guiWidth() - width) / 2;

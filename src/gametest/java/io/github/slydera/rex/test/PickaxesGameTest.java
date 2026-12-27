@@ -76,23 +76,25 @@ public class PickaxesGameTest {
 
 	/** Only the creative inventory has it, whoever asks. The button isn't there, but a changed game can ask anyway. */
 	@GameTest
-	public void prismIsLockedForEverybody(GameTestHelper helper) {
+	public void prismIsLockedUntilOneHasHadIt(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		op(player);
 
 		try {
-			for (int i = 0; i < 2; i++) {
-				helper.assertFalse(OwnedPickaxes.isUnlocked(player, PRISM), "It is unlocked");
-				helper.assertValueEqual(EquipPickaxe.ask(player, PRISM), Answer.LOCKED, "answer");
-				EquipPickaxe.equip(player, PRISM.id);
-				EquipPickaxe.equip(player, "no_such_pickaxe");
-				helper.assertTrue(player.getInventory().isEmpty(), "It was given");
-				// Also for those who had it before
-				OwnedPickaxes.add(player, PRISM);
-			}
+			helper.assertFalse(OwnedPickaxes.has(player, PRISM), "It is unlocked");
+			helper.assertValueEqual(EquipPickaxe.ask(player, PRISM), Answer.LOCKED, "answer");
+			EquipPickaxe.equip(player, PRISM.id);
+			EquipPickaxe.equip(player, "no_such_pickaxe");
+			helper.assertTrue(player.getInventory().isEmpty(), "It was given");
 
 			player.setItemInHand(InteractionHand.MAIN_HAND, PRISM.stack());
 			helper.assertTrue(AbilityManager.holdsPickaxe(player), "The one from the creative inventory doesn't work");
+			// What the server does twice a second. The test in the running game takes it from the creative inventory
+			OwnedPickaxes.add(player, PRISM);
+			helper.assertValueEqual(EquipPickaxe.ask(player, PRISM), Answer.CARRIED, "answer with one");
+			player.getInventory().clearContent();
+			EquipPickaxe.equip(player, PRISM.id);
+			helper.assertTrue(player.getMainHandItem().is(PRISM.item()), "It can't be equipped once it is unlocked");
 		} finally {
 			leave(player);
 		}

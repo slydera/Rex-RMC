@@ -65,7 +65,7 @@ public final class PickaxesScreen extends Screen {
 	}
 
 	private List<Pickaxe> findUnlocked() {
-		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.isUnlocked(this.minecraft.player, pickaxe)).toList();
+		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.has(this.minecraft.player, pickaxe)).toList();
 	}
 
 	/** What the player holds, or else what they looked at last, or have. */

@@ -255,7 +255,7 @@ def soft_rain():
 def deep_roots():
     """For the mine: a kalimba that keeps going like dripping water, a cello and a warm dark below."""
     song = Song(76, 5)
-    song.track("kalimba", KALIMBA, gain=-6, pan=0.25, room=0.5, high=5000)
+    song.track("kalimba", KALIMBA, gain=-6, pan=0.25, room=0.5, high=3200)
     song.track("marimba", MARIMBA, gain=-7, pan=-0.3, room=0.45, high=4000)
     song.track("cello", CELLO, gain=-3, pan=-0.05, room=0.55, high=3500)
     song.track("pad", WARM_PAD, gain=-8, room=0.6, low=90, high=2200)

@@ -255,7 +255,7 @@ public final class AdminPanel {
 					case PICKAXE -> {
 						Pickaxe pickaxe = Pickaxe.byId(act.detail());
 
-						if (pickaxe != null && pickaxe.unlockable) {
+						if (pickaxe != null && pickaxe.earnable) {
 							RexActions.give(player, pickaxe.stack());
 						}
 					}

@@ -258,6 +258,6 @@ def logs(w):
 
 def road(w):
     """Small signs that show the way there."""
-    # At the spawn, where the road to the town leaves the plaza, and before the east gate, in view of the whole street
-    for x, z, rotation in ((-5, 97, 0), (-25, 83, 1), (-62, 28, 12)):
+    # Where the road to the town leaves the plaza, and before the east gate, in view of the whole street
+    for x, z, rotation in ((-25, 83, 1), (-62, 28, 12)):
         w.set(x, w.ground(x, z) + 1, z, f"rex:smith_post[rotation={rotation}]")

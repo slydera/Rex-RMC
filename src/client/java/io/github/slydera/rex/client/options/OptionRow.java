@@ -3,6 +3,7 @@ package io.github.slydera.rex.client.options;
 import java.util.List;
 
 import io.github.slydera.rex.client.ui.RexStyle;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,8 +13,9 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
 
-/** A line with a switch. A click anywhere on it turns it on or off, except on the key that some have. */
+/** A line with a switch. A click anywhere on it turns it on or off, except on the keys that some have. */
 final class OptionRow extends AbstractButton {
 	static final int HEIGHT = 25;
 	private static final int SWITCH_WIDTH = 24;
@@ -24,6 +26,7 @@ final class OptionRow extends AbstractButton {
 
 	private static final int KEY_HEIGHT = 13;
 	private static final int WIDEST_KEY = 48;
+	private static final int KEY_GAP = 2;
 
 	private final OptionsScreen screen;
 	private final Option option;
@@ -36,8 +39,10 @@ final class OptionRow extends AbstractButton {
 
 	@Override
 	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		if (this.isOverKey(event.x(), event.y())) {
-			this.screen.chooseKey(this.option.key());
+		KeyMapping key = this.keyAt(event.x(), event.y());
+
+		if (key != null) {
+			this.screen.chooseKey(key);
 		} else {
 			super.onClick(event, doubleClick);
 		}
@@ -53,22 +58,44 @@ final class OptionRow extends AbstractButton {
 		return this.option == null ? super.getMessage() : Component.translatable("gui.rex.options.narration", this.option.displayName(), state(this.option.isOn()));
 	}
 
-	private Component keyName() {
-		return RexStyle.styled(this.screen.isChoosing(this.option.key()) ? Component.literal("...") : this.option.key().getTranslatedKeyMessage());
+	private Component keyName(KeyMapping key) {
+		return this.screen.isChoosing(key) ? RexStyle.text("...") : RexStyle.key(key);
 	}
 
-	private int keyWidth() {
-		return this.option.key() == null ? 0 : Mth.clamp(Minecraft.getInstance().font.width(this.keyName()) + 8, 16, WIDEST_KEY);
+	private int keyWidth(KeyMapping key) {
+		return Mth.clamp(Minecraft.getInstance().font.width(this.keyName(key)) + 8, 16, WIDEST_KEY);
 	}
 
-	/** Left of the word next to the switch. */
-	private int keyRight() {
-		return this.getRight() - SWITCH_WIDTH - 6 - 5 - WORD_WIDTH;
+	/** They are left of the word next to the switch. */
+	private int keysLeft() {
+		int left = this.getRight() - SWITCH_WIDTH - 6 - 5 - WORD_WIDTH;
+
+		for (KeyMapping key : this.option.keys()) {
+			left -= this.keyWidth(key) + KEY_GAP;
+		}
+
+		return this.option.keys().isEmpty() ? left : left + KEY_GAP;
 	}
 
-	private boolean isOverKey(double x, double y) {
+	private @Nullable KeyMapping keyAt(double x, double y) {
 		int top = this.getY() + (HEIGHT - 1 - KEY_HEIGHT) / 2;
-		return this.option.key() != null && x >= this.keyRight() - this.keyWidth() && x < this.keyRight() && y >= top && y < top + KEY_HEIGHT;
+		int left = this.keysLeft();
+
+		if (y < top || y >= top + KEY_HEIGHT) {
+			return null;
+		}
+
+		for (KeyMapping key : this.option.keys()) {
+			int width = this.keyWidth(key);
+
+			if (x >= left && x < left + width) {
+				return key;
+			}
+
+			left += width + KEY_GAP;
+		}
+
+		return null;
 	}
 
 	private static Component state(boolean on) {
@@ -96,29 +123,32 @@ final class OptionRow extends AbstractButton {
 		graphics.text(font, word, switchX - 5 - font.width(word), switchY + 2, on ? RexStyle.GREEN : RexStyle.MUTED, false);
 
 		int textX = x + 8;
-		int textWidth = this.keyRight() - this.keyWidth() - (this.option.key() == null ? 0 : 4) - textX;
+		int textWidth = this.keysLeft() - (this.option.keys().isEmpty() ? 0 : 4) - textX;
 		graphics.text(font, RexStyle.fit(font, RexStyle.styled(this.option.displayName()), textWidth), textX, y + 4, on || lit ? RexStyle.WHITE : 0xFFB9AFD0, false);
 		Component about = RexStyle.styled(this.option.about());
 		// In a small window the line shrinks a little before it loses its end
 		float scale = Mth.clamp((float) textWidth / font.width(about), 0.55F, SMALL);
 		RexStyle.small(graphics, font, RexStyle.fit(font, about, (int) (textWidth / scale) + 1), textX, y + 15, scale, RexStyle.MUTED);
 
-		if (this.option.key() != null) {
-			this.extractKey(graphics, font, this.isHovered() && this.isOverKey(mouseX, mouseY), mouseX, mouseY);
+		KeyMapping pointed = this.isHovered() ? this.keyAt(mouseX, mouseY) : null;
+		int keyX = this.keysLeft();
+
+		for (KeyMapping key : this.option.keys()) {
+			this.extractKey(graphics, font, key, keyX, key == pointed, mouseX, mouseY);
+			keyX += this.keyWidth(key) + KEY_GAP;
 		}
 	}
 
-	private void extractKey(GuiGraphicsExtractor graphics, Font font, boolean lit, int mouseX, int mouseY) {
-		boolean choosing = this.screen.isChoosing(this.option.key());
-		int width = this.keyWidth();
-		int left = this.keyRight() - width;
+	private void extractKey(GuiGraphicsExtractor graphics, Font font, KeyMapping key, int left, boolean lit, int mouseX, int mouseY) {
+		boolean choosing = this.screen.isChoosing(key);
+		int width = this.keyWidth(key);
 		int top = this.getY() + (HEIGHT - 1 - KEY_HEIGHT) / 2;
 		RexStyle.box(graphics, left, top, width, KEY_HEIGHT, choosing || lit ? RexStyle.WHITE : RexStyle.VIOLET_BRIGHT, choosing ? RexStyle.VIOLET : 0xFF33254F, choosing ? 0xFF38206F : 0xFF241C36);
-		Component name = RexStyle.fit(font, this.keyName(), width - 4);
+		Component name = RexStyle.fit(font, this.keyName(key), width - 4);
 		graphics.text(font, name, left + (width - font.width(name) + 1) / 2, top + 3, RexStyle.WHITE, false);
 
 		if (lit && !choosing) {
-			graphics.setTooltipForNextFrame(font, Component.translatable("gui.rex.options.key.tooltip"), mouseX, mouseY);
+			graphics.setTooltipForNextFrame(font, Component.translatable("gui.rex.options.key.tooltip", Component.translatable(key.getName())), mouseX, mouseY);
 		}
 	}
 
