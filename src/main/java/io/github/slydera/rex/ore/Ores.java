@@ -85,6 +85,11 @@ public final class Ores {
 		return BY_ITEM.get(item);
 	}
 
+	/** Everything that players can get by mining this ore. */
+	public static List<Item> items(Ore ore) {
+		return BY_ITEM.entrySet().stream().filter(entry -> entry.getValue() == ore).map(Map.Entry::getKey).toList();
+	}
+
 	private static Map<Item, Ore> byItem() {
 		Map<Item, Ore> items = new HashMap<>();
 

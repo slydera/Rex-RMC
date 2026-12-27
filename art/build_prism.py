@@ -42,7 +42,7 @@ class Part:
         n.normalize()
         k = 1.0
         if self.meta["layer"] == "solid":  # baked facet shading
-            k = 0.86 + 0.16 * n.y + 0.07 * n.x + self.rng.uniform(-.06, .06)
+            k = self.shade(n)
         out = []
         for c in cols:
             a = c[3] if len(c) > 3 else 255
@@ -51,6 +51,10 @@ class Part:
         self.v += pts
         self.f.append(tuple(range(i, i + len(pts))))
         self.c.append(out)
+
+    def shade(self, n):
+        """How light a solid face with this normal is."""
+        return 0.86 + 0.16 * n.y + 0.07 * n.x + self.rng.uniform(-.06, .06)
 
     def loft(self, rings, col, caps=(True, True)):
         """Skin between rings of equal size. col(i, j) -> colour(s) of a face."""
@@ -425,16 +429,10 @@ def render(path, eye, look, scale, res):
     bpy.ops.render.render(write_still=True)
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    x = 1.6
-    export("pickaxe", to_blender("pickaxe", build_pick(), (0, 0, 0)))
-    for name, fn in (("shard", build_shard), ("orb", build_orb), ("prism", build_prism), ("pyramid", build_pyramid), ("beam", build_beam)):
-        export(name, to_blender(name, fn(), (x, 0, 0)))
-        x += 1.3
+def save(title, name):
+    """Adds lights and a camera to the scene and saves it as art/<name>.blend."""
     sc = bpy.context.scene
-    sc.name = "Prism of Chaos"
+    sc.name = title
     sc.world = bpy.data.worlds.new("World")
     sc.world.use_nodes = True
     sc.world.node_tree.nodes["Background"].inputs[0].default_value = (.16, .17, .2, 1)
@@ -456,7 +454,18 @@ def main():
     sc.cycles.use_denoising = False
     sc.render.threads_mode, sc.render.threads = "FIXED", 2
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ART, NAME + ".blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ART, name + ".blend"))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    x = 1.6
+    export("pickaxe", to_blender("pickaxe", build_pick(), (0, 0, 0)))
+    for name, fn in (("shard", build_shard), ("orb", build_orb), ("prism", build_prism), ("pyramid", build_pyramid), ("beam", build_beam)):
+        export(name, to_blender(name, fn(), (x, 0, 0)))
+        x += 1.3
+    save("Prism of Chaos", NAME)
     if os.environ.get("PREVIEW"):
         render("/tmp/preview_side.png", (0, -5, .45), (0, 0, .45), 2.3, (900, 1000))
         render("/tmp/preview_angle.png", (-2.6, -4, 2.2), (0, 0, .45), 2.3, (900, 1000))

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.slydera.rex.client.PrismMeshRenderer;
 import io.github.slydera.rex.client.ui.ModelView;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.joml.Quaternionf;
@@ -26,6 +26,16 @@ final class AbilityModels {
 			new Vector3f(-0.46F, -0.1F, 0.0F), new Vector3f(-0.26F, 0.4F, 0.0F), new Vector3f(-0.08F, -0.38F, 0.0F), new Vector3f(0.14F, 0.3F, 0.0F),
 			new Vector3f(0.26F, -0.3F, 0.0F), new Vector3f(0.46F, 0.16F, 0.0F)
 	};
+
+	private static final int STONE = 0xC4BDB0;
+	private static final float STONE_SIZE = 0.31F;
+	/** The blocks that Tunnel takes with one strike, in this order: the one that is hit, the one below it and the two behind them. */
+	private static final Vector3f[] TUNNEL_BLOCKS = {
+			new Vector3f(0.1F, 0.16F, 0.0F), new Vector3f(0.1F, -0.16F, 0.0F), new Vector3f(0.42F, 0.16F, 0.0F), new Vector3f(0.42F, -0.16F, 0.0F)
+	};
+	/** How long Tunnel shows until it starts again, and when the blade hits, in seconds. */
+	private static final float TUNNEL_SECONDS = 2.1F;
+	private static final float TUNNEL_HIT = 0.55F;
 
 	private AbilityModels() {
 	}
@@ -80,6 +90,33 @@ final class AbilityModels {
 		pose.popPose();
 	};
 
+	static final Model TUNNEL = (pose, collector, seconds) -> {
+		float time = seconds % TUNNEL_SECONDS;
+		pose.pushPose();
+		pose.scale(0.87F, 0.87F, 0.87F);
+		pose.pushPose();
+		pose.translate(-0.03F, -0.03F, 0.0F);
+		pose.rotate(new Quaternionf().rotationX(0.42F).rotateY(-0.5F));
+
+		for (int i = 0; i < TUNNEL_BLOCKS.length; i++) {
+			tunnelBlock(pose, collector, TUNNEL_BLOCKS[i], time - TUNNEL_HIT - i * 0.11F, time - TUNNEL_SECONDS + 0.5F - i * 0.06F);
+		}
+
+		pose.popPose();
+		// Back slowly, down fast, and it stays in the hole for a moment
+		float up = Mth.smoothstep(Mth.clamp(time / (TUNNEL_HIT - 0.12F), 0.0F, 1.0F));
+		float down = Mth.square(Mth.clamp((time - TUNNEL_HIT + 0.12F) / 0.12F, 0.0F, 1.0F));
+		float back = Mth.smoothstep(Mth.clamp((time - TUNNEL_HIT - 0.45F) / 0.6F, 0.0F, 1.0F));
+		float degrees = 12.0F + 42.0F * up - 74.0F * down + 32.0F * back;
+		pose.pushPose();
+		pose.translate(-0.28F, -0.4F, 0.3F);
+		pose.rotate(new Quaternionf().rotationX(0.2F).rotateY(-0.35F).rotateZ(degrees * Mth.DEG_TO_RAD));
+		pose.scale(0.52F, 0.52F, 0.52F);
+		submit(pose, collector, "stone_ravager", WHITE);
+		pose.popPose();
+		pose.popPose();
+	};
+
 	static final Model CHAOTIZATION = (pose, collector, seconds) -> {
 		upright(pose, collector, "prism", WHITE, 0.0F, 0.0F, 0.0F, 0.85F, 0.85F, seconds * 60.0F);
 
@@ -89,6 +126,36 @@ final class AbilityModels {
 			along(pose, collector, "shard", RAINBOW[i], from, new Vector3f(-Mth.sin(around), 0.0F, Mth.cos(around)), 0.42F, 0.24F, seconds * 160.0F);
 		}
 	};
+
+	/**
+	 * A block that flashes, falls apart into eight pieces and later grows back.
+	 *
+	 * @param broken   seconds since it broke
+	 * @param restored seconds since it began to come back
+	 */
+	private static void tunnelBlock(PoseStack pose, SubmitNodeCollector collector, Vector3f place, float broken, float restored) {
+		if (broken < 0.0F || restored > 0.0F) {
+			float size = STONE_SIZE * (restored > 0.0F ? Mth.smoothstep(Math.min(1.0F, restored / 0.2F)) : 1.0F);
+			upright(pose, collector, "stone_block", STONE, place.x, place.y, place.z, size, size, 0.0F);
+			return;
+		}
+
+		float left = 1.0F - broken / 0.75F;
+
+		if (left <= 0.0F) {
+			return;
+		}
+
+		int color = ARGB.srgbLerp(Math.min(1.0F, broken / 0.18F), WHITE, STONE) & WHITE;
+		float size = STONE_SIZE * 0.5F * Math.min(1.0F, left * 1.6F);
+
+		for (int i = 0; i < 8; i++) {
+			Vector3f side = new Vector3f((i & 1) - 0.5F, (i >> 1 & 1) - 0.5F, (i >> 2) - 0.5F);
+			Vector3f piece = new Vector3f(side).mul(STONE_SIZE + broken * (0.55F + i * 3 % 8 * 0.06F)).add(place);
+			piece.y += broken * 0.35F - broken * broken * 1.5F;
+			upright(pose, collector, "stone_block", color, piece.x, piece.y, piece.z, size, size, side.x * side.z * broken * 900.0F);
+		}
+	}
 
 	/** @param way how far the shards have come, from 0 to 1 */
 	private static void volley(PoseStack pose, SubmitNodeCollector collector, float way, float seconds) {
@@ -133,6 +200,6 @@ final class AbilityModels {
 	}
 
 	private static void submit(PoseStack pose, SubmitNodeCollector collector, String mesh, int rgb) {
-		PrismMeshRenderer.submit(mesh, rgb, 1.0F, pose, collector, LightCoordsUtil.FULL_BRIGHT);
+		PrismMeshRenderer.submitOnScreen(mesh, rgb, pose, collector);
 	}
 }

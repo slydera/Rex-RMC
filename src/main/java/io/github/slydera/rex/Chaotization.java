@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
@@ -27,6 +28,7 @@ public final class Chaotization {
 	private static final Identifier SPEED_ID = RexMod.id("chaotized");
 	private static final Identifier TRAP_ID = RexMod.id("trapped");
 	private static final Identifier REACH_ID = RexMod.id("extra_reach");
+	private static final Identifier MINING_ID = RexMod.id("extra_mining_speed");
 	/** Between updates of the charge circle, which would otherwise be sent for every block. */
 	private static final int CHARGE_SYNC_TICKS = 3;
 	/** What each client was last told. */
@@ -62,11 +64,11 @@ public final class Chaotization {
 		player.sendOverlayMessage(Component.translatable("message.rex.ready", Component.keybind(KEY)));
 	}
 
-	/** Chaotizes the player when charged, and traps them when not. Needs the pickaxe in the main hand. */
+	/** Chaotizes the player when charged, and traps them when not. Needs the Prism of Chaos in the main hand. */
 	public static void use(ServerPlayer player) {
 		PrismState state = PrismState.get(player);
 
-		if (!AbilityManager.holdsPickaxe(player) || !player.isAlive() || player.isSpectator() || state.chaotized() || AbilityManager.isTrapped(player)) {
+		if (!AbilityManager.holds(player, Pickaxe.PRISM_OF_CHAOS) || !player.isAlive() || player.isSpectator() || state.chaotized() || AbilityManager.isTrapped(player)) {
 			return;
 		}
 
@@ -146,7 +148,10 @@ public final class Chaotization {
 		// On top of what the pickaxe itself brings
 		double reach = settings.get(Settings.PICKAXE_REACH) - 1.0 - PrismConfig.REACH_BONUS;
 		setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, REACH_ID, reach, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
-				reach != 0.0 && AbilityManager.holdsPickaxe(player));
+				reach != 0.0 && AbilityManager.holds(player, Pickaxe.PRISM_OF_CHAOS));
+		double speed = settings.get(Settings.RAVAGER_SPEED) - 1.0;
+		setModifier(player, Attributes.BLOCK_BREAK_SPEED, MINING_ID, speed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE,
+				speed != 0.0 && AbilityManager.holds(player, Pickaxe.STONE_RAVAGER));
 	}
 
 	private static void setModifier(

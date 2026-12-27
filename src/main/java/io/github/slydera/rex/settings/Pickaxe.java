@@ -3,9 +3,12 @@ package io.github.slydera.rex.settings;
 import java.util.List;
 import java.util.function.Supplier;
 
+import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexActions;
 import io.github.slydera.rex.RexItems;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -16,13 +19,16 @@ import org.jspecify.annotations.Nullable;
  * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
 public enum Pickaxe {
-	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, false, true,
+	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, () -> Settings.PICKAXE_LUCK, false, true,
 			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
-			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid"));
+			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid")),
+	STONE_RAVAGER("stone_ravager", () -> RexItems.STONE_RAVAGER, () -> Settings.RAVAGER_LUCK, true, false, List.of("ravager"), List.of());
 
 	public final String id;
 	/** Not the item itself, as the settings are needed before there are items. */
 	private final Supplier<Item> item;
+	/** Its own luck, which multiplies with that of each ability. */
+	private final Supplier<Setting> luck;
 	/** Whether players can unlock it yet. If not, equipping it in the pickaxes menu needs cheats instead. */
 	public final boolean unlockable;
 	/** Whether it can be charged for Chaotization. */
@@ -32,9 +38,10 @@ public enum Pickaxe {
 	/** What {@link RexActions#ability} knows its abilities as. */
 	public final List<String> abilities;
 
-	Pickaxe(String id, Supplier<Item> item, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
+	Pickaxe(String id, Supplier<Item> item, Supplier<Setting> luck, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
 		this.id = id;
 		this.item = item;
+		this.luck = luck;
 		this.unlockable = unlockable;
 		this.charges = charges;
 		this.sections = sections;
@@ -76,6 +83,18 @@ public enum Pickaxe {
 		}
 
 		return null;
+	}
+
+	/** Whether they hold one that can be charged for Chaotization, and that works for them. Also works in a player's own game. */
+	public static boolean holdsCharging(Player player) {
+		Pickaxe pickaxe = of(player.getMainHandItem());
+		return pickaxe != null && pickaxe.charges && PickaxeBond.works(player, player.getMainHandItem());
+	}
+
+	/** The luck of what a player mines with: 1 for everything that isn't one of the mod's pickaxes, or isn't theirs. */
+	public static double luck(ServerPlayer player, ItemStack tool) {
+		Pickaxe pickaxe = PickaxeBond.works(player, tool) ? of(tool) : null;
+		return pickaxe == null ? 1.0 : RexSettings.of(player).get(pickaxe.luck.get());
 	}
 
 	/** The one that a setting belongs to, or null if it holds for all of them or for something else. */

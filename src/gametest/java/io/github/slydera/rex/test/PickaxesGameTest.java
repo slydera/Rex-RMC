@@ -1,29 +1,60 @@
 package io.github.slydera.rex.test;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
 
+import io.github.slydera.rex.Ability;
 import io.github.slydera.rex.AbilityManager;
+import io.github.slydera.rex.ActiveEffect;
+import io.github.slydera.rex.Backpack;
+import io.github.slydera.rex.BlockMiner;
+import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.EquipPickaxe.Answer;
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.StoneRavagerItem;
+import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.ore.Ore;
+import io.github.slydera.rex.ore.OreDroughts;
+import io.github.slydera.rex.ore.OreRolls;
+import io.github.slydera.rex.ore.OreTable;
+import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,6 +62,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** What the server makes of the button of the pickaxes menu that gives a pickaxe. */
 public class PickaxesGameTest {
 	private static final Pickaxe PRISM = Pickaxe.PRISM_OF_CHAOS;
+	private static final Pickaxe RAVAGER = Pickaxe.STONE_RAVAGER;
+	private static final int PADDING = 40;
 
 	/** The button is off then, but a changed game can ask anyway. */
 	@GameTest
@@ -199,6 +232,255 @@ public class PickaxesGameTest {
 		}
 
 		helper.succeed();
+	}
+
+	/** Not even with cheats, as this one can be earned. */
+	@GameTest
+	public void ravagerHasToBeEarned(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		op(player);
+
+		try {
+			helper.assertValueEqual(EquipPickaxe.ask(player, RAVAGER), Answer.LOCKED, "answer without it");
+			EquipPickaxe.equip(player, RAVAGER.id);
+			helper.assertTrue(player.getInventory().isEmpty(), "It was given to somebody who doesn't own it");
+			list(player).deop(player.nameAndId());
+			OwnedPickaxes.add(player, RAVAGER);
+			helper.assertValueEqual(EquipPickaxe.ask(player, RAVAGER), Answer.YES, "answer to its owner");
+			EquipPickaxe.equip(player, RAVAGER.id);
+			helper.assertTrue(player.getMainHandItem().is(RexItems.STONE_RAVAGER) && AbilityManager.holdsPickaxe(player), "It is not in the hand");
+			helper.assertFalse(player.getMainHandItem().isDamageableItem(), "It can break");
+		} finally {
+			leave(player);
+		}
+
+		helper.succeed();
+	}
+
+	/** Fast, but nothing solid goes at a touch, also under a beacon. */
+	@GameTest
+	public void ravagerMinesFastButNotAtATouch(GameTestHelper helper) {
+		ServerPlayer player = ravager(helper);
+		Map<Block, Integer> ticks = Map.of(
+				Blocks.STONE, 2, Blocks.DEEPSLATE, 4, Blocks.SMOOTH_BASALT, 2, Blocks.COPPER_ORE, 4, Blocks.DEEPSLATE_COPPER_ORE, 5,
+				Blocks.DIRT, 2, Blocks.SAND, 2, Blocks.OAK_LEAVES, 2, Blocks.SHORT_GRASS, 1);
+		Map<Block, Integer> hasty = Map.of(
+				Blocks.STONE, 2, Blocks.DEEPSLATE, 3, Blocks.SMOOTH_BASALT, 2, Blocks.COPPER_ORE, 3, Blocks.DEEPSLATE_COPPER_ORE, 4,
+				Blocks.DIRT, 2, Blocks.SAND, 2, Blocks.OAK_LEAVES, 2, Blocks.SHORT_GRASS, 1);
+		ticks.forEach((block, expected) -> helper.assertValueEqual(ticks(helper, player, block), expected, "ticks for " + block));
+
+		// Every ore and rock of the mines as well
+		for (Ore ore : Ores.ALL) {
+			helper.assertTrue(ticks(helper, player, ore.block()) >= 2, ore.id() + " goes at a touch");
+		}
+
+		player.addEffect(new MobEffectInstance(MobEffects.HASTE, 200, 1));
+		hasty.forEach((block, expected) -> helper.assertValueEqual(ticks(helper, player, block), expected, "ticks with Haste II for " + block));
+		Ores.ALL.forEach(ore -> helper.assertTrue(ticks(helper, player, ore.block()) >= 2, ore.id() + " goes at a touch with Haste II"));
+		player.removeEffect(MobEffects.HASTE);
+		helper.assertValueEqual(ticks(helper, player, Blocks.BEDROCK), Integer.MAX_VALUE, "ticks for bedrock");
+
+		// The admin panel can make it faster, and only the Stone Ravager
+		RexSettings.setFor(player, Settings.RAVAGER_SPEED, 2.0);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(ticks(helper, player, Blocks.DEEPSLATE), 2, "ticks for deepslate at twice the speed");
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+		});
+		helper.runAfterDelay(4, () -> {
+			helper.assertValueEqual(player.getAttributeValue(Attributes.BLOCK_BREAK_SPEED), 1.0, "speed of another pickaxe");
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** As a game does it: starting to mine isn't enough, and after two ticks it is. */
+	@GameTest(padding = PADDING)
+	public void ravagerNeedsTwoTicksForStone(GameTestHelper helper) {
+		ServerPlayer player = ravager(helper);
+		TunnelMining.setEnabled(player, false);
+		ServerLevel level = helper.getLevel();
+		BlockPos stone = player.blockPosition().offset(0, 1, 2);
+		level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+		player.gameMode.handleBlockBreakAction(stone, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.NORTH, level.getMaxY(), 1);
+		helper.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "Stone goes at a touch");
+		helper.runAfterDelay(2, () -> {
+			player.gameMode.handleBlockBreakAction(stone, ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, Direction.NORTH, level.getMaxY(), 2);
+			helper.assertTrue(level.getBlockState(stone).isAir(), "Stone is still there after two ticks");
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** Four blocks, all of them with 15% less luck, and nothing of what the Prism of Chaos does. */
+	@GameTest(padding = PADDING)
+	public void ravagerDigsATunnelWithLessLuck(GameTestHelper helper) {
+		ServerPlayer player = ravager(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos feet = player.blockPosition();
+		level.setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());
+		BlockPos.betweenClosed(feet.offset(-1, -1, 1), feet.offset(1, 3, 5)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+		player.setOnGround(true);
+		PrismState.set(player, PrismState.INITIAL.withChaosTicks(1000));
+		int charge = PrismState.get(player).charge();
+
+		for (Ability ability : Ability.values()) {
+			RexSettings.setFor(player, ability.chance, 1.0);
+		}
+
+		RexSettings.setFor(player, Settings.CHAOS_EXTRA, 1.0);
+		RexSettings.setFor(player, Settings.CHAOS_RECHARGE, 1.0);
+		Map<BlockPos, Double> mined = new HashMap<>();
+		UUID id = player.getUUID();
+		PlayerBlockBreakEvents.AFTER.register((world, miner, pos, state, blockEntity) -> {
+			if (miner instanceof ServerPlayer one && one.getUUID().equals(id)) {
+				mined.put(pos.immutable(), OreRolls.luck(one));
+			}
+		});
+		BlockPos target = feet.offset(0, 1, 3);
+		helper.assertTrue(player.gameMode.destroyBlock(target), "Block was not broken");
+		double luck = StoneRavagerItem.LUCK;
+		helper.assertValueEqual(luck, 0.85, "luck of the Stone Ravager");
+		helper.assertValueEqual(mined, Map.of(target, luck, target.below(), luck, feet.south(), luck, feet.south().above(), luck), "blocks mined, and with which luck");
+		helper.assertValueEqual(PrismState.get(player).charge(), charge, "charge");
+
+		// Down is only one, and whoever wants to can turn the tunnel off
+		player.setXRot(80.0F);
+		player.gameMode.destroyBlock(feet.below());
+		helper.assertValueEqual(mined.size(), 5, "blocks after one more straight down");
+		player.setXRot(0.0F);
+
+		// The key of the Prism of Chaos doesn't trap anybody who holds this
+		PrismState.set(player, PrismState.INITIAL);
+		int requirement = PrismState.get(player).requirement();
+		Chaotization.use(player);
+		helper.assertValueEqual(PrismState.get(player).requirement(), requirement, "charge that is needed after the key");
+		helper.runAfterDelay(20, () -> {
+			helper.assertValueEqual(mined.size(), 5, "blocks after a while");
+			helper.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0.0, "The player is trapped");
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** Also for the rarer ones, which make up for long droughts. */
+	@GameTest
+	public void lessLuckMeansFewerOres(GameTestHelper helper) {
+		OreTable stone = SettingValues.NORMAL.tables(MineWorld.NATURA).getFirst();
+		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(7);
+		OreDroughts droughts = new OreDroughts();
+		Map<Ore, Integer> found = new HashMap<>();
+		int blocks = 4_000_000;
+
+		for (int i = 0; i < blocks; i++) {
+			OreTable.Entry entry = stone.roll(StoneRavagerItem.LUCK, droughts, random.nextDouble());
+
+			if (entry != null) {
+				found.merge(entry.ore(), 1, Integer::sum);
+			}
+		}
+
+		for (OreTable.Entry entry : stone.entries) {
+			double expected = blocks * StoneRavagerItem.LUCK / entry.oneIn();
+			double difference = Math.abs(found.getOrDefault(entry.ore(), 0) - expected);
+			helper.assertTrue(difference < 5.0 * Math.sqrt(expected) + 1.0, entry.ore().id() + " came " + found.get(entry.ore()) + " times instead of " + expected);
+		}
+
+		helper.succeed();
+	}
+
+	/** Less luck means fewer items from an ore, but never none. */
+	@GameTest(padding = PADDING)
+	public void ravagerNeverLosesADrop(GameTestHelper helper) {
+		ServerPlayer player = ravager(helper);
+		ServerLevel level = helper.getLevel();
+		BlockPos ore = player.blockPosition().offset(1, 1, 0);
+		int mined = 200;
+
+		for (int i = 0; i < mined; i++) {
+			// The one below goes with the tunnel, which is another way through the code
+			level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
+			level.setBlockAndUpdate(ore.below(), Blocks.DIAMOND_ORE.defaultBlockState());
+			helper.assertTrue(player.gameMode.destroyBlock(ore), "The ore did not break");
+		}
+
+		RandomSource random = RandomSource.create(42L);
+		int redstone = 0;
+
+		for (int i = 0; i < 20_000; i++) {
+			redstone += BlockMiner.applyLuck(Blocks.REDSTONE_ORE.defaultBlockState(), new ItemStack(Items.REDSTONE, 4), StoneRavagerItem.LUCK, random).getCount();
+		}
+
+		helper.assertTrue(Math.abs(redstone / 20_000.0 - 3.4) < 0.02, "4 redstone become " + redstone / 20_000.0);
+		helper.assertTrue(BlockMiner.applyLuck(Blocks.IRON_ORE.defaultBlockState(), new ItemStack(Items.RAW_IRON), 0.0, random).isEmpty(), "No luck at all gives something");
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(Backpack.get(player).count(Items.RAW_IRON), (long) mined, "raw iron");
+			helper.assertValueEqual(Backpack.get(player).count(Items.DIAMOND), (long) mined, "diamonds");
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** What the Prism of Chaos has started goes on as it began, whatever its owner holds next. */
+	@GameTest(maxTicks = 200, padding = PADDING)
+	public void switchingPickaxesKeepsTheLuckOfAbilities(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		op(player);
+		equip(helper, player, Answer.YES, 1);
+		ServerLevel level = helper.getLevel();
+		BlockPos middle = player.blockPosition().offset(0, 4, 6);
+		BlockPos.betweenClosed(middle.offset(-4, -4, -4), middle.offset(4, 9, 4)).forEach(pos -> level.setBlock(pos, Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS));
+		ActiveEffect pyramid = Ability.PYRAMIDICAL_RUPTURE.start(player, middle);
+		// Even a new Prism of Chaos, which makes the first one worthless
+		take(player);
+		equip(helper, player, Answer.YES, 1);
+		take(player);
+		OwnedPickaxes.add(player, RAVAGER);
+		EquipPickaxe.equip(player, RAVAGER.id);
+		helper.assertTrue(player.getMainHandItem().is(RexItems.STONE_RAVAGER), "The Stone Ravager is not in the hand");
+		helper.assertValueEqual(OreRolls.luck(player), StoneRavagerItem.LUCK, "luck by hand");
+		helper.succeedWhen(() -> {
+			helper.assertFalse(AbilityManager.isActive(pyramid), "The ability is still running");
+			helper.assertTrue(pyramid.minedBlocks() > 50, "The pyramid mined only " + pyramid.minedBlocks());
+			helper.assertValueEqual(Backpack.get(player).count(Items.RAW_IRON), pyramid.minedBlocks() * 4L, "raw iron");
+			helper.assertValueEqual(PrismState.get(player).charge(), pyramid.minedBlocks(), "charge");
+			leave(player);
+		});
+	}
+
+	@GameTest
+	public void ravagerOfSomebodyElseIsUseless(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ServerPlayer friend = player(helper);
+		OwnedPickaxes.add(player, RAVAGER);
+		EquipPickaxe.equip(player, RAVAGER.id);
+		ItemStack stack = take(player);
+		friend.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		friend.getInventory().tick();
+		friend.setOnGround(true);
+		helper.assertFalse(AbilityManager.holdsPickaxe(friend), "It digs tunnels for somebody else");
+		helper.assertValueEqual(OreRolls.luck(friend), 1.0, "luck of somebody else");
+		helper.assertValueEqual(ticks(helper, friend, Blocks.STONE), 150, "ticks for stone, as with an empty hand");
+		friend.getInventory().tick();
+		helper.runAfterDelay(12, () -> {
+			helper.assertFalse(OwnedPickaxes.has(friend, RAVAGER), "Holding it makes it theirs");
+			leave(friend);
+			leave(player);
+			helper.succeed();
+		});
+	}
+
+	/** Like a game that keeps the button pressed. */
+	private static int ticks(GameTestHelper helper, ServerPlayer player, Block block) {
+		BlockPos pos = player.blockPosition().offset(1, 1, 0);
+		float progress = block.defaultBlockState().getDestroyProgress(player, helper.getLevel(), pos);
+		return progress <= 0.0F ? Integer.MAX_VALUE : Math.max(1, (int) Math.ceil(1.0F / progress));
+	}
+
+	private static ServerPlayer ravager(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.setItemInHand(InteractionHand.MAIN_HAND, RAVAGER.stack());
+		player.setOnGround(true);
+		return player;
 	}
 
 	private static int reach(ItemStack stack) {

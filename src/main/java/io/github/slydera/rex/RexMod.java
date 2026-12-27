@@ -8,6 +8,7 @@ import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.AdminPanel;
 import io.github.slydera.rex.settings.PlayerChoices;
 import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.smith.Smith;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ public class RexMod implements ModInitializer {
 		Loom.init();
 		OreRolls.init();
 		Caves.init();
+		Smith.init();
 		RexSettings.init();
 		AdminPanel.init();
 		PlayerChoices.init();

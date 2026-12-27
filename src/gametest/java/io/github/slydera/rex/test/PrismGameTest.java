@@ -36,12 +36,10 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -671,13 +669,6 @@ public class PrismGameTest {
 			assertNoDisplays(helper, player);
 			helper.succeed();
 		});
-	}
-
-	@GameTest
-	public void recipeExists(GameTestHelper helper) {
-		helper.assertTrue(helper.getLevel().getServer().getRecipeManager()
-				.byKey(ResourceKey.create(Registries.RECIPE, RexMod.id("prism_of_chaos"))).isPresent(), "The recipe did not load");
-		helper.succeed();
 	}
 
 	private static void runInStone(GameTestHelper helper, Ability ability, int minimum, int earlierShotguns) {

@@ -23,6 +23,7 @@ import io.github.slydera.rex.client.panel.SettingList.Heading;
 import io.github.slydera.rex.client.panel.SettingList.Row;
 import io.github.slydera.rex.client.panel.SettingList.SettingRow;
 import io.github.slydera.rex.client.options.PlayerOptions;
+import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.mine.MineWorld;
@@ -33,6 +34,7 @@ import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
+import io.github.slydera.rex.smith.PickaxeRecipe;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -285,7 +287,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			rows.add(heading("choose_pickaxe"));
 
 			for (Pickaxe choice : Pickaxe.values()) {
-				rows.add(new CardRow(choice.stack(), RexStyle.styled(choice.displayName()), RexStyle.translated("panel.abilities", choice.abilities.size()),
+				rows.add(new CardRow(choice.stack(), RexStyle.styled(choice.displayName()), abilityCount(PickaxesScreen.abilities(choice)),
 						() -> this.countChanged(setting -> Pickaxe.of(setting) == choice), () -> this.show(Tab.ABILITIES, choice)));
 			}
 		}
@@ -310,10 +312,12 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		return rows;
 	}
 
+	/** Below a heading that opens it, unless the pickaxe has nothing else to show. */
 	private void addFolded(List<Row> rows, String section) {
 		List<Setting> settings = Settings.ALL.stream().filter(setting -> Pickaxe.of(setting) == this.pickaxe && setting.section.equals(section)).toList();
-		boolean isOpen = open.equals(section);
-		rows.add(new Heading(RexStyle.translated("panel.section." + section), PLAIN, new Fold(isOpen, () -> this.countChanged(settings::contains), () -> {
+		boolean isOnly = this.pickaxe.sections.size() == 1;
+		boolean isOpen = isOnly || open.equals(section);
+		rows.add(new Heading(RexStyle.translated("panel.section." + section), PLAIN, isOnly ? null : new Fold(isOpen, () -> this.countChanged(settings::contains), () -> {
 			open = isOpen ? "" : section;
 			this.arrange();
 			this.list.reveal(this.pickaxe.sections.indexOf(section));
@@ -359,6 +363,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		return setting.id.startsWith("ore.") ? Ores.byId(setting.id.substring(4)) : null;
 	}
 
+	private static Component abilityCount(int count) {
+		return count == 1 ? RexStyle.translated("panel.ability") : RexStyle.translated("panel.abilities", count);
+	}
+
 	private static ItemStack icon(Setting setting) {
 		Ore ore = ore(setting);
 		return ore == null ? ItemStack.EMPTY : new ItemStack(ore.block());
@@ -382,6 +390,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			}
 
 			rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
+
+			if (PickaxeRecipe.of(owner) != null) {
+				rows.add(new ButtonRow(List.of(button("materials", () -> this.act(AdminPanel.MATERIALS, owner.id, false)))));
+			}
 		}
 
 		rows.add(heading("tools_cave"));

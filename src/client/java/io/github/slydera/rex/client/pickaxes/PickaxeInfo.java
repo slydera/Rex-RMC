@@ -7,7 +7,6 @@ import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -89,26 +88,8 @@ final class PickaxeInfo extends AbstractScrollArea {
 		this.refreshScrollAmount();
 	}
 
-	private static Component rarity(double chance) {
-		if (chance <= 0.0) {
-			return Component.translatable("gui.rex.panel.value.never");
-		}
-
-		double blocks = 1.0 / chance;
-		return Component.translatable("gui.rex.panel.value.rarity", Setting.number(Math.round(blocks * 10.0) / 10.0));
-	}
-
 	private Component when(PickaxePage.When when) {
-		return switch (when) {
-			case PickaxePage.Mining mining -> {
-				double chance = this.page.chance(mining, this.values);
-				yield chance > 0.0 ? Component.translatable("gui.rex.pickaxes.proc", rarity(chance)) : rarity(chance);
-			}
-			case PickaxePage.Every every -> this.values.on(every.times())
-					? Component.translatable("gui.rex.pickaxes.every." + every.key(), every.times().format(this.values.get(every.times())))
-					: Component.translatable("gui.rex.panel.value.never");
-			case PickaxePage.Key key -> Component.translatable("gui.rex.pickaxes.press", Component.keybind(key.key()));
-		};
+		return this.page.when(when, this.values);
 	}
 
 	/** Text in smaller letters than usual, in as many lines as it needs. */
@@ -189,7 +170,8 @@ final class PickaxeInfo extends AbstractScrollArea {
 
 		Luck(Component value) {
 			this.value = RexStyle.styled(value);
-			this.lines = PickaxeInfo.this.split(Component.translatable("gui.rex.pickaxes.stat.luck.about"), PickaxeInfo.this.contentWidth() - PAD * 2);
+			String about = PickaxeInfo.this.values.get(PickaxeInfo.this.page.luck()) < 1.0 ? "gui.rex.pickaxes.stat.luck.less" : "gui.rex.pickaxes.stat.luck.about";
+			this.lines = PickaxeInfo.this.split(Component.translatable(about), PickaxeInfo.this.contentWidth() - PAD * 2);
 		}
 
 		private int headHeight() {
@@ -314,7 +296,7 @@ final class PickaxeInfo extends AbstractScrollArea {
 			int pictureX = x + PAD - 1;
 			int pictureY = y + 4;
 			RexStyle.box(graphics, pictureX, pictureY, PICTURE, PICTURE, accent, 0xFF0B0714, ARGB.srgbLerp(0.18F, 0xFF0B0714, accent));
-			ModelView.draw(graphics, pictureX + 1, pictureY + 1, PICTURE - 2, PICTURE - 2, PICTURE - 2, AbilityModels.now(this.power.model()));
+			ModelView.draw(graphics, pictureX + 1, pictureY + 1, PICTURE - 2, PICTURE - 2, PICTURE - 2, false, AbilityModels.now(this.power.model()));
 
 			int middle = (this.headHeight() - 13 - this.chipsHeight) / 2;
 			int textWidth = width - this.textX() - 4;
