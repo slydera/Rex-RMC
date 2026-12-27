@@ -68,6 +68,13 @@ public final class MineHud {
 		}
 	}
 
+	/** Whether the player was in this mine when it was last made new. */
+	static boolean canGoBack() {
+		Minecraft client = Minecraft.getInstance();
+		MineWorld world = client.level == null ? null : MineWorld.of(client.level);
+		return world != null && status != null && status.canGoBack() && status.world().equals(world.id);
+	}
+
 	/** Where there is room below the panel, or at the top without one. */
 	public static int bottom(Minecraft client) {
 		return client.level != null && MineWorld.of(client.level) != null && Option.MINE_PANEL.isOn() ? TOP + HEIGHT + 2 : TOP;

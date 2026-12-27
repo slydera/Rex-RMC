@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.client.mine.BoardButtons;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.mine.MineWorld;
@@ -55,7 +56,7 @@ final class BlockName {
 
 		long now = Util.getMillis();
 
-		if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+		if (client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && !BoardButtons.isTargeted()) {
 			BlockState state = client.level.getBlockState(hit.getBlockPos());
 
 			if (!state.isAir()) {

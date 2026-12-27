@@ -278,6 +278,7 @@
 	"gui.rex.board.title": "Teleportation Board",
 	"gui.rex.board.back": "Back to pre-reset location",
 	"gui.rex.board.layer": "%s Layer",
+	"gui.rex.board.button": "%s\nLayer",
 	"gui.rex.board.depth": "%s m deep",
 	"gui.rex.board.returned": "Back to where you were",
 	"message.rex.board.resetting": "The mine is being made new. Try again in a moment.",
