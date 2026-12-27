@@ -5,7 +5,7 @@ import io.github.slydera.rex.mine.MineBlocks;
 import io.github.slydera.rex.mine.MinePayloads;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.mine.TeleportBoard;
-import io.github.slydera.rex.mine.TeleportBoardBlock;
+import io.github.slydera.rex.mine.TeleportBoardPartBlock;
 import io.github.slydera.rex.mine.TeleportBoardBlockEntity;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -60,7 +60,7 @@ public final class BoardButtons {
 		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
 			Minecraft client = Minecraft.getInstance();
 			// The board's own blocks don't look like what they are
-			return client.player.isShiftKeyDown() || !(client.level.getBlockState(outline.pos()).getBlock() instanceof TeleportBoardBlock) && !isTargeted();
+			return client.player.isShiftKeyDown() || !(client.level.getBlockState(outline.pos()).getBlock() instanceof TeleportBoardPartBlock) && !isTargeted();
 		});
 	}
 

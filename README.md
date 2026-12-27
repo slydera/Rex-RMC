@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Teleportation Board** that takes you to any of its layers, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -151,6 +151,20 @@ The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/
 - Falling off the island puts you back at the spawn, unhurt.
 - The islands also appear in worlds that you made before you had the mod.
 
+### The Teleportation Board
+
+![The Teleportation Board beside the entrance of the mine](docs/teleport_board.png)
+
+It stands right of the entrance of the World Tree and has a button for each layer, with its rock and its name. **Look at a button and click**, left or right, with anything in your hand and from up to 9 blocks away. You arrive somewhere in the middle of that layer, in a room of 3x3x3 blocks in rock where nobody has dug yet. It is a new one each time. *Teleport to surface* in the [settings](#the-settings) or `/mine join` brings you back up.
+
+**Back to pre-reset location** takes you to where you were in the mine when it was last made new, so that you can go on there. You get a room there too, as the tunnels are gone. The button is grey as long as there is no such place.
+
+- The rock around a new room is never ore by itself. Ores are rolled as soon as you mine, as everywhere else, so teleporting over and over finds nothing. A room doesn't count towards the mine's capacity.
+- The [admin panel](#the-admin-panel) has the size of the rooms (*Mine* page), and the [settings](#the-settings) a switch for the sounds.
+- Builders in creative mode can break it like any block while they sneak.
+
+The frame is modelled in Blender by [`art/teleport_board/build.py`](art/teleport_board/build.py), and its place on the island is in [`art/natura/teleport_board.py`](art/natura/teleport_board.py). [`TeleportBoard.java`](src/main/java/io/github/slydera/rex/mine/TeleportBoard.java) says which button is where, [`BoardRenderer.java`](src/client/java/io/github/slydera/rex/client/mine/BoardRenderer.java) draws them, and [`MineRooms.java`](src/main/java/io/github/slydera/rex/mine/MineRooms.java) makes the rooms.
+
 ### Pickaxes in the mines
 
 In the mine worlds this holds for every pickaxe, also for Minecraft's own ones. Outside it is as it always was.
@@ -253,7 +267,7 @@ Press **B** (changeable in Controls) or type `/rex settings`. They are for every
   - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
   - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
   - *Tunnel mining*.
-- **Sounds:** each kind has its own switch: the [music of Natura](#the-music-of-natura), breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, the blacksmith, night vision and the backpack.
+- **Sounds:** each kind has its own switch: the [music of Natura](#the-music-of-natura), breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Teleportation Board, the Worldloom and gates, the blacksmith, night vision and the backpack.
 - **Visuals:** the particles of blocks, the swing of your arm, the pinned recipe, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle. Without the swing, your arm and what you hold stay still while you mine, hit or place something. Other players still see it move. Next to the pinned recipe are the two keys that turn its pages: click one to choose another key.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
 
@@ -293,7 +307,7 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the Teleportation Board, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
 - With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs

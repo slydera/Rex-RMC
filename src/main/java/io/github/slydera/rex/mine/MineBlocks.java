@@ -1,5 +1,7 @@
 package io.github.slydera.rex.mine;
 
+import java.util.function.Function;
+
 import io.github.slydera.rex.RexMod;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.BlockPos;
@@ -26,9 +28,9 @@ public final class MineBlocks {
 			.noCollision().noOcclusion().noLootTable().noTerrainParticles().strength(-1.0F, 3600000.0F));
 
 	/** Draws the whole Teleportation Board, and stands in the middle of its lowest row. */
-	public static final Block TELEPORT_BOARD = board("teleport_board", true);
+	public static final Block TELEPORT_BOARD = board("teleport_board", TeleportBoardBlock::new);
 	/** The rest of it, which can only be bumped into. */
-	public static final Block TELEPORT_BOARD_PART = board("teleport_board_part", false);
+	public static final Block TELEPORT_BOARD_PART = board("teleport_board_part", TeleportBoardPartBlock::new);
 	public static final BlockEntityType<TeleportBoardBlockEntity> TELEPORT_BOARD_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, RexMod.id("teleport_board"),
 			FabricBlockEntityTypeBuilder.create(TeleportBoardBlockEntity::new, TELEPORT_BOARD).build());
 
@@ -39,8 +41,8 @@ public final class MineBlocks {
 		// Loads the class, which registers the blocks
 	}
 
-	private static Block board(String name, boolean middle) {
-		return Blocks.register(ResourceKey.create(Registries.BLOCK, RexMod.id(name)), properties -> new TeleportBoardBlock(middle, properties),
+	private static Block board(String name, Function<BlockBehaviour.Properties, Block> factory) {
+		return Blocks.register(ResourceKey.create(Registries.BLOCK, RexMod.id(name)), factory,
 				BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.WOOD).noOcclusion().noLootTable().lightLevel(state -> 7));
 	}
 

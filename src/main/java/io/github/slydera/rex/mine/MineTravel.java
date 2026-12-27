@@ -56,6 +56,8 @@ public final class MineTravel {
 
 	/** Below every island. */
 	private static final int VOID_DEPTH = 6;
+	/** Whoever falls off an island doesn't have to wait until they are past all of it. */
+	private static final double LONGEST_FALL = 600.0;
 	private static final int MAX_NAMES = 12;
 	private static final Style TITLE_FONT = Style.EMPTY.withFont(new FontDescription.Resource(RexMod.id("backpack")));
 	private static final int RESET_COLOR = 0xB79BFF;
@@ -206,7 +208,9 @@ public final class MineTravel {
 				continue;
 			}
 
-			if (player.getY() < world.blueprint().minY() + VOID_DEPTH && canTravel(player) && !player.isSpectator() && !player.getAbilities().flying) {
+			boolean isLost = player.getY() < world.blueprint().minY() + VOID_DEPTH || player.fallDistance > LONGEST_FALL && EndlessRock.isOutside(player.level(), player);
+
+			if (isLost && canTravel(player) && !player.isSpectator() && !player.getAbilities().flying) {
 				toSpawn(player, player.level(), world);
 			}
 

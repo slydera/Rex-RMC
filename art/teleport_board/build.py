@@ -274,7 +274,7 @@ JEWELS = [(0, EMBLEM.y - .06, EMBLEM.z + .1, .11, .11)] + [(s * x, y, z, w, h) f
 
 def build_bloom():
     """Light that fades out around the strips and the emblem. It stays off the middle of the screen, where the text is."""
-    shine = Crisp("shine", "translucent")
+    shine = Crisp("shine", "translucent", tinted=True)
     color = (70, 255, 120)
 
     def fade(points, near, far):
