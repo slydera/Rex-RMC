@@ -26,7 +26,6 @@ import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
-import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
 import io.github.slydera.rex.ore.OreFinds;
@@ -103,7 +102,7 @@ public class OreGameTest {
 		}
 
 		for (int layer = 0; layer < WORLD.layers(); layer++) {
-			BlockState rock = WORLD.blueprint().rock(WORLD.blueprint().layerTop() - layer * 64 - 32);
+			BlockState rock = WORLD.blueprint().rock(MineGameTest.middleOf(layer));
 			helper.assertValueEqual(WORLD.blueprint().layerOf(rock), layer, "layer of " + rock);
 			helper.assertValueEqual(OreTier.of(rock.getBlock().asItem()), OreTier.LAYER, "tier of " + rock);
 
@@ -388,8 +387,7 @@ public class OreGameTest {
 
 	/** In the middle of a layer, where nothing was ever dug, also not by an earlier run. */
 	static BlockPos farAway(ServerLevel level, int layer) {
-		WorldBlueprint blueprint = WORLD.blueprint();
-		return new BlockPos(5000 + 64 * level.getRandom().nextInt(10_000), Math.min(blueprint.layerTop() - layer * 64 - 32, blueprint.rockTop() - 8), 5000);
+		return new BlockPos(5000 + 64 * level.getRandom().nextInt(10_000), MineGameTest.middleOf(layer), 5000);
 	}
 
 	/** Makes a room for the player in rock that nobody has seen. */

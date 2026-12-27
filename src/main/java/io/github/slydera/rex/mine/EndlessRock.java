@@ -43,6 +43,24 @@ public final class EndlessRock {
 		}
 	}
 
+	/** Makes the rock around a player who is about to come to this place, and all of it from one corner to the other. */
+	static void surround(ServerLevel level, WorldBlueprint blueprint, BlockPos pos, BlockPos from, BlockPos to) {
+		// Only chunks that are there get rock
+		for (int x = SectionPos.blockToSectionCoord(pos.getX() - AROUND_PLAYERS); x <= SectionPos.blockToSectionCoord(pos.getX() + AROUND_PLAYERS); x++) {
+			for (int z = SectionPos.blockToSectionCoord(pos.getZ() - AROUND_PLAYERS); z <= SectionPos.blockToSectionCoord(pos.getZ() + AROUND_PLAYERS); z++) {
+				level.getChunk(x, z);
+			}
+		}
+
+		fill(level, blueprint, pos, AROUND_PLAYERS);
+
+		for (BlockPos other : BlockPos.betweenClosed(from, to)) {
+			if (other.getY() >= blueprint.rockBottom() && other.getY() <= blueprint.rockTop() && isMissing(level, other)) {
+				level.setBlock(other, blueprint.rock(other.getY()), QUIETLY);
+			}
+		}
+	}
+
 	static void tick(ServerLevel level, MineWorld world) {
 		for (ServerPlayer player : level.players()) {
 			BlockPos pos = player.blockPosition();

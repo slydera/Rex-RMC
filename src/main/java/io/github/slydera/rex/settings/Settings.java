@@ -17,6 +17,7 @@ import io.github.slydera.rex.cave.CaveVeins;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MinePickaxes;
+import io.github.slydera.rex.mine.MineRooms;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreTable;
@@ -132,6 +133,8 @@ public final class Settings {
 	public static final Setting RECIPE_AMOUNTS = times("smith.amounts", Page.MINE, "smith", 1.0, 100.0);
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
+	/** How wide and high the room is that waits for players who come with the Teleportation Board. */
+	public static final Setting ROOM = number("mine.room", Page.MINE, "mine", MineRooms.SIZE, 3, 15);
 	public static final Setting RESET_BEEP = toggle("mine.reset_beep", Page.MINE, "mine", true);
 	// What players hear. RexSounds plays them
 	public static final Setting SOUND_ABILITIES = toggle("sounds.abilities", Page.MINE, "sounds", true);
@@ -140,6 +143,7 @@ public final class Settings {
 	public static final Setting SOUND_CAVES = toggle("sounds.caves", Page.MINE, "sounds", true);
 	public static final Setting SOUND_JUMP = toggle("sounds.double_jump", Page.MINE, "sounds", true);
 	public static final Setting SOUND_WELCOME = toggle("sounds.welcome", Page.MINE, "sounds", true);
+	public static final Setting SOUND_BOARD = toggle("sounds.board", Page.MINE, "sounds", true);
 	public static final Setting SOUND_GATES = toggle("sounds.gates", Page.MINE, "sounds", true);
 	public static final Setting SOUND_SMITH = toggle("sounds.smith", Page.MINE, "sounds", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);

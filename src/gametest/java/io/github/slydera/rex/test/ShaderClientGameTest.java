@@ -34,7 +34,7 @@ import net.minecraft.world.level.block.Blocks;
  */
 public class ShaderClientGameTest implements FabricClientGameTest {
 	private static final MineWorld WORLD = MineWorld.NATURA;
-	private static final String PACK = System.getProperty("rex.shaders", "");
+	static final String PACK = System.getProperty("rex.shaders", "");
 	private static final List<String> SHOWN = Arrays.asList(System.getProperty("rex.ores", "").split(","));
 	private static final int PER_PICTURE = 3;
 
@@ -99,7 +99,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 
 	private static void room(ClientGameTestContext context, TestServerContext server, int number, List<Ore> ores) {
 		int layer = ores.getFirst().layers().getFirst();
-		BlockPos corner = new BlockPos(1000 + number * 40, WORLD.blueprint().layerTop() - layer * 64 - 32, 0);
+		BlockPos corner = new BlockPos(1000 + number * 40, MineGameTest.middleOf(layer), 0);
 		server.runOnServer(minecraft -> {
 			ServerLevel level = minecraft.getLevel(WORLD.level);
 
@@ -143,7 +143,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		context.takeScreenshot("shaders_behind_things_off");
 	}
 
-	private static void copyPack() {
+	static void copyPack() {
 		Path pack = Path.of(PACK);
 
 		try {
@@ -154,7 +154,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void shaders(ClientGameTestContext context, boolean on) {
+	static void shaders(ClientGameTestContext context, boolean on) {
 		context.runOnClient(c -> {
 			Iris.getIrisConfig().setShaderPackName(Path.of(PACK).getFileName().toString());
 			IrisApi.getInstance().getConfig().setShadersEnabledAndApply(on);

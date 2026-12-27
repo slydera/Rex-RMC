@@ -337,16 +337,17 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 
 		// A page that the player chose stays until they get to another layer
 		int top = MineWorld.NATURA.blueprint().layerTop();
-		inTheRock(context, server, top - 64 - 20);
+		int second = top - MineWorld.NATURA.blueprint().layerHeight();
+		inTheRock(context, server, second - 20);
 		shows(context, basalt);
 		context.takeScreenshot("smith_panel_in_basalt");
 		press(context, InputConstants.KEY_RIGHT);
 		shows(context, stone);
-		inTheRock(context, server, top - 64 - 30);
+		inTheRock(context, server, second - 30);
 		shows(context, stone);
 		inTheRock(context, server, top - 20);
 		shows(context, stone);
-		inTheRock(context, server, top - 64 - 20);
+		inTheRock(context, server, second - 20);
 		shows(context, basalt);
 		inTheRock(context, server, top - 20);
 		shows(context, stone);

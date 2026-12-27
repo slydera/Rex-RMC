@@ -56,6 +56,8 @@ public final class MineTravel {
 
 	/** Below every island. */
 	private static final int VOID_DEPTH = 6;
+	/** Whoever falls off an island doesn't have to wait until they are past all of it. */
+	private static final double LONGEST_FALL = 600.0;
 	private static final int MAX_NAMES = 12;
 	private static final Style TITLE_FONT = Style.EMPTY.withFont(new FontDescription.Resource(RexMod.id("backpack")));
 	private static final int RESET_COLOR = 0xB79BFF;
@@ -155,7 +157,7 @@ public final class MineTravel {
 		return true;
 	}
 
-	private static boolean canTravel(ServerPlayer player) {
+	static boolean canTravel(ServerPlayer player) {
 		return player.isAlive() && !player.isRemoved() && !player.hasDisconnected() && !player.isChangingDimension();
 	}
 
@@ -174,7 +176,7 @@ public final class MineTravel {
 		travel(player, new TeleportTransition(level, world.spawn, Vec3.ZERO, world.spawnYaw, world.spawnPitch, TeleportTransition.DO_NOTHING));
 	}
 
-	private static void travel(ServerPlayer player, TeleportTransition transition) {
+	static void travel(ServerPlayer player, TeleportTransition transition) {
 		if (player.isSleeping()) {
 			player.stopSleepInBed(true, true);
 		}
@@ -206,7 +208,9 @@ public final class MineTravel {
 				continue;
 			}
 
-			if (player.getY() < world.blueprint().minY() + VOID_DEPTH && canTravel(player) && !player.isSpectator() && !player.getAbilities().flying) {
+			boolean isLost = player.getY() < world.blueprint().minY() + VOID_DEPTH || player.fallDistance > LONGEST_FALL && EndlessRock.isOutside(player.level(), player);
+
+			if (isLost && canTravel(player) && !player.isSpectator() && !player.getAbilities().flying) {
 				toSpawn(player, player.level(), world);
 			}
 
@@ -249,7 +253,7 @@ public final class MineTravel {
 		RexSounds.play(player, Settings.RESET_BEEP, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
 	}
 
-	private static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {
+	static void title(ServerPlayer player, Component title, Component subtitle, int subtitleColor) {
 		player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
 		player.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty().withStyle(TITLE_FONT.withColor(subtitleColor)).append(subtitle)));
 		player.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(TITLE_FONT)));

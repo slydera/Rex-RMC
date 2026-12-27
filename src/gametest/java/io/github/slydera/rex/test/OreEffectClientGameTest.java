@@ -77,7 +77,7 @@ public class OreEffectClientGameTest implements FabricClientGameTest {
 
 	/** From the middle of its first layer. */
 	private static BlockState rock(Ore ore) {
-		return WORLD.blueprint().rock(WORLD.blueprint().layerTop() - 64 * ore.layers().getFirst() - 32);
+		return WORLD.blueprint().rock(MineGameTest.middleOf(ore.layers().getFirst()));
 	}
 
 	/** 144 ores in view, more than a player finds. */

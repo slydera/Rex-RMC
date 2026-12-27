@@ -125,7 +125,7 @@ public class OreClientGameTest implements FabricClientGameTest {
 		context.runOnClient(c -> c.options.fov().set(70));
 
 		for (int layer : TUNNELS) {
-			BlockPos start = new BlockPos(1000 + 200 * layer, Math.min(WORLD.blueprint().layerTop() - layer * 64 - 32, WORLD.blueprint().rockTop() - 8), 0);
+			BlockPos start = new BlockPos(1000 + 200 * layer, MineGameTest.middleOf(layer), 0);
 			server.runOnServer(minecraft -> {
 				ServerLevel level = minecraft.getLevel(WORLD.level);
 				level.getChunk(start);
