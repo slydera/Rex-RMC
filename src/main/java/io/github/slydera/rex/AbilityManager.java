@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
@@ -31,10 +32,18 @@ public final class AbilityManager {
 	static void init() {
 		PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer serverPlayer && !BlockMiner.isMining() && holdsPickaxe(serverPlayer)) {
-				Chaotization.charge(serverPlayer);
+				Pickaxe pickaxe = Pickaxe.of(serverPlayer.getMainHandItem());
+
+				if (pickaxe.charges) {
+					Chaotization.charge(serverPlayer);
+				}
+
 				TunnelMining.mineExtraBlocks(serverPlayer, pos, serverPlayer.getMainHandItem());
 				rollAbilities(serverPlayer, pos);
-				chaosExtraBlock(serverPlayer, pos, serverPlayer.getMainHandItem());
+
+				if (pickaxe.charges) {
+					chaosExtraBlock(serverPlayer, pos, serverPlayer.getMainHandItem());
+				}
 			}
 		});
 		ServerTickEvents.END_SERVER_TICK.register(AbilityManager::tick);
@@ -46,9 +55,14 @@ public final class AbilityManager {
 		});
 	}
 
-	/** One that works for them. */
+	/** Any of the mod's, as long as it works for them. */
 	public static boolean holdsPickaxe(ServerPlayer player) {
-		return player.getMainHandItem().is(RexItems.PRISM_OF_CHAOS) && PickaxeBond.works(player, player.getMainHandItem());
+		return PickaxeBond.works(player, player.getMainHandItem());
+	}
+
+	/** This one, and it works for them. */
+	static boolean holds(ServerPlayer player, Pickaxe pickaxe) {
+		return Pickaxe.of(player.getMainHandItem()) == pickaxe && holdsPickaxe(player);
 	}
 
 	static ActiveEffect add(ActiveEffect effect) {
@@ -81,12 +95,14 @@ public final class AbilityManager {
 		});
 	}
 
-	/** Each ability has its own independent chance. */
+	/** Each ability of the pickaxe in the player's hand has its own independent chance. */
 	private static void rollAbilities(ServerPlayer player, BlockPos pos) {
 		SettingValues settings = RexSettings.of(player);
+		Pickaxe pickaxe = Pickaxe.of(player.getMainHandItem());
 
 		for (Ability ability : Ability.values()) {
-			if (player.getRandom().nextDouble() < settings.chance(ability.chance) * settings.get(Settings.ABILITY_RATE)
+			if (pickaxe != null && pickaxe.abilities.contains(ability.id)
+					&& player.getRandom().nextDouble() < settings.chance(ability.chance) * settings.get(Settings.ABILITY_RATE)
 					&& runningAbilities(player) < settings.whole(Settings.MAX_ABILITIES)) {
 				ability.start(player, pos);
 			}
@@ -134,7 +150,13 @@ public final class AbilityManager {
 
 		minedThisTick++;
 		MINED_THIS_TICK.merge(player, 1, Integer::sum);
-		Chaotization.charge(player);
+
+		Pickaxe pickaxe = Pickaxe.of(tool);
+
+		if (pickaxe == null || pickaxe.charges) {
+			Chaotization.charge(player);
+		}
+
 		return true;
 	}
 

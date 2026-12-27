@@ -8,8 +8,7 @@ import java.util.Map;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.OreRolls;
-import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.Settings;
+import io.github.slydera.rex.settings.Pickaxe;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
@@ -73,7 +72,7 @@ public final class BlockMiner {
 		// Tall plants roll their loot before the block is gone, other blocks after it
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (player instanceof ServerPlayer serverPlayer && !mining) {
-				vanillaDrops = new VanillaDrops(serverPlayer, pos.immutable(), level.getGameTime(), 1.0, AbilityManager.holdsPickaxe(serverPlayer));
+				vanillaDrops = new VanillaDrops(serverPlayer, pos.immutable(), level.getGameTime(), Pickaxe.luck(serverPlayer, serverPlayer.getMainHandItem()), AbilityManager.holdsPickaxe(serverPlayer));
 			}
 
 			return true;
@@ -124,10 +123,10 @@ public final class BlockMiner {
 	/**
 	 * Mines one block for the player.
 	 *
-	 * @param luck the ability's luck; the pickaxe's own is added here
+	 * @param abilityLuck the ability's luck; that of the tool is added here
 	 * @return whether the block was broken
 	 */
-	static boolean mine(ServerPlayer player, BlockPos target, ItemStack tool, double luck) {
+	static boolean mine(ServerPlayer player, BlockPos target, ItemStack tool, double abilityLuck) {
 		if (mining) {
 			return false;
 		}
@@ -144,8 +143,9 @@ public final class BlockMiner {
 			return false;
 		}
 
-		miningLuck = RexSettings.of(player).get(Settings.PICKAXE_LUCK) * luck;
-		OreRolls.beforeMining(player, pos, miningLuck);
+		double luck = Pickaxe.luck(player, tool) * abilityLuck;
+		miningLuck = luck;
+		OreRolls.beforeMining(player, pos, luck);
 		BlockState state = level.getBlockState(pos);
 		mining = true;
 
@@ -199,7 +199,7 @@ public final class BlockMiner {
 	private static void dropLoot(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool, double luck) {
 		if (level.getGameRules().get(GameRules.BLOCK_DROPS)) {
 			for (ItemStack drop : Block.getDrops(state, level, pos, null, player, tool)) {
-				collect(player, luckyDrop(player, level, state, drop, luck));
+				collect(player, luckyDrop(level, state, drop, luck));
 			}
 		}
 
@@ -208,7 +208,7 @@ public final class BlockMiner {
 		state.spawnAfterBreak(level, ore ? player.blockPosition() : pos, tool, true);
 	}
 
-	/** Announces that vanilla code is about to roll the loot of a block that the pickaxe broke. */
+	/** Announces that vanilla code is about to roll the loot of a block that the pickaxe broke. @param luck of the pickaxe and the ability together */
 	static void expectVanillaDrops(ServerPlayer player, BlockPos pos, double luck) {
 		vanillaDrops = new VanillaDrops(player, pos.immutable(), player.level().getGameTime(), luck, true);
 	}
@@ -237,18 +237,18 @@ public final class BlockMiner {
 		}
 
 		for (ItemStack drop : drops) {
-			collect(expected.player(), luckyDrop(expected.player(), level, state, drop, expected.luck()));
+			collect(expected.player(), luckyDrop(level, state, drop, expected.luck()));
 		}
 
 		drops.clear();
 	}
 
 	/** In the mines luck helps to find ores instead, and one block is one ore. */
-	private static ItemStack luckyDrop(ServerPlayer player, ServerLevel level, BlockState state, ItemStack drop, double luck) {
-		return MineWorld.of(level) == null ? applyLuck(state, drop, RexSettings.of(player).get(Settings.PICKAXE_LUCK) * luck, level.getRandom()) : drop;
+	private static ItemStack luckyDrop(ServerLevel level, BlockState state, ItemStack drop, double luck) {
+		return MineWorld.of(level) == null ? applyLuck(state, drop, luck, level.getRandom()) : drop;
 	}
 
-	/** Multiplies ore drops by the luck, the pickaxe's own included. The fractional part is an extra item by chance. */
+	/** Multiplies ore drops by the luck, the pickaxe's own included. The fractional part is an extra item by chance. Bad luck never takes the last one. */
 	public static ItemStack applyLuck(BlockState state, ItemStack drop, double luck, RandomSource random) {
 		if (!state.is(ConventionalBlockTags.ORES) || !PrismConfig.LUCK_ON_SELF_DROPS && drop.is(state.getBlock().asItem())) {
 			return drop;
@@ -259,6 +259,10 @@ public final class BlockMiner {
 
 		if (random.nextDouble() < expected - count) {
 			count++;
+		}
+
+		if (luck > 0.0) {
+			count = Math.max(count, 1);
 		}
 
 		return drop.copyWithCount(count);

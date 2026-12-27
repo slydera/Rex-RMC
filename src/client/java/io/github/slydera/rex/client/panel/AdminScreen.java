@@ -33,6 +33,7 @@ import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
+import io.github.slydera.rex.smith.PickaxeRecipe;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -382,6 +383,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			}
 
 			rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
+
+			if (PickaxeRecipe.of(owner) != null) {
+				rows.add(new ButtonRow(List.of(button("materials", () -> this.act(AdminPanel.MATERIALS, owner.id, false)))));
+			}
 		}
 
 		rows.add(heading("tools_cave"));

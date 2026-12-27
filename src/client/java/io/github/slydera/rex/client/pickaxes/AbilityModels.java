@@ -80,6 +80,9 @@ final class AbilityModels {
 		pose.popPose();
 	};
 
+	static final Model TUNNEL = (pose, collector, seconds) -> {
+	};
+
 	static final Model CHAOTIZATION = (pose, collector, seconds) -> {
 		upright(pose, collector, "prism", WHITE, 0.0F, 0.0F, 0.0F, 0.85F, 0.85F, seconds * 60.0F);
 

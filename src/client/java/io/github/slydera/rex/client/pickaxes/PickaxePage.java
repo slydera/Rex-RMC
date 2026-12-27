@@ -10,6 +10,7 @@ import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What the pickaxes menu says about a pickaxe. Its texts are {@code pickaxe.rex.<id>.about} and {@code pickaxe.rex.<id>.get},
@@ -18,9 +19,9 @@ import net.minecraft.network.chat.Component;
  *
  * @param rgb   the colour of the light around it
  * @param luck  its own, which multiplies with that of each ability
- * @param rate  how much more often its abilities go off
+ * @param rate  how much more often its abilities go off, or null if none of them needs luck
  */
-record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, List<Power> powers) {
+record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rate, List<Power> powers) {
 	/**
 	 * An ability.
 	 *
@@ -50,6 +51,10 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, List<Po
 	record Every(Setting times, String key) implements When {
 	}
 
+	/** Every single block does. */
+	record Always() implements When {
+	}
+
 	/** The player does, once it is charged. */
 	record Key(String key) implements When {
 	}
@@ -76,6 +81,8 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, List<Po
 					new Power("chaotization", 0xFF4BD8, new Key(Chaotization.KEY), Luck.NONE, AbilityModels.CHAOTIZATION,
 							List.of(shown(Settings.CHARGE_MIN), shown(Settings.CHARGE_MAX), values -> Component.keybind(Chaotization.KEY), number(Settings.CHAOS_MIN),
 									number(Settings.CHAOS_MAX), number(Settings.CHAOS_SPEED), shown(Settings.CHAOS_EXTRA)))));
+			case STONE_RAVAGER -> new PickaxePage(pickaxe, 0x6F7FB0, Settings.RAVAGER_LUCK, null, List.of(
+					new Power("tunnel", 0x8FA3D8, new Always(), Luck.NONE, AbilityModels.TUNNEL, List.of())));
 		};
 	}
 
@@ -91,6 +98,6 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, Setting rate, List<Po
 
 	/** How likely a block that is mined by hand sets this ability off, from 0 to 1. */
 	double chance(Mining mining, SettingValues values) {
-		return Math.min(1.0, values.chance(mining.rarity) * values.get(this.rate));
+		return Math.min(1.0, values.chance(mining.rarity) * (this.rate == null ? 1.0 : values.get(this.rate)));
 	}
 }

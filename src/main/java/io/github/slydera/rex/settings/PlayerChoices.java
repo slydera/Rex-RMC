@@ -22,7 +22,7 @@ public final class PlayerChoices {
 	public static final List<Setting> ALL = List.of(
 			Settings.TUNNEL, Settings.ISLAND_FAST, Settings.ISLAND_JUMPS,
 			Settings.CAVE_MESSAGES, Settings.TELL_SURREAL, Settings.TELL_MYTHIC,
-			Settings.SOUND_ABILITIES, Settings.SOUND_UNCOVERED, Settings.SOUND_MINED, Settings.SOUND_CAVES, Settings.SOUND_JUMP, Settings.SOUND_WELCOME, Settings.SOUND_GATES, Settings.RESET_BEEP);
+			Settings.SOUND_ABILITIES, Settings.SOUND_UNCOVERED, Settings.SOUND_MINED, Settings.SOUND_CAVES, Settings.SOUND_JUMP, Settings.SOUND_WELCOME, Settings.SOUND_GATES, Settings.SOUND_SMITH, Settings.RESET_BEEP);
 
 	/** To the client: open the settings. */
 	public record Open() implements CustomPacketPayload {

@@ -9,6 +9,7 @@ import java.util.Map;
 
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.PrismConfig;
+import io.github.slydera.rex.StoneRavagerItem;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
@@ -41,7 +42,6 @@ public final class Settings {
 	public static final Setting ABILITY_RATE = times("abilities.rate", Page.ABILITIES, "prism", 1.0, 100.0);
 	public static final Setting PICKAXE_LUCK = times("pickaxe.luck", Page.ABILITIES, "prism", PrismConfig.PICKAXE_LUCK, 1000.0);
 	public static final Setting PICKAXE_REACH = add("pickaxe.reach", Page.ABILITIES, "prism", Kind.TIMES, 1.0 + PrismConfig.REACH_BONUS, 1.0, 10.0);
-	public static final Setting TUNNEL = toggle("pickaxe.tunnel", Page.ABILITIES, "prism", true);
 
 	public static final Setting REFRACTION_CHANCE = rarity("refraction.chance", Page.ABILITIES, "refraction", PrismConfig.REFRACTION_CHANCE);
 	public static final Setting REFRACTION_LUCK = times("refraction.luck", Page.ABILITIES, "refraction", PrismConfig.REFRACTION_LUCK, 1000.0);
@@ -84,6 +84,12 @@ public final class Settings {
 	public static final Setting PENALTY_MAX = number("chaos.penalty_max", Page.ABILITIES, "chaos", PrismConfig.CHAOS_PENALTY_MAX, 0, 1_000_000);
 	public static final Setting TRAP_TIME = seconds("chaos.trap", Page.ABILITIES, "chaos", PrismConfig.TRAP_TICKS, 0.0, 60.0);
 
+	// The Stone Ravager
+	public static final Setting RAVAGER_LUCK = times("ravager.luck", Page.ABILITIES, "ravager", StoneRavagerItem.LUCK, 1000.0);
+	public static final Setting RAVAGER_SPEED = add("ravager.speed", Page.ABILITIES, "ravager", Kind.TIMES, 1.0, 0.1, 20.0);
+
+	// All pickaxes
+	public static final Setting TUNNEL = toggle("pickaxe.tunnel", Page.ABILITIES, "tunnel", true);
 	public static final Setting MAX_ABILITIES = number("limits.abilities", Page.ABILITIES, "limits", PrismConfig.MAX_ACTIVE_ABILITIES, 1, 50);
 	public static final Setting MAX_BLOCKS = number("limits.blocks", Page.ABILITIES, "limits", PrismConfig.MAX_BLOCKS_PER_TICK, 10, 5000);
 	public static final Setting MAX_BLOCKS_SERVER = forEveryone("limits.server", Page.ABILITIES, "limits", PrismConfig.MAX_BLOCKS_PER_TICK_SERVER, 10, 20_000);
@@ -115,6 +121,8 @@ public final class Settings {
 	public static final Setting NEEDS_GATE = toggle("gates.needed", Page.MINE, "gates", true);
 	/** Whether players can also go through gates that others have opened. */
 	public static final Setting SHARED_GATES = toggle("gates.shared", Page.MINE, "gates", true);
+	/** Of everything in the blacksmith's recipes. */
+	public static final Setting RECIPE_AMOUNTS = times("smith.amounts", Page.MINE, "smith", 1.0, 100.0);
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
 	public static final Setting RESET_BEEP = toggle("mine.reset_beep", Page.MINE, "mine", true);
@@ -126,6 +134,7 @@ public final class Settings {
 	public static final Setting SOUND_JUMP = toggle("sounds.double_jump", Page.MINE, "sounds", true);
 	public static final Setting SOUND_WELCOME = toggle("sounds.welcome", Page.MINE, "sounds", true);
 	public static final Setting SOUND_GATES = toggle("sounds.gates", Page.MINE, "sounds", true);
+	public static final Setting SOUND_SMITH = toggle("sounds.smith", Page.MINE, "sounds", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
 	/** Whether {@link #ISLAND_SPEED} holds, so that players can turn it off without choosing how fast they are. */

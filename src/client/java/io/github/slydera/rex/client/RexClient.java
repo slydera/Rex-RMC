@@ -7,6 +7,7 @@ import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.ore.OreEffects;
 import io.github.slydera.rex.client.panel.PanelClient;
 import io.github.slydera.rex.client.pickaxes.PickaxesKey;
+import io.github.slydera.rex.client.smith.SmithClient;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.Popup;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
@@ -36,6 +37,7 @@ public class RexClient implements ClientModInitializer {
 		PanelClient.init();
 		PlayerOptions.init();
 		PickaxesKey.init();
+		SmithClient.init();
 	}
 
 	static Identifier id(String path) {

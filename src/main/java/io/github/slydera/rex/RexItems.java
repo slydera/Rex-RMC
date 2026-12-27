@@ -34,6 +34,14 @@ public final class RexItems {
 					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
 
+	public static final StoneRavagerItem STONE_RAVAGER = register("stone_ravager", StoneRavagerItem::new,
+			new Item.Properties()
+					.stacksTo(1)
+					.rarity(Rarity.UNCOMMON)
+					.fireResistant()
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
+
 	/** Never obtainable: it only carries a mesh name and tint for the display entities. */
 	public static final Item PRISM_EFFECT = register("prism_effect", Item::new, new Item.Properties().stacksTo(1));
 
@@ -41,7 +49,10 @@ public final class RexItems {
 	}
 
 	static void init() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(PRISM_OF_CHAOS));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.accept(PRISM_OF_CHAOS);
+			output.accept(STONE_RAVAGER);
+		});
 	}
 
 	/** A stack that the client renders as the given effect mesh, multiplied by the RGB tint. */

@@ -52,10 +52,17 @@ public final class OwnedPickaxes {
 	static void check(ServerPlayer player) {
 		for (Pickaxe pickaxe : Pickaxe.values()) {
 			if (!has(player, pickaxe) && carries(player, pickaxe)) {
-				Set<String> owned = new HashSet<>(player.getAttachedOrElse(TYPE, List.of()));
-				owned.add(pickaxe.id);
-				player.setAttached(TYPE, owned.stream().sorted().toList());
+				add(player, pickaxe);
 			}
+		}
+	}
+
+	/** Makes the pickaxe theirs for good, without putting it in their inventory. */
+	public static void add(ServerPlayer player, Pickaxe pickaxe) {
+		Set<String> owned = new HashSet<>(player.getAttachedOrElse(TYPE, List.of()));
+
+		if (owned.add(pickaxe.id)) {
+			player.setAttached(TYPE, owned.stream().sorted().toList());
 		}
 	}
 }

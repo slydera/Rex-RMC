@@ -147,13 +147,21 @@ public final class Backpack {
 	}
 
 	private void add(ItemStack stack, int mined) {
-		Item item = stack.getItem();
+		this.add(stack.getItem(), stack.getCount(), mined);
+		stack.setCount(0);
+	}
+
+	/** Puts in plain items out of nowhere. */
+	public void add(Item item, long amount) {
+		this.add(item, amount, 0);
+	}
+
+	private void add(Item item, long amount, int mined) {
 		long before = this.count(item);
 		// Taken out first, so that the item moves to the end
 		this.counts.remove(item);
-		this.counts.put(item, addCapped(before, stack.getCount()));
+		this.counts.put(item, addCapped(before, amount));
 		this.changes.merge(item, mined, Integer::sum);
-		stack.setCount(0);
 	}
 
 	/** Moves up to this many items to the player's inventory, as far as there is room. */

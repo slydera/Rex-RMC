@@ -4,16 +4,15 @@ import java.security.SecureRandom;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
-import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
-import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,7 +53,7 @@ public final class OreRolls {
 
 	/** The luck of the block that is just being mined. */
 	public static double luck(ServerPlayer player) {
-		return BlockMiner.isMining() ? BlockMiner.miningLuck() : AbilityManager.holdsPickaxe(player) ? RexSettings.of(player).get(Settings.PICKAXE_LUCK) : 1.0;
+		return BlockMiner.isMining() ? BlockMiner.miningLuck() : Pickaxe.luck(player, player.getMainHandItem());
 	}
 
 	/** For abilities, which also reach blocks that nobody has seen yet. */

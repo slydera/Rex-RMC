@@ -107,6 +107,7 @@ final class PickaxeInfo extends AbstractScrollArea {
 			case PickaxePage.Every every -> this.values.on(every.times())
 					? Component.translatable("gui.rex.pickaxes.every." + every.key(), every.times().format(this.values.get(every.times())))
 					: Component.translatable("gui.rex.panel.value.never");
+			case PickaxePage.Always always -> Component.translatable("gui.rex.pickaxes.always");
 			case PickaxePage.Key key -> Component.translatable("gui.rex.pickaxes.press", Component.keybind(key.key()));
 		};
 	}
