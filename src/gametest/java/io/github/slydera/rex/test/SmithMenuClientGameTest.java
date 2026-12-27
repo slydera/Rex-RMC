@@ -29,18 +29,17 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
 
 /** Walks into the smithy, pins the recipe, brings the materials and has the pickaxe made, with screenshots to look at by eye. */
 public class SmithMenuClientGameTest implements FabricClientGameTest {
 	private static final PickaxeRecipe RECIPE = PickaxeRecipe.of(Pickaxe.STONE_RAVAGER);
-	private static final String OUTSIDE = "-50.5 67 28.5 90 5";
-	private static final String INSIDE = "-54.5 67 28.5 90 5";
+	private static final String OUTSIDE = "-48.5 67 56.5 180 5";
+	private static final String DOORWAY = "-48.5 67 52.5 180 5";
+	private static final String INSIDE = "-48.5 67 49.5 180 5";
 	/** An open place on the island, too far to forge. */
 	private static final String FAR = "0.5 65 104.5 180 0";
 
@@ -67,7 +66,6 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			teleport(context, server, OUTSIDE);
 			context.waitTicks(40);
-			room(server);
 			singleplayer.getConnection().waitForChunksRender();
 			context.waitTicks(30);
 
@@ -281,25 +279,15 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Only for a world without a smithy yet: a floor and air where it will be. */
-	private static void room(TestServerContext server) {
-		boolean built = server.computeOnServer(s -> s.getLevel(MineWorld.NATURA.level).getBlockState(BlockPos.containing(-59.5, 67.0, 28.5)).is(Blocks.ANVIL));
-
-		if (!built) {
-			server.runCommand("execute in rex:natura run fill -62 67 24 -49 71 33 minecraft:air");
-			server.runCommand("execute in rex:natura run fill -62 66 24 -49 66 33 minecraft:stone_bricks");
-		}
-	}
-
 	/** In steps, as somebody who is teleported into the room is not welcomed. */
 	private static void walkIn(ClientGameTestContext context, TestServerContext server) {
-		teleport(context, server, "-52.5 67 28.5 90 5");
+		teleport(context, server, DOORWAY);
 		teleport(context, server, INSIDE);
 	}
 
 	private static void walkOut(ClientGameTestContext context, TestServerContext server) {
 		context.setScreen(() -> null);
-		teleport(context, server, "-52.5 67 28.5 90 5");
+		teleport(context, server, DOORWAY);
 		teleport(context, server, OUTSIDE);
 	}
 

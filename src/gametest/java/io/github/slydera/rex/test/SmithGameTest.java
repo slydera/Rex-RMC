@@ -355,7 +355,8 @@ public class SmithGameTest {
 		helper.assertTrue(MineTravel.join(player, smithy.world()), "Could not join");
 		player.hasChangedDimension();
 		ServerLevel level = player.level();
-		player.snapTo(smithy.smith().add(3.0, 0.0, 0.0));
+		// Only the chunk that a player is in ticks here
+		player.snapTo(smithy.smith().add(-3.0, 0.0, 0.0));
 		level.getChunkSource().move(player);
 		helper.assertTrue(smithy.inside().contains(smithy.smith()) && smithy.inside().contains(player.position()), "The room is somewhere else");
 		helper.assertTrue(Smithy.at(level, player.position()) == smithy, "The player is not in the house");
@@ -373,12 +374,12 @@ public class SmithGameTest {
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
 				.thenExecute(() -> {
 					for (int i = 0; i < 3; i++) {
-						add(level, smithy.smith().add(i, 0.0, 0.0));
+						add(level, smithy.smith().add(-i, 0.0, 0.0));
 					}
 				})
 				.thenIdle(2)
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
-				.thenExecute(() -> smiths(level, smithy).getFirst().snapTo(smithy.smith().add(2.0, 1.0, 1.0), 40.0F, 0.0F))
+				.thenExecute(() -> smiths(level, smithy).getFirst().snapTo(smithy.smith().add(-2.0, 1.0, 1.0), 40.0F, 0.0F))
 				.thenIdle(2)
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
 				.thenExecute(() -> smiths(level, smithy).getFirst().discard())

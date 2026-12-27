@@ -2,6 +2,8 @@ package io.github.slydera.rex.test;
 
 import java.util.List;
 
+import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.smith.BlacksmithEntity;
 import io.github.slydera.rex.smith.SmithBlocks;
@@ -140,6 +142,8 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 
 	/** From the road, with the real keys. The room begins behind the door and not before. */
 	private static void walkIn(ClientGameTestContext context) {
+		// The welcome would stop the player
+		context.runOnClient(c -> PlayerOptions.choose(List.of(Option.SMITH_WELCOME), false));
 		check(!context.computeOnClient(c -> inside(c.player)), "The room reaches out of the house");
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitFor(c -> c.player.getZ() < 51.9, 200);
@@ -149,6 +153,7 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 		check(door > 50.0, "The room only begins at " + door);
 		context.waitFor(c -> c.player.getZ() < 47.0, 100);
 		context.getInput().releaseKey(options -> options.keyUp);
+		context.runOnClient(c -> PlayerOptions.choose(List.of(Option.SMITH_WELCOME), true));
 		check(context.computeOnClient(c -> c.player.getY()) == 67.0, "The floor of the house is not level with the road");
 	}
 

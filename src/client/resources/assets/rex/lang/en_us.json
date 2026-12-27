@@ -180,7 +180,7 @@
 	"gui.rex.pickaxes.stat.luck.about": "Makes ores in the mine more likely, and multiplies with the luck of each ability.",
 	"gui.rex.pickaxes.stat.luck.less": "Makes ores in the mine rarer than with a normal pickaxe.",
 	"pickaxe.rex.prism_of_chaos.about": "A staff with a living prism at its tip. It breaks light apart and throws it at the rock as rays, glass shards, orbs and pyramids.",
-	"pickaxe.rex.stone_ravager.about": "A sharp and primitive yet powerful tool that uses two blades to mine two ores at once. It is quick, but has 15% less luck.",
+	"pickaxe.rex.stone_ravager.about": "A sharp and primitive yet powerful tool that uses two blades to mine two ores at once. It is quick, but costs you some luck.",
 	"pickaxe.rex.stone_ravager.get": "How to get it: talk to Bram Emberroot, the blacksmith in Natura, and bring what the recipe needs. The signs at the spawn lead to the smithy, between the World Tree and the gate of the old town.",
 	"pickaxe.rex.prism_of_chaos.get": "There is no way to earn it yet. Its recipe comes in a later version.",
 	"message.rex.backpack.first": "Blocks you mine now go into your backpack. Press %s to open it.",
