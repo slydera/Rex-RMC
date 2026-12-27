@@ -311,10 +311,12 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		return rows;
 	}
 
+	/** Below a heading that opens it, unless the pickaxe has nothing else to show. */
 	private void addFolded(List<Row> rows, String section) {
 		List<Setting> settings = Settings.ALL.stream().filter(setting -> Pickaxe.of(setting) == this.pickaxe && setting.section.equals(section)).toList();
-		boolean isOpen = open.equals(section);
-		rows.add(new Heading(RexStyle.translated("panel.section." + section), PLAIN, new Fold(isOpen, () -> this.countChanged(settings::contains), () -> {
+		boolean isOnly = this.pickaxe.sections.size() == 1;
+		boolean isOpen = isOnly || open.equals(section);
+		rows.add(new Heading(RexStyle.translated("panel.section." + section), PLAIN, isOnly ? null : new Fold(isOpen, () -> this.countChanged(settings::contains), () -> {
 			open = isOpen ? "" : section;
 			this.arrange();
 			this.list.reveal(this.pickaxe.sections.indexOf(section));

@@ -19,9 +19,11 @@ import io.github.slydera.rex.client.panel.WarningScreen;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.PanelPayloads;
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
+import io.github.slydera.rex.smith.PickaxeRecipe;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -39,6 +41,9 @@ public class PanelClientGameTest implements FabricClientGameTest {
 	private static final int FIRST_ROW = 16 + 11;
 	/** The middle of the first pickaxe to choose. */
 	private static final int CARD = 16 + 20;
+
+	/** From there to the next one. */
+	private static final int NEXT_CARD = 42;
 
 	/** The panel on the screen. */
 	private record Window(int left, int top, int right, int bottom) {
@@ -94,7 +99,7 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("panel_pickaxe");
 			// The headings open one at a time
 			click(context, window.left + 150, window.listTop() + 22 + 8);
-			click(context, window.left + 150, window.listTop() + 22 + 16 + 4 * 24 + 8);
+			click(context, window.left + 150, window.listTop() + 22 + 16 + 3 * 24 + 8);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTicks(2);
 			context.takeScreenshot("panel_pickaxe_unfolded");
@@ -116,6 +121,40 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			click(context, window.left + 38, window.bottom - 6 - 24);
 			context.waitTicks(4);
 			check(context, value(server, Settings.REFRACTION_CHANCE) == Settings.REFRACTION_CHANCE.normal, "Reset page did not reset the pickaxe");
+
+			// The Stone Ravager has a page of its own, and what holds for all pickaxes is below both
+			tab(context, 0);
+			context.getInput().setCursorPos((window.left + 200) * scale(context), (window.bottom - 60) * scale(context));
+			context.getInput().scroll(-20);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_all_pickaxes");
+			context.getInput().scroll(100);
+			click(context, window.left + 150, window.listTop() + CARD + NEXT_CARD);
+			context.waitTicks(2);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_ravager");
+			click(context, valueX(window), window.listTop() + 22 + FIRST_ROW);
+			context.getInput().typeChars("0.5");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(4);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("panel_ravager_changed");
+			check(context, value(server, Settings.RAVAGER_LUCK) == 0.5 && value(server, Settings.PICKAXE_LUCK) == Settings.PICKAXE_LUCK.normal, "The luck of the wrong pickaxe changed");
+			click(context, window.left + 38, window.bottom - 6 - 24);
+			click(context, window.left + 38, window.bottom - 6 - 24);
+			context.waitTicks(4);
+			check(context, value(server, Settings.RAVAGER_LUCK) == Settings.RAVAGER_LUCK.normal, "Reset page did not reset the Stone Ravager");
+
+			for (String words : List.of("tunnel", "blacksmith", "ravager")) {
+				search(context, words);
+				context.getInput().setCursorPos(0, 0);
+				context.waitTicks(2);
+				context.takeScreenshot("panel_search_" + words);
+			}
+
+			search(context, "");
 
 			// The sliders of a page, further down
 			tab(context, 2);
@@ -193,6 +232,20 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			context.waitTicks(4);
 			context.takeScreenshot("panel_tools_used");
 			check(context, server.computeOnServer(minecraft -> PrismState.get(minecraft.getPlayerList().getPlayers().getFirst()).ready()), "The charge is not full");
+
+			// Everything for the Stone Ravager. Its heading comes after that of the Prism of Chaos and four rows of buttons
+			int ravager = window.listTop() + 16 + 4 * 21 + 16;
+			click(context, window.left + 180, ravager + 21 + 10);
+			context.waitTicks(4);
+			context.takeScreenshot("panel_tools_materials");
+			PickaxeRecipe recipe = PickaxeRecipe.of(Pickaxe.STONE_RAVAGER);
+			check(context, server.computeOnServer(minecraft -> {
+				ServerPlayer player = minecraft.getPlayerList().getPlayers().getFirst();
+				return recipe.isComplete(RexSettings.of(player), player.getInventory(), Backpack.get(player)::count);
+			}), "The materials are not all there");
+			click(context, window.left + 180, ravager + 10);
+			context.waitTicks(4);
+			check(context, server.computeOnServer(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().countItem(Pickaxe.STONE_RAVAGER.item())) == 1, "There is no Stone Ravager");
 
 			// With somebody else in the world there is a button for them
 			UUID friend = new UUID(1, 2);
