@@ -32,14 +32,14 @@ SCREEN = (3.0, 1.0, 4.7, .125)
 SCREEN_COLOR = (10, 16, 13)
 
 # From dark to light
-CREAM = [(168, 122, 72), (222, 184, 126), (246, 220, 168), (255, 242, 208)]
+CREAM = [(168, 122, 72), (222, 184, 126), (246, 216, 158), (255, 234, 184)]
 BROWN = [(66, 38, 24), (112, 68, 40), (140, 88, 52), (172, 114, 68)]
 DARK, DARK_LIGHT, DARKEST = (62, 40, 28), (84, 55, 37), (38, 24, 18)
 SLATE = [(50, 53, 64), (62, 66, 79), (76, 81, 96), (104, 110, 128)]
 SAP_EDGE, SAP, SAP_CORE = (24, 200, 88), (70, 240, 110), (190, 255, 150)
 AMBER, AMBER_LIGHT, AMBER_DARK = (255, 176, 40), (255, 232, 150), (226, 116, 16)
 LEAF = [(34, 112, 56), (52, 152, 62), (90, 198, 70), (160, 236, 96)]
-PINK = [(236, 78, 172), (255, 132, 208), (255, 224, 244)]
+PINK = [(236, 78, 172), (255, 132, 208), (255, 216, 96)]
 MOSS = [(74, 128, 48), (104, 166, 58)]
 ALLIUM = [(134, 72, 190), (178, 112, 232), (214, 164, 250)]
 
@@ -123,21 +123,21 @@ def build_frame():
                           ([(-4.05, 5.6, .25), (-4.35, 5.75, .3), (-4.55, 6.0, .25)], [.13, .1, .08])):
         wood.limb(points, radii, bark(CREAM))
     # The tree on the back, from the ground into the crown
-    for points, radii in (([(-.25, -.3, -.5), (-.2, 1.2, -.42), (-.25, 2.6, -.42), (-.15, 4.0, -.42), (-.1, 5.0, -.5), (0, 6.6, -.45)], [.34, .24, .21, .2, .19, .14]),
+    for points, radii in (([(0, -.3, -.42), (0, 1.2, -.42), (0, 2.6, -.42), (0, 4.0, -.42), (0, 5.0, -.5), (0, 6.6, -.45)], [.5, .36, .32, .29, .26, .16]),
                           ([(-.3, 2.7, -.42), (-1.0, 3.7, -.42), (-1.7, 4.4, -.42), (-2.1, 5.2, -.55), (-2.3, 6.1, -.5)], [.18, .15, .13, .12, .1]),
-                          ([(-.2, .8, -.45), (-.8, .4, -.55), (-1.3, -.3, -.7)], [.2, .15, .09])):
-        wood.limb(points, radii, bark(CREAM, 5, (.1, .5, -.85)))
+                          ([(-.2, .8, -.45), (-.8, .4, -.55), (-1.3, -.3, -.62)], [.2, .15, .09])):
+        wood.limb(points, radii, bark(CREAM, 5, (.1, .5, -.85)), flat=.72)
     # The light inside it shows through a crack
-    for y in range(24, 44):
-        wide = 1 + (27 < y < 41) + (30 < y < 37)
+    for y in range(23, 47):
+        wide = 1 + (25 < y < 45) + (28 < y < 41) + (31 < y < 37)
         for x in range(-wide, wide):
             for z in range(-12, -6):
                 wood.blocks.pop((x, y, z), None)
             sap.blocks[x, y, -7] = SAP
     for grid in (dead, wood, sap):
         grid.mirror()
-    for x, y, z in [p for p in wood.blocks if p[1] == -1 and (p[0], 0, p[2]) not in wood.blocks]:
-        # A face right on the grass would flicker
+    for x, y, z in [p for p in wood.blocks if p[1] < -6 or p[1] == -1 and (p[0], 0, p[2]) not in wood.blocks]:
+        # Too deep to ever show, or a face right on the grass, which would flicker
         del wood.blocks[x, y, z]
     dead.without(wood, sap)
     sap.without(wood)
@@ -176,7 +176,6 @@ def in_order(part):
     order = sorted(range(len(part.f)), key=lambda i: when[i])
     part.meta["times"] = [when[i] for i in order]
     part.f, part.c = [part.f[i] for i in order], [part.c[i] for i in order]
-    # The faces look for their colours in the order of the corners
     return part
 
 
@@ -293,7 +292,7 @@ def build_bloom():
     fade([(-x, high, .33), (x, high, .33), (2.88, high - .33, .14), (-2.88, high - .33, .14)], 60, 0)
     fade([(-x, low, .33), (x, low, .33), (2.88, low + .3, .14), (-2.88, low + .3, .14)], 60, 0)
 
-    for r0, r1, alpha, z in ((.7, .3, 46, .125), (.82, 1.7, 60, .02)):
+    for r0, r1, alpha, z in ((.7, .3, 46, .125), (.82, 1.6, 40, .02)):
         for k in range(24):
             at = lambda r, k: EMBLEM + V((math.cos(TAU * k / 24) * r, math.sin(TAU * k / 24) * r, z))
             # Not down to the title
@@ -313,7 +312,7 @@ E = 1 / 8
 OFF = lambda n: (.004 * n, .021 + .005 * n, .017 + .006 * n)
 # The groups that sway, and the point around which each does
 LEAVES = [("crown", (0, 5.6, 0)), ("crown_left", (-3.3, 5.4, 0)), ("crown_right", (3.3, 5.4, 0)),
-          ("vines_left", (-4.0, 5.3, .5)), ("vines_right", (4.0, 5.3, .5)), ("flowers_left", (-3.9, 0, .8)), ("flowers_right", (3.9, 0, .8))]
+          ("vines_left", (-4.0, 5.7, .5)), ("vines_right", (4.0, 5.7, .5)), ("flowers_left", (-3.9, 0, .8)), ("flowers_right", (3.9, 0, .8))]
 
 
 def clump(x, y, z):
@@ -340,7 +339,7 @@ def cloud(grid, clouds, flat=.62):
 
 
 def blossoms(grid, places):
-    """Pink blossoms of the World Tree on the front of the leaves, five petals around a light middle."""
+    """Pink blossoms of the World Tree on the front of the leaves, with a yellow middle."""
     for x, y in places:
         column = [z for i, j, z in grid.blocks if (i, j) == (x, y)]
         if column:
@@ -362,15 +361,15 @@ def crown_clear(p):
 def build_leaves():
     groups = {name: ([Grid(E), Grid(E)]) for name, _ in LEAVES}
     middle, side = groups["crown"][0], groups["crown_left"][0]
-    cloud(middle, [(0, 6.42, -.12, .86), (-.95, 6.3, -.05, .74), (-1.75, 6.15, .02, .74), (-2.4, 6.0, .08, .5)])
+    cloud(middle, [(0, 6.42, -.12, .9), (-.95, 6.22, -.05, .74), (-1.75, 6.2, .02, .8), (-2.5, 6.0, .06, .64)])
     middle.mirror()
-    cloud(side, [(-2.95, 6.12, .02, .72), (-3.7, 6.12, .02, .8), (-4.3, 5.85, .05, .56), (-3.3, 5.98, .3, .5)])
+    cloud(side, [(-2.85, 6.0, .02, .62), (-3.6, 6.2, .02, .95), (-4.3, 5.85, .05, .6), (-3.2, 5.95, .3, .5)])
     for grid in (middle, side):
         grid.blocks = {p: c for p, c in grid.blocks.items() if crown_clear(p)}
-    blossoms(middle, [(s, y) for x, y in ((8, 53), (13, 50), (17, 53), (5, 56)) for s in (x, -1 - x)])
-    blossoms(side, [(-22, 50), (-27, 53), (-31, 50), (-35, 48), (-24, 47)])
+    blossoms(middle, [(s, y) for x, y in ((9, 52), (13, 50), (16, 53), (5, 56)) for s in (x, -1 - x)])
+    blossoms(side, [(-22, 49), (-27, 53), (-31, 50), (-35, 48), (-24, 46)])
     vines, berries = groups["vines_left"]
-    for x, top, z, long in ((-36, 46, 3, 15), (-33, 45, 6, 6), (-27, 46, 6, 6)):
+    for x, top, z, long in ((-36, 46, 3, 15), (-33, 45, 5, 6), (-27, 46, 5, 6)):
         for k in range(long):
             y = top - k
             vines.blocks[x, y, z] = LEAF[1]
