@@ -79,8 +79,11 @@ class Grid:
                 self.blocks.pop(p, None)
         return self
 
-    def add_to(self, part, hidden=(), most=None):
-        """Adds the faces that show. hidden are other grids of the same size, whose blocks also hide faces. most is the longest side of a face."""
+    def add_to(self, part, hidden=(), most=None, before=(), shift=(0, 0, 0)):
+        """Adds the faces that show. hidden are other grids of the same size, whose blocks also hide faces. most is the longest side of a face.
+
+        Faces that look at something close behind them, which is in before, are left out as well.
+        """
         s, sides = self.size, {}
         for p, color in self.blocks.items():
             for axis in range(3):
@@ -89,6 +92,8 @@ class Grid:
                     q[axis] += sign
                     q = tuple(q)
                     if q in self.blocks or any(q in g.blocks for g in hidden):
+                        continue
+                    if before and axis == 2 and sign * p[2] < 0 and any((p[0], p[1], p[2] + sign * k) in g.blocks for g in before for k in (2, 3, 4)):
                         continue
                     a, b = p[(axis + 1) % 3], p[(axis + 2) % 3]
                     # A wall is joined along y first
@@ -103,7 +108,7 @@ class Grid:
                     p = V()
                     p[axis] = (at + (sign > 0)) * s
                     p[(axis + 1) % 3], p[(axis + 2) % 3] = (a * s, b * s) if up_first else (b * s, a * s)
-                    points.append(p)
+                    points.append(p + V(shift))
                 out = V()
                 out[axis] = sign
                 part.face(points, color, sum(points, V()) / 4 - out)
@@ -122,15 +127,12 @@ def curve(points, radii, steps):
     return np.array(line + [p[-2]]), np.array(rad + [radii[-1]])
 
 
-def bark(tones, ridges=7, light=(.1, .62, .78)):
-    """Wood with ridges that run along it. tones go from dark to light: under it, two for its sides, and what the light meets."""
+def bark(tones, grooves=3, light=(.1, .62, .78)):
+    """Wood in clear bands: tones go from dark, away from the light, to light. A few grooves run along it, and always stay at their side."""
     def color(o, along):
-        lit = (o[0] * light[0] + o[1] * light[1] + o[2] * light[2]) / (math.sqrt((o ** 2).sum()) + 1e-6)
-        # Whichever way it grows, a ridge stays at its side
-        ridge = int((math.atan2(o[2], o[0] + o[1] * .5) / math.tau + 1) * ridges + .35 * math.sin(along * 5)) % 2
-        if lit < -.25:
-            return tones[0]
-        if lit > .72:
-            return tones[3] if ridge else tones[2]
-        return tones[2] if ridge else tones[1]
+        r = math.sqrt((o ** 2).sum()) + 1e-6
+        lit = (o[0] * light[0] + o[1] * light[1] + o[2] * light[2]) / r
+        turn = (math.atan2(o[2], o[0] + o[1] * .5) / math.tau + .04 * math.sin(along * 4)) * grooves % 1
+        band = 0 if lit < -.2 else 1 if lit < .3 else 2 if lit < .82 else 3
+        return tones[max(0, band - (turn < .16 * grooves / 3))]
     return color

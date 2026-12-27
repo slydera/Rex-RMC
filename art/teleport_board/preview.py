@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 from build_prism import V
 
 VIEWS = {  # where the camera is, where it looks, and its angle, in Minecraft axes
-    "front": ((0, 2.6, 9.5), (0, 3.15, 0), 52), "side": ((7, 2.4, 7.5), (-.2, 3.0, 0), 50), "far": ((9, 9, 50), (0, 6, 0), 40),
+    "front": ((0, 2.9, 11), (0, 3.4, 0), 50), "side": ((7, 2.4, 7.5), (-.2, 3.0, 0), 50), "far": ((9, 9, 50), (0, 6, 0), 40),
     "back": ((-5.5, 2.6, -8), (0, 3.0, 0), 50), "corner": ((-2.9, 4.4, 3.4), (-3.0, 5.0, 0), 62), "foot": ((-2.6, 1.7, 3.4), (-3.0, .9, 0), 62),
     "near": ((.6, 2.2, 5.2), (0, 3.4, 0), 78)}
 SIZES = {"far": (900, 560)}
