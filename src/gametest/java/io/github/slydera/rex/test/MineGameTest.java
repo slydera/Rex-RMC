@@ -406,9 +406,10 @@ public class MineGameTest {
 			return new Island(blocks);
 		}
 
-		/** In the mine there may be ores that other tests have found. */
+		/** In the mine there may be ores that other tests have found, and grass grows and withers all the time. */
 		private static BlockState look(ServerLevel level, BlockPos pos) {
-			return WORLD.blueprint().inMine(pos) ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
+			BlockState state = level.getBlockState(pos);
+			return WORLD.blueprint().inMine(pos) ? Blocks.AIR.defaultBlockState() : state.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT.defaultBlockState() : state;
 		}
 
 		private int different(ServerLevel level) {
