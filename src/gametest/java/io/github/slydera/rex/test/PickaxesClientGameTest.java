@@ -1,6 +1,7 @@
 package io.github.slydera.rex.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.OwnedPickaxes;
 import io.github.slydera.rex.client.pickaxes.PickaxesKey;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
@@ -11,11 +12,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.locale.Language;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Opens the pickaxes menu with its key, before and after the player owns a pickaxe, and takes screenshots to look at by eye. */
 public class PickaxesClientGameTest implements FabricClientGameTest {
@@ -43,11 +48,57 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("pickaxes_not_owned");
 
-			// The open menu notices when the player gets one
-			server.runCommand("give @a rex:prism_of_chaos");
+			// No pickaxe without cheats, whatever is clicked or sent
+			check(context, !canEquip(context), "The button works without cheats");
+			click(context, "StyledButton");
+			context.runOnClient(c -> ClientPlayNetworking.send(new EquipPickaxe(Pickaxe.PRISM_OF_CHAOS.id)));
+			context.waitTicks(10);
+			context.takeScreenshot("pickaxes_needs_cheats");
+			check(context, carried(context) == 0, "A pickaxe was given without cheats");
+
+			// The open menu notices when cheats are turned on, as after the warning of the admin panel
+			server.runOnServer(s -> {
+				s.getWorldData().setAllowCommands(true);
+				s.getPlayerList().getPlayers().forEach(s.getPlayerList()::sendPlayerPermissionLevel);
+			});
+			context.waitTicks(5);
+			check(context, canEquip(context), "The button is off with cheats");
+			context.takeScreenshot("pickaxes_can_equip");
+
+			server.runCommand("item replace entity @a hotbar.0 with minecraft:torch 5");
+			context.waitTicks(3);
+			click(context, "StyledButton");
+			click(context, "StyledButton");
 			context.waitTicks(15);
+			check(context, carried(context) == 1, "There are " + carried(context) + " pickaxes after two clicks");
+			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(Pickaxe.PRISM_OF_CHAOS.item()) && c.player.getInventory().countItem(Items.TORCH) == 5), "The pickaxe is not in the hand, or something is gone");
 			check(context, owns(context), "The pickaxe is not owned");
+			check(context, !canEquip(context), "A second pickaxe can be equipped");
 			context.takeScreenshot("pickaxes_owned");
+
+			// Without it the button works again, but not when there is no room
+			server.runCommand("clear @a");
+			context.waitTicks(5);
+			check(context, canEquip(context), "The button is still off without the pickaxe");
+			server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player -> {
+				for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+					player.getInventory().setItem(slot, new ItemStack(Items.TORCH, 64));
+				}
+			}));
+			context.waitTicks(5);
+			check(context, !canEquip(context), "The button works with a full inventory");
+			context.takeScreenshot("pickaxes_no_room");
+			server.runCommand("clear @a");
+			context.waitTicks(5);
+			click(context, "StyledButton");
+			context.waitTicks(5);
+			check(context, carried(context) == 1, "The pickaxe could not be equipped again");
+
+			for (EquipPickaxe.Answer answer : EquipPickaxe.Answer.values()) {
+				String key = "gui.rex.pickaxes.equip." + answer.id;
+				check(context, Language.getInstance().has(key) && Language.getInstance().has(key + ".about"), "No text for " + answer);
+			}
+
 			untranslated(context);
 
 			// Further down, and turned by hand
@@ -74,10 +125,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("pickaxes_turned");
 
 			// A click on the pickaxe shows it off again
-			double[] row = middle(context, "PickaxeRow");
-			context.getInput().setCursorPos(row[0], row[1]);
-			context.waitTick();
-			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			click(context, "PickaxeRow");
 			context.waitTicks(4);
 			context.takeScreenshot("pickaxes_clicked");
 
@@ -140,6 +188,23 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 	private static void press(ClientGameTestContext context, int key) {
 		context.getInput().pressKey(key);
 		context.waitTicks(3);
+	}
+
+	/** The first part of the menu of this class. */
+	private static void click(ClientGameTestContext context, String type) {
+		double[] middle = middle(context, type);
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		context.waitTick();
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	/** Whether the button that gives the pickaxe is on. */
+	private static boolean canEquip(ClientGameTestContext context) {
+		return context.computeOnClient(c -> find(c.gui.screen().children(), "StyledButton").active);
+	}
+
+	private static int carried(ClientGameTestContext context) {
+		return context.computeOnClient(c -> c.player.getInventory().countItem(Pickaxe.PRISM_OF_CHAOS.item()));
 	}
 
 	private static boolean owns(ClientGameTestContext context) {

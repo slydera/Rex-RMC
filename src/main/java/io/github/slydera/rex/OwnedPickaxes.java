@@ -49,7 +49,7 @@ public final class OwnedPickaxes {
 	}
 
 	/** Adds what is in the inventory. */
-	private static void check(ServerPlayer player) {
+	static void check(ServerPlayer player) {
 		for (Pickaxe pickaxe : Pickaxe.values()) {
 			if (!has(player, pickaxe) && carries(player, pickaxe)) {
 				Set<String> owned = new HashSet<>(player.getAttachedOrElse(TYPE, List.of()));

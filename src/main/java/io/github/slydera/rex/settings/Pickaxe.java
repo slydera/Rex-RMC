@@ -16,13 +16,15 @@ import org.jspecify.annotations.Nullable;
  * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
 public enum Pickaxe {
-	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, true,
+	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, false, true,
 			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
 			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid"));
 
 	public final String id;
 	/** Not the item itself, as the settings are needed before there are items. */
 	private final Supplier<Item> item;
+	/** Whether players can unlock it yet. If not, equipping it in the pickaxes menu needs cheats instead. */
+	public final boolean unlockable;
 	/** Whether it can be charged for Chaotization. */
 	public final boolean charges;
 	/** The headings of its settings. No other pickaxe has the same. */
@@ -30,9 +32,10 @@ public enum Pickaxe {
 	/** What {@link RexActions#ability} knows its abilities as. */
 	public final List<String> abilities;
 
-	Pickaxe(String id, Supplier<Item> item, boolean charges, List<String> sections, List<String> abilities) {
+	Pickaxe(String id, Supplier<Item> item, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
 		this.id = id;
 		this.item = item;
+		this.unlockable = unlockable;
 		this.charges = charges;
 		this.sections = sections;
 		this.abilities = abilities;

@@ -3,15 +3,20 @@ package io.github.slydera.rex.client.pickaxes;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.OwnedPickaxes;
 import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.settings.Pickaxe;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
@@ -20,6 +25,8 @@ public final class PickaxesScreen extends Screen {
 	private static final int TITLE_HEIGHT = 22;
 	private static final int PAD = 6;
 	private static final int SCROLL_WIDTH = 8;
+	private static final int EQUIP_HEIGHT = 20;
+	private static final int EQUIP_GAP = 4;
 	private static final int MIN_WIDTH = 304;
 	private static final int MAX_WIDTH = 460;
 
@@ -33,6 +40,9 @@ public final class PickaxesScreen extends Screen {
 	private Pickaxe selected;
 	private List<Pickaxe> owned = List.of();
 	private @Nullable PickaxeStage stage;
+	private StyledButton equip;
+	/** What the button shows. */
+	private EquipPickaxe.Answer answer;
 
 	public PickaxesScreen() {
 		super(Component.translatable("gui.rex.pickaxes.title"));
@@ -91,11 +101,16 @@ public final class PickaxesScreen extends Screen {
 
 		PickaxePage page = PickaxePage.of(this.selected);
 		PickaxeStage before = this.stage;
-		this.stage = this.addRenderableWidget(new PickaxeStage(this.font, stageX, contentY, stageWidth, contentHeight, page));
+		this.stage = this.addRenderableWidget(new PickaxeStage(this.font, stageX, contentY, stageWidth, contentHeight - EQUIP_HEIGHT - EQUIP_GAP, page));
 
 		if (before != null && before.getMessage().equals(this.stage.getMessage())) {
 			this.stage.continueFrom(before);
 		}
+
+		this.answer = EquipPickaxe.ask(this.minecraft.player, this.selected);
+		this.equip = this.addRenderableWidget(new StyledButton(stageX, contentY + contentHeight - EQUIP_HEIGHT, stageWidth, EQUIP_HEIGHT, this::equipLabel, this::equip)
+				.accent(ARGB.opaque(page.rgb())).prominent());
+		this.showAnswer();
 
 		this.addRenderableWidget(new PickaxeInfo(this.font, infoX, contentY, this.left + this.windowWidth - PAD - infoX, contentHeight, page, this.owned.contains(this.selected)));
 	}
@@ -108,6 +123,35 @@ public final class PickaxesScreen extends Screen {
 		} else {
 			this.selected = pickaxe;
 			this.rebuildWidgets();
+		}
+	}
+
+	private Component equipLabel() {
+		return RexStyle.translated("pickaxes.equip." + this.answer.id);
+	}
+
+	/** Only asks for it. The server decides, and the button changes once the pickaxe is there. */
+	private void equip() {
+		if (ClientPlayNetworking.canSend(EquipPickaxe.TYPE)) {
+			ClientPlayNetworking.send(new EquipPickaxe(this.selected.id));
+		}
+	}
+
+	private void showAnswer() {
+		this.equip.active = this.answer == EquipPickaxe.Answer.YES;
+		this.equip.setTooltip(Tooltip.create(Component.translatable("gui.rex.pickaxes.equip." + this.answer.id + ".about")));
+	}
+
+	private void updateAnswer() {
+		EquipPickaxe.Answer now = EquipPickaxe.ask(this.minecraft.player, this.selected);
+
+		if (now != this.answer) {
+			if (this.answer == EquipPickaxe.Answer.YES && now == EquipPickaxe.Answer.CARRIED) {
+				this.stage.arrive();
+			}
+
+			this.answer = now;
+			this.showAnswer();
 		}
 	}
 
@@ -146,7 +190,12 @@ public final class PickaxesScreen extends Screen {
 	public void tick() {
 		if (!this.minecraft.player.isAlive() || this.minecraft.player.isRemoved()) {
 			this.minecraft.gui.setScreen(null);
-		} else if (!this.findOwned().equals(this.owned)) {
+			return;
+		}
+
+		this.updateAnswer();
+
+		if (!this.findOwned().equals(this.owned)) {
 			this.rebuildWidgets();
 		}
 	}
