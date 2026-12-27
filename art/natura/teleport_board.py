@@ -7,9 +7,9 @@ import numpy as np
 
 from voxels import MIN_X, MIN_Z, Mix, _hash
 
-X, FLOOR, Z = 9, 65, 47  # the block that draws the board; FLOOR is the y in which people stand
+X, FLOOR, Z = 8, 65, 46  # the block that draws the board; FLOOR is the y in which people stand
 CLEAR = 9  # so many blocks in front of the board stay empty
-LOTS = [(5, 45, 13, 55)]
+LOTS = [(4, 44, 12, 54)]
 
 STONE = Mix({"stone_bricks": 6, "mossy_stone_bricks": 3, "cracked_stone_bricks": 1}, 71)
 COBBLE = Mix({"mossy_cobblestone": 4, "cobblestone": 3, "mossy_stone_bricks": 2}, 72)
@@ -60,12 +60,13 @@ def board(w):
 
 
 def lanterns(w):
-    """Stone lanterns on both sides, beside the board and not before it."""
-    for x in (X - 6, X + 6):
-        w.set(x, FLOOR - 1, Z, "chiseled_stone_bricks")
-        w.set(x, FLOOR, Z, "mossy_stone_bricks")
-        w.set(x, FLOOR + 1, Z, "mossy_stone_brick_wall")
-        w.set(x, FLOOR + 2, Z, "lantern[hanging=false]")
+    """Stone lanterns: one right of the board, and one across the way into the tree."""
+    for x in (-4, X + 6):
+        y = w.ground(x, Z)
+        w.set(x, y, Z, "chiseled_stone_bricks")
+        w.set(x, y + 1, Z, "mossy_stone_bricks")
+        w.set(x, y + 2, Z, "mossy_stone_brick_wall")
+        w.set(x, y + 3, Z, "lantern[hanging=false]")
 
 
 def garden(w):

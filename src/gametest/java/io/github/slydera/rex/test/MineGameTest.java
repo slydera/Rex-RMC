@@ -93,7 +93,7 @@ public class MineGameTest {
 	@GameTest
 	public void nothingIsBeforeTheBoard(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel().getServer().getLevel(WORLD.level);
-		BlockPos board = new BlockPos(9, 65, 47);
+		BlockPos board = new BlockPos(8, 65, 46);
 		helper.assertTrue(level.getBlockState(board).is(MineBlocks.TELEPORT_BOARD), "There is " + level.getBlockState(board) + " instead of the board");
 
 		for (BlockPos pos : BlockPos.betweenClosed(board.offset(-3, 0, 0), board.offset(3, 4, 0))) {
