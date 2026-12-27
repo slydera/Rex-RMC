@@ -1,5 +1,6 @@
 package io.github.slydera.rex.client;
 
+import io.github.slydera.rex.client.smith.SmithTalk;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,7 +26,7 @@ public final class HandsFree {
 		AutoWalk.init();
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			boolean undisturbed = client.player != null && client.player == player && client.player.isAlive() && !client.player.isSpectator()
-					&& client.player.position().distanceToSqr(position) < SENT_AWAY * SENT_AWAY;
+					&& client.player.position().distanceToSqr(position) < SENT_AWAY * SENT_AWAY && !SmithTalk.isRunning();
 			player = client.player;
 			position = player == null ? Vec3.ZERO : player.position();
 			ToggleMining.startTick(client, undisturbed);
