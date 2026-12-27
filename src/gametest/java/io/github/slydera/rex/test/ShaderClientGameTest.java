@@ -99,7 +99,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 
 	private static void room(ClientGameTestContext context, TestServerContext server, int number, List<Ore> ores) {
 		int layer = ores.getFirst().layers().getFirst();
-		BlockPos corner = new BlockPos(1000 + number * 40, WORLD.blueprint().layerTop() - layer * 64 - 32, 0);
+		BlockPos corner = new BlockPos(1000 + number * 40, MineGameTest.middleOf(layer), 0);
 		server.runOnServer(minecraft -> {
 			ServerLevel level = minecraft.getLevel(WORLD.level);
 

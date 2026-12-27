@@ -20,6 +20,10 @@ from voxels import MIN_X, MIN_Y, MIN_Z  # noqa: E402
 
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/client/resources/assets/rex/textures/gui/worlds/natura.png")
 
+# The island is far deeper than wide. So that the picture shows it large and down to the glowing tip, what is below y = 0
+# is this much flatter there
+FLATTER = 0.6
+
 # For each side of a block: where its neighbour is, and its four corners
 SIDES = [
     ((1, 0, 0), ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))),
@@ -58,6 +62,7 @@ def island(world):
         strengths.append(glow[ids])
 
     points = np.concatenate(corners) + (MIN_X, MIN_Y, MIN_Z)
+    points = points * np.where((points < 0) & (np.arange(3) == 1), FLATTER, 1)
     points = np.stack((points[:, 0], -points[:, 2], points[:, 1]), 1).astype(np.float32)
     faces = len(points) // 4
     mesh = bpy.data.meshes.new("island")
@@ -115,10 +120,10 @@ def render(path, size):
     scene.collection.objects.link(camera)
     scene.camera = camera
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 900
+    camera.data.ortho_scale = 990
     camera.data.clip_end = 5000
     turn, tilt = math.radians(28), math.radians(36)
-    middle = np.array((0, 0, -105.0))
+    middle = np.array((0, 0, -165.0))
     camera.location = middle + 1500 * np.array((math.sin(turn) * math.cos(tilt), -math.cos(turn) * math.cos(tilt), math.sin(tilt)))
     camera.rotation_euler = (math.pi / 2 - tilt, 0, turn)
     scene.render.engine = "CYCLES"

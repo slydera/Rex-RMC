@@ -288,7 +288,7 @@ public class CaveGameTest {
 
 		Cave type = types.get(index);
 		CaveShape.Size size = index % 3 == 0 ? CaveShape.Size.LARGE : index == 4 ? CaveShape.Size.HUGE : CaveShape.Size.MEDIUM;
-		BlockPos start = OreGameTest.farAway(player.level(), type == null ? 3 : index).below(type == null ? 32 : 0);
+		BlockPos start = OreGameTest.farAway(player.level(), type == null ? 3 : index).below(type == null ? WORLD.blueprint().layerHeight() / 2 : 0);
 		// Enough for the ores that only this cave has, but not so much that no rock is left
 		double luck = type == null || !EXCLUSIVES.containsKey(type.id()) ? 2.0 : type.id().equals("frozen") ? 2000.0 : 300.0;
 		long planned = start(helper, player, start, type, size, luck);

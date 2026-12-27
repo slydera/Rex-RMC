@@ -16,10 +16,12 @@ import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.mine.EndlessRock;
+import io.github.slydera.rex.mine.MineBlocks;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineSaves;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
+import io.github.slydera.rex.mine.TeleportBoard;
 import io.github.slydera.rex.mine.WorldBlueprint;
 import io.github.slydera.rex.ore.OreRolls;
 import io.github.slydera.rex.ore.Ores;
@@ -82,6 +84,25 @@ public class MineGameTest {
 				}
 			});
 			helper.assertTrue(wrong[0] < 50, wrong[0] + " blocks differ from the blueprint");
+		}
+
+		helper.succeed();
+	}
+
+	/** The Teleportation Board is whole, and players can see and click all of its screen from as far away as they may. */
+	@GameTest
+	public void nothingIsBeforeTheBoard(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel().getServer().getLevel(WORLD.level);
+		BlockPos board = new BlockPos(9, 65, 47);
+		helper.assertTrue(level.getBlockState(board).is(MineBlocks.TELEPORT_BOARD), "There is " + level.getBlockState(board) + " instead of the board");
+
+		for (BlockPos pos : BlockPos.betweenClosed(board.offset(-3, 0, 0), board.offset(3, 4, 0))) {
+			helper.assertTrue(pos.equals(board) || level.getBlockState(pos).is(MineBlocks.TELEPORT_BOARD_PART), "A part of the board is missing at " + pos);
+		}
+
+		// One block higher than its feet, as the land climbs a little behind the paved ground
+		for (BlockPos pos : BlockPos.betweenClosed(board.offset(-4, 1, 1), board.offset(4, 6, (int) TeleportBoard.REACH))) {
+			helper.assertTrue(level.getBlockState(pos).isAir(), level.getBlockState(pos) + " is before the board at " + pos);
 		}
 
 		helper.succeed();
@@ -208,7 +229,7 @@ public class MineGameTest {
 		ServerPlayer player = join(helper);
 		ServerLevel level = player.level();
 		// Far outside of the island, where nothing was ever dug, also not by this test in an earlier run
-		BlockPos start = new BlockPos(3000 + 64 * level.getRandom().nextInt(10_000), blueprint.layerTop() - 4 * 64 - 20, 40);
+		BlockPos start = new BlockPos(3000 + 64 * level.getRandom().nextInt(10_000), middleOf(4), 40);
 		player.setNoGravity(true);
 		player.snapTo(Vec3.atBottomCenterOf(start), -90.0F, 0.0F);
 
@@ -217,7 +238,7 @@ public class MineGameTest {
 			helper.assertFalse(player.gameMode.destroyBlock(start.east()), "Rock could be made out of the void");
 
 			for (int layer = 0; layer < WORLD.layers(); layer++) {
-				int y = Math.min(blueprint.layerTop() - layer * 64 - 32, blueprint.rockTop() - 8);
+				int y = middleOf(layer);
 				BlockPos pos = start.atY(y);
 				BlockState rock = blueprint.rock(y);
 				helper.assertValueEqual(blueprint.layer(y), layer, "layer at " + y);
@@ -655,6 +676,12 @@ public class MineGameTest {
 	static boolean isRockOrOre(ServerLevel level, BlockPos pos, int layer) {
 		BlockState state = level.getBlockState(pos);
 		return WORLD.blueprint().layerOf(state) == layer || SettingValues.NORMAL.tables(WORLD).get(layer).entries.stream().anyMatch(entry -> entry.ore().state(layer) == state);
+	}
+
+	/** The height in the middle of a layer. */
+	static int middleOf(int layer) {
+		WorldBlueprint blueprint = WORLD.blueprint();
+		return blueprint.layerTop() - layer * blueprint.layerHeight() - blueprint.layerHeight() / 2;
 	}
 
 	/** The top of the ground in the mine. */

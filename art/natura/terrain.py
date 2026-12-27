@@ -47,10 +47,9 @@ LAYER_HEIGHT = 128
 # How the island narrows with depth: 1 is a cone, less is rounder
 TAPER = 0.6
 BOTTOM = LAYER_TOP - LAYER_HEIGHT * len(LAYERS)  # -1094
-# The shape of the underside was made for this depth. Below y = 0 it is stretched to reach BOTTOM, more and more towards the
-# tip, so that the rim and everything above it don't change with the depth of the layers
+# The shape of the underside was made for this depth. Below y = 0 it is stretched to reach BOTTOM, most of all in the middle,
+# so that the rim, everything above it and the tip don't change with the depth of the layers
 SHAPE_BOTTOM = -526
-STRETCH = 1.5
 
 # The mine: a funnel under the World Tree that opens into the layers, which go on forever to all sides. Inside the island
 # their rock is here; the mod makes the rest when somebody digs there (EndlessRock.java).
@@ -89,8 +88,7 @@ def rim():
 
 def stretched(y):
     """Where a height of the island's shape is in the world."""
-    down = np.maximum(-np.asarray(y, float), 0)
-    return np.maximum(y, 0) - down - (SHAPE_BOTTOM - (BOTTOM - 8)) * (down / -SHAPE_BOTTOM) ** STRETCH
+    return y - (SHAPE_BOTTOM - (BOTTOM - 8)) * smoothstep(0, SHAPE_BOTTOM, np.asarray(y, float))
 
 
 def island_radius(y):

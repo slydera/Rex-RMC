@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 public class MineDigClientGameTest implements FabricClientGameTest {
 	private static final MineWorld WORLD = MineWorld.NATURA;
 	/** In the obsidian, near the outside of the island. */
-	private static final BlockPos START = new BlockPos(108, -230, 0);
+	private static final BlockPos START = new BlockPos(105, -518, 0);
 	private static final int ROUNDS = 6;
 	private static final int ROUND_TICKS = 200;
 
@@ -137,7 +137,7 @@ public class MineDigClientGameTest implements FabricClientGameTest {
 		server.runCommand("gamemode spectator @a");
 
 		for (int layer = 0; layer < WORLD.layers(); layer += 2) {
-			int y = WORLD.blueprint().layerTop() - layer * 64 - 62;
+			int y = WORLD.blueprint().layerTop() - (layer + 1) * WORLD.blueprint().layerHeight() + 2;
 			server.runOnServer(minecraft -> BlockPos.betweenClosed(-6, y - 3, -6, 6, y + 4, 6).forEach(pos -> minecraft.getLevel(WORLD.level).removeBlock(pos, false)));
 			server.runCommand("execute in rex:natura run tp @a -4 %d -4 -45 10".formatted(y));
 			context.waitTicks(30);

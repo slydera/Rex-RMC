@@ -136,7 +136,7 @@ The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/
 
 `/mine join` opens the world selector, once you have [found the way in](#the-way-into-world-1). Each world is an island of its own in a dimension that everyone on the server shares, so friends who join meet there. `/mine leave`, or the button in the selector, takes you back to where you came from, or in front of the gate you went through.
 
-**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 64 blocks each, with [ores](#the-ores) in all of them.
+**World 1, Natura** is an old kingdom around the World Tree, modelled on the first world of REx. The mine goes down inside the tree, through nine layers of 128 blocks each, down to 1,152 blocks below the surface, with [ores](#the-ores) in all of them.
 
 - **The layers go on forever to all sides.** Dig out of the island and there is always more of the same rock. It is only made where somebody digs, so from outside you see the tunnels sticking out of the island.
 - **The mine resets.** The panel at the top of the screen shows the mine's capacity and how deep you are. Everything that anyone mines fills the capacity, and one player who mines without a break with the Prism of Chaos needs about 10 minutes for the 100,000 blocks. At 100% everyone in the mine goes back to the spawn and the mine is made new, together with whatever was built or left in it. A short beep tells everyone in that world. Operators can do that at any time with `/mine reset`. The number is `capacity` in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java).

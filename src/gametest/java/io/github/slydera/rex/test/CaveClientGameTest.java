@@ -88,7 +88,7 @@ public class CaveClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void cave(ClientGameTestContext context, TestServerContext server, TestSingleplayerContext singleplayer, String id, int number) {
-		BlockPos start = new BlockPos(2000 + 200 * number, Math.min(WORLD.blueprint().layerTop() - LAYERS.get(id) * 64 - 32, WORLD.blueprint().rockTop() - 24), 0);
+		BlockPos start = new BlockPos(2000 + 200 * number, MineGameTest.middleOf(LAYERS.get(id)), 0);
 		server.runOnServer(minecraft -> {
 			ServerLevel level = minecraft.getLevel(WORLD.level);
 
