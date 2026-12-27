@@ -121,7 +121,6 @@ def plaza(world):
         lamp_post(world, x, y + 1, z, way)
     bench(world, -1, 114, 2)
     bench(world, 13, 103, 1)
-    bench(world, -15, 98, 3)
 
     # Flower beds in low stone frames along the edge
     flowers = ["allium", "azure_bluet", "pink_tulip", "oxeye_daisy", "cornflower", "fern", "flowering_azalea", "lily_of_the_valley", "firefly_bush"]
