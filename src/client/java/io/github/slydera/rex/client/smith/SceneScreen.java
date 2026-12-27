@@ -223,7 +223,7 @@ abstract class SceneScreen extends Screen {
 
 		Vec3 feet = this.player.getPosition(partialTick);
 		boolean outside = pos.subtract(feet).horizontalDistance() > INSIDE || pos.y > stage.eyes().y + INSIDE;
-		return new Pose(pos, yaw, pitch, weight > 0.0F ? outside : natural.body());
+		return new Pose(pos, yaw, pitch, weight > 0.0F ? outside && this.shot.showsPlayer() : natural.body());
 	}
 
 	final float fov(float natural, float partialTick) {

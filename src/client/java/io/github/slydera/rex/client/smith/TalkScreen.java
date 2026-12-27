@@ -251,7 +251,8 @@ final class TalkScreen extends SceneScreen {
 	private Box box() {
 		float scale = this.scale();
 		int width = Math.min(410, (int) (this.width / scale) - 20);
-		int height = 3 * LINE + 17;
+		this.typing.fit(width - 2 * PADDING);
+		int height = Math.max(2, this.typing.rows()) * LINE + 17;
 		int x = ((int) (this.width / scale) - width) / 2;
 		int y = (int) (this.height / scale) - height - 9;
 		int answersWidth = 0;
@@ -351,11 +352,8 @@ final class TalkScreen extends SceneScreen {
 	}
 
 	private void extractText(GuiGraphicsExtractor graphics, Box box, float now, float shown) {
-		this.typing.fit(box.width - 2 * PADDING);
 		boolean complete = this.completeAt >= 0;
-		// A line that is a bit too long for a very narrow window goes on below
-		int y = box.y + 13 - Math.max(0, this.typing.rows() - 3) * 4;
-		this.typing.extract(graphics, box.x + PADDING, y, LINE, complete ? Integer.MAX_VALUE : this.typing.typed(now - this.typedAt), ARGB.color(shown, 0xF4EFE9));
+		this.typing.extract(graphics, box.x + PADDING, box.y + 13, LINE, complete ? Integer.MAX_VALUE : this.typing.typed(now - this.typedAt), ARGB.color(shown, 0xF4EFE9));
 
 		if (complete && !this.asks() && !this.isClosing()) {
 			float beat = 0.5F + 0.5F * Mth.cos((now - this.completeAt) * 0.42F);

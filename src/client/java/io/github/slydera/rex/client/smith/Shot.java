@@ -133,6 +133,11 @@ enum Shot {
 		return this == WIDE || this == BOTH || this == PLAYER;
 	}
 
+	/** Whether the player can be in the picture. While the blacksmith works, a head at its edge would only be in the way. */
+	boolean showsPlayer() {
+		return this != BLOWS && this != HEAT && this != REVEAL;
+	}
+
 	/** @param move from 0 to 1 while the shot goes on */
 	abstract View view(Stage stage, float move);
 }

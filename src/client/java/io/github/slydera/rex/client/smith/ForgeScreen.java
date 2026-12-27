@@ -169,7 +169,7 @@ final class ForgeScreen extends SceneScreen {
 
 		float since = this.now(partialTick) - this.doneAt;
 		float grown = 1.0F - (float) Math.pow(1.0F - Mth.clamp(since / 12.0F, 0.0F, 1.0F), 3.0);
-		Vec3 middle = this.at(1.0, 1.82 + 0.03 * Mth.sin(since * 0.12F)).subtract(camera.pos);
+		Vec3 middle = this.at(1.0, 1.84 + 0.03 * Mth.sin(since * 0.12F)).subtract(camera.pos);
 		float light = this.isClosing() ? 0.0F : grown;
 
 		pose.pushPose();
@@ -186,7 +186,7 @@ final class ForgeScreen extends SceneScreen {
 
 		this.minecraft.getItemModelResolver().updateForTopItem(this.item, this.pickaxe.stack(), ItemDisplayContext.NONE, this.player.level(), this.player, 0);
 		AABB box = this.item.getModelBoundingBox();
-		float scale = (float) (1.08 / Math.max(0.1, Math.max(box.getYsize(), Math.hypot(box.getXsize(), box.getZsize())))) * (0.25F + 0.75F * grown);
+		float scale = (float) (0.98 / Math.max(0.1, Math.max(box.getYsize(), Math.hypot(box.getXsize(), box.getZsize())))) * (0.25F + 0.75F * grown);
 		// It spins in, and then turns from side to side, so that nobody has to look at its narrow edge
 		float facing = (float) Mth.atan2(-right.z, right.x) * Mth.RAD_TO_DEG;
 		pose.rotateDegrees(Axis.YP, facing + 48.0F * Mth.sin(since * 0.055F) - (1.0F - grown) * 500.0F);
