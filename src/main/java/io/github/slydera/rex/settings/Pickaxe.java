@@ -8,6 +8,7 @@ import io.github.slydera.rex.RexActions;
 import io.github.slydera.rex.RexItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -82,6 +83,12 @@ public enum Pickaxe {
 		}
 
 		return null;
+	}
+
+	/** Whether they hold one that can be charged for Chaotization, and that works for them. Also works in a player's own game. */
+	public static boolean holdsCharging(Player player) {
+		Pickaxe pickaxe = of(player.getMainHandItem());
+		return pickaxe != null && pickaxe.charges && PickaxeBond.works(player, player.getMainHandItem());
 	}
 
 	/** The luck of what a player mines with: 1 for everything that isn't one of the mod's pickaxes, or isn't theirs. */

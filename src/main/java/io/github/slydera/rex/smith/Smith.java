@@ -157,7 +157,7 @@ public final class Smith {
 		}
 	}
 
-	static void pin(ServerPlayer player, SmithPayloads.Pin pin) {
+	public static void pin(ServerPlayer player, SmithPayloads.Pin pin) {
 		Pickaxe pickaxe = Pickaxe.byId(pin.pickaxe());
 		PickaxeRecipe recipe = pickaxe == null ? null : PickaxeRecipe.of(pickaxe);
 		State state = state(player);
@@ -173,6 +173,15 @@ public final class Smith {
 
 		recipe.materials().stream().filter(material -> material.id().equals(pin.material())).findFirst()
 				.ifPresent(material -> player.setAttached(STATE, state.pin(recipe, material, pin.on())));
+	}
+
+	/** Takes the recipe of a pickaxe that they have now off the screen, however they got it. */
+	public static void unpin(ServerPlayer player, Pickaxe pickaxe) {
+		PickaxeRecipe recipe = PickaxeRecipe.of(pickaxe);
+
+		if (recipe != null && player.hasAttached(STATE)) {
+			player.setAttached(STATE, state(player).pin(recipe, false));
+		}
 	}
 
 	/** For operators: whatever is still missing, into the backpack. */
@@ -212,7 +221,6 @@ public final class Smith {
 		recipe.take(settings, player.getInventory(), backpack);
 		player.inventoryMenu.broadcastChanges();
 		OwnedPickaxes.add(player, pickaxe);
-		player.setAttached(STATE, state(player).pin(recipe, false));
 		RexSounds.play(player, Settings.SOUND_SMITH, SoundEvents.SMITHING_TABLE_USE, 1.0F, 0.8F);
 
 		if (ServerPlayNetworking.canSend(player, SmithPayloads.Forged.TYPE)) {

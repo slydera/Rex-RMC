@@ -250,7 +250,7 @@ public final class BlockMiner {
 
 	/** Multiplies ore drops by the luck, the pickaxe's own included. The fractional part is an extra item by chance. Bad luck never takes the last one. */
 	public static ItemStack applyLuck(BlockState state, ItemStack drop, double luck, RandomSource random) {
-		if (!state.is(ConventionalBlockTags.ORES) || !PrismConfig.LUCK_ON_SELF_DROPS && drop.is(state.getBlock().asItem())) {
+		if (drop.isEmpty() || !state.is(ConventionalBlockTags.ORES) || !PrismConfig.LUCK_ON_SELF_DROPS && drop.is(state.getBlock().asItem())) {
 			return drop;
 		}
 

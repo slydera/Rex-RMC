@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.ChaotizePayload;
-import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.settings.Pickaxe;
 
 /** The key that sets off Chaotization. */
 public final class ChaotizeKey {
@@ -45,7 +45,7 @@ public final class ChaotizeKey {
 		boolean pressed = clicked && !wasDown;
 		wasDown = down;
 
-		if (client.player == null || client.gui.screen() != null || !PickaxeBond.works(client.player, client.player.getMainHandItem())) {
+		if (client.player == null || client.gui.screen() != null || !Pickaxe.holdsCharging(client.player)) {
 			undecided = false;
 			return;
 		}

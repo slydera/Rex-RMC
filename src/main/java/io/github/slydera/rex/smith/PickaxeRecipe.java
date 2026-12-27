@@ -45,7 +45,8 @@ public record PickaxeRecipe(Pickaxe pickaxe, List<Material> materials) {
 
 		/** How many the player needs. */
 		public long needed(SettingValues settings) {
-			return (long) Math.ceil(this.amount * settings.get(Settings.RECIPE_AMOUNTS));
+			// 1.1 times 5000 is a tiny bit more than 5500 for a computer
+			return (long) Math.ceil(this.amount * settings.get(Settings.RECIPE_AMOUNTS) - 1.0E-6);
 		}
 
 		/** How many the player has. @param backpack how many of an item are in their backpack */

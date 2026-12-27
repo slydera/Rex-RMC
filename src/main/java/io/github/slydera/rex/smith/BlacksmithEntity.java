@@ -11,15 +11,20 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /** The blacksmith. They stay at their anvil, look at whoever comes close, and nothing can harm or move them. {@link Smithy} puts them there. */
 public class BlacksmithEntity extends Mob {
@@ -89,8 +94,24 @@ public class BlacksmithEntity extends Mob {
 		this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, SEES, 1.0F));
 	}
 
+	/** Only the head turns. The body stays at the anvil. */
 	@Override
-	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+	protected BodyRotationControl createBodyControl() {
+		return new BodyRotationControl(this) {
+			@Override
+			public void clientTick() {
+				BlacksmithEntity.this.yBodyRot = BlacksmithEntity.this.getYRot();
+			}
+		};
+	}
+
+	/** Whatever the player holds, it is a talk. Minecraft would use up name tags first, and leads would do nothing. */
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+		if (!this.isAlive()) {
+			return InteractionResult.PASS;
+		}
+
 		if (hand == InteractionHand.MAIN_HAND && this.level().isClientSide()) {
 			onTalk.accept(player, this);
 		}
@@ -101,6 +122,36 @@ public class BlacksmithEntity extends Mob {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
 		return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurtServer(level, source, damage);
+	}
+
+	/** Nobody can make them float or vanish either. */
+	@Override
+	public boolean canBeAffected(MobEffectInstance effect) {
+		return false;
+	}
+
+	@Override
+	public boolean ignoreExplosion(Explosion explosion) {
+		return true;
+	}
+
+	/** They stand where {@link Smithy} puts them, whatever pushes or pulls: water, pistons, wind, a fishing rod. */
+	@Override
+	public void move(MoverType type, Vec3 delta) {
+	}
+
+	@Override
+	public void travel(Vec3 input) {
+	}
+
+	@Override
+	protected boolean canRide(Entity vehicle) {
+		return false;
+	}
+
+	@Override
+	public boolean canUsePortal(boolean ignorePassenger) {
+		return false;
 	}
 
 	@Override

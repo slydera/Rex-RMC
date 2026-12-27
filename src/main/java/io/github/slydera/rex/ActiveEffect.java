@@ -37,6 +37,8 @@ public abstract class ActiveEffect {
 		this.settings = RexSettings.of(player);
 		ItemStack held = player.getMainHandItem();
 		this.tool = AbilityManager.holds(player, Pickaxe.PRISM_OF_CHAOS) ? held.copy() : new ItemStack(RexItems.PRISM_OF_CHAOS);
+		// It keeps its luck to the end, even if the player equips a new one meanwhile
+		this.tool.remove(PickaxeBond.TYPE);
 	}
 
 	/** Runs one tick. Returns false when finished. */

@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.mojang.serialization.Codec;
 import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.smith.Smith;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -63,6 +64,7 @@ public final class OwnedPickaxes {
 
 		if (owned.add(pickaxe.id)) {
 			player.setAttached(TYPE, owned.stream().sorted().toList());
+			Smith.unpin(player, pickaxe);
 		}
 	}
 }
