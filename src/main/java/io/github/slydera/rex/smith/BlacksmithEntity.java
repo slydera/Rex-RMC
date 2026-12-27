@@ -22,11 +22,12 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The blacksmith. They stay at their anvil, look at whoever comes close, and nothing can harm or move them. {@link Smithy} puts them there. */
+/** The blacksmith. He stays at his anvil, looks at whoever comes close, and nothing can harm or move him. {@link Smithy} puts him there. */
 public class BlacksmithEntity extends Mob {
 	private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, RexMod.id("blacksmith"));
 	public static final EntityType<BlacksmithEntity> TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, KEY,
@@ -35,7 +36,7 @@ public class BlacksmithEntity extends Mob {
 
 	/** What the blacksmith is doing. Only a player's own game knows, as each player has their own talk. */
 	public enum Gesture {
-		/** Hammers at the anvil, or looks up if the player is close. As long as nobody talks to them. */
+		/** Hammers at the anvil, or looks up if a player is close. As long as nobody talks to him. */
 		WORK,
 		LISTEN,
 		TALK,
@@ -47,13 +48,14 @@ public class BlacksmithEntity extends Mob {
 		POINT,
 		/** Works on the player's pickaxe, harder than usual. */
 		FORGE,
-		/** Holds out what they have made. */
+		/** Holds out what he has made, see {@link #show}. */
 		GIVE
 	}
 
 	private Gesture gesture = Gesture.WORK;
 	/** The {@link #tickCount} at which it started. */
 	private int gestureStart;
+	private ItemStack shown = ItemStack.EMPTY;
 
 	/** In a player's own game: what happens when they click on one. */
 	private static BiConsumer<Player, BlacksmithEntity> onTalk = (player, smith) -> {
@@ -84,9 +86,18 @@ public class BlacksmithEntity extends Mob {
 		return this.gesture;
 	}
 
-	/** For how many ticks they have been doing that. */
+	/** For how many ticks he has been doing that. */
 	public float gestureTicks(float partialTick) {
 		return this.tickCount - this.gestureStart + partialTick;
+	}
+
+	/** Only in a player's own game: what lies in his hands with {@link Gesture#GIVE}, until something else does. */
+	public void show(ItemStack stack) {
+		this.shown = stack;
+	}
+
+	public ItemStack shown() {
+		return this.shown;
 	}
 
 	@Override
@@ -124,7 +135,7 @@ public class BlacksmithEntity extends Mob {
 		return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurtServer(level, source, damage);
 	}
 
-	/** Nobody can make them float or vanish either. */
+	/** Nobody can make him float or vanish either. */
 	@Override
 	public boolean canBeAffected(MobEffectInstance effect) {
 		return false;
@@ -135,7 +146,7 @@ public class BlacksmithEntity extends Mob {
 		return true;
 	}
 
-	/** They stand where {@link Smithy} puts them, whatever pushes or pulls: water, pistons, wind, a fishing rod. */
+	/** He stands where {@link Smithy} puts him, whatever pushes or pulls: water, pistons, wind, a fishing rod. */
 	@Override
 	public void move(MoverType type, Vec3 delta) {
 	}
