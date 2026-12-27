@@ -1,5 +1,8 @@
 package io.github.slydera.rex.mine;
 
+import io.github.slydera.rex.settings.RexSettings;
+import io.github.slydera.rex.settings.SettingValues;
+import io.github.slydera.rex.settings.Settings;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.BlockEvents;
 import net.fabricmc.fabric.api.event.player.ItemEvents;
@@ -14,8 +17,9 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Keeps the scenery of the mine worlds as it is: only the mine itself can be changed, except in creative mode. The client
- * asks the same questions as the server, so that blocks don't vanish and come back.
+ * Keeps the scenery of the mine worlds as it is: only the mine itself can be changed, except in creative mode or while
+ * operators allow {@link Settings#DESTRUCTION}. The client asks the same questions as the server, so that blocks don't
+ * vanish and come back.
  */
 public final class MineProtection {
 	private MineProtection() {
@@ -38,7 +42,7 @@ public final class MineProtection {
 				return false;
 			}
 
-			if (level instanceof ServerLevel serverLevel) {
+			if (level instanceof ServerLevel serverLevel && !EndlessRock.isOutside(level, player)) {
 				EndlessRock.prepare(serverLevel, pos);
 			}
 
@@ -58,12 +62,17 @@ public final class MineProtection {
 	/** Whether this is scenery that whoever wants to change it may not touch. */
 	public static boolean isProtected(Level level, @Nullable Entity entity, BlockPos pos) {
 		return !(entity instanceof Player player && player.isCreative())
-				&& (isScenery(level, pos) || MineWorld.of(level) != null && entity instanceof Player && EndlessRock.isOutside(level, entity));
+				&& (isScenery(level, pos) || entity instanceof Player && MineWorld.of(level) != null && EndlessRock.isOutside(level, entity) && !mayDestroy(level));
 	}
 
-	/** Outside of the mine, and all of it while it is being made new. */
+	/** Outside of the mine unless that may be destroyed, and all of the world while it is being made new. */
 	public static boolean isScenery(Level level, BlockPos pos) {
 		MineWorld world = MineWorld.of(level);
-		return world != null && (!world.blueprint().inMine(pos) || MineCapacity.isResetting(level));
+		return world != null && (!world.blueprint().inMine(pos) && !mayDestroy(level) || MineCapacity.isResetting(level));
+	}
+
+	private static boolean mayDestroy(Level level) {
+		SettingValues settings = level instanceof ServerLevel serverLevel ? RexSettings.of(serverLevel.getServer()) : RexSettings.shown();
+		return settings.on(Settings.DESTRUCTION);
 	}
 }

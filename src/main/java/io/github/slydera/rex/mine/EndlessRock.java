@@ -58,9 +58,15 @@ public final class EndlessRock {
 	}
 
 	/** Whether they are where there would be rock if somebody had dug there, so next to the island or below it. */
-	static boolean isOutside(Level level, Entity entity) {
+	public static boolean isOutside(Level level, Entity entity) {
 		BlockPos eyes = BlockPos.containing(entity.getEyePosition());
 		return level.isInWorldBounds(eyes) && isMissing(level, eyes);
+	}
+
+	/** Whether this is in the mine or in a tunnel that leads out of it, and not next to the island or on top of it. */
+	public static boolean isInside(Level level, BlockPos pos) {
+		MineWorld world = MineWorld.of(level);
+		return world != null && level.isInWorldBounds(pos) && world.blueprint().inMine(pos) && !isMissing(level, pos);
 	}
 
 	/** Whether there would be rock here if somebody had dug nearby. */

@@ -51,6 +51,8 @@ public final class AdminPanel {
 	/** The detail is the type and the size, with a slash in between. */
 	public static final String CAVE = "cave";
 	public static final String RESET_MINE = "reset_mine";
+	/** The mine and everything around it. */
+	public static final String RESTORE_ISLAND = "restore_island";
 	/** Gives the item that opens a world. The detail of these three is the id of the world. */
 	public static final String KNOT = "knot";
 	public static final String UNLOCK = "unlock";
@@ -183,7 +185,7 @@ public final class AdminPanel {
 		Setting setting = Settings.byId(change.setting());
 
 		if (setting != null) {
-			apply(admin, change.target(), setting + " to " + change.value().map(value -> Double.toString(setting.clamp(value))).orElse("normal"),
+			apply(admin, setting.personal ? change.target() : Optional.empty(), setting + " to " + change.value().map(value -> Double.toString(setting.clamp(value))).orElse("normal"),
 					server -> RexSettings.setForEveryone(server, setting, change.value().orElse(null)),
 					player -> RexSettings.setFor(player, setting, change.value().orElse(null)));
 		}
@@ -225,10 +227,8 @@ public final class AdminPanel {
 				: act.target().map(server.getPlayerList()::getPlayer).map(List::of).orElse(List.of());
 
 		switch (act.action()) {
-			case RESET_MINE -> {
-				MineWorld here = MineWorld.of(admin.level());
-				MineCapacity.reset(here == null ? MineWorld.values()[0] : here);
-			}
+			case RESET_MINE -> MineCapacity.reset(mineOf(admin));
+			case RESTORE_ISLAND -> MineCapacity.restore(mineOf(admin));
 			case ORE -> {
 				Ore ore = Ores.byId(act.detail());
 
@@ -286,6 +286,12 @@ public final class AdminPanel {
 			case LOCK -> MineAccess.lock(player, world);
 			default -> Arrays.stream(Worldknot.values()).filter(knot -> knot.world == world).forEach(knot -> RexActions.give(player, new ItemStack(Loom.item(knot))));
 		}
+	}
+
+	/** The world that they are in, or the first one. */
+	private static MineWorld mineOf(ServerPlayer admin) {
+		MineWorld here = MineWorld.of(admin.level());
+		return here == null ? MineWorld.values()[0] : here;
 	}
 
 	private static boolean isPlaying(@Nullable ServerPlayer player) {

@@ -169,6 +169,7 @@ public final class MineTravel {
 
 	private static void toSpawn(ServerPlayer player, ServerLevel level, MineWorld world) {
 		player.setAttached(BLUEPRINT, world.blueprint().id());
+		MineCapacity.repairArrival(level, world);
 		travel(player, new TeleportTransition(level, world.spawn, Vec3.ZERO, world.spawnYaw, world.spawnPitch, TeleportTransition.DO_NOTHING));
 	}
 

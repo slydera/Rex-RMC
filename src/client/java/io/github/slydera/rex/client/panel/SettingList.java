@@ -39,9 +39,6 @@ final class SettingList extends AbstractWidget {
 
 		boolean isChanged(Setting setting);
 
-		/** Whether it can be changed for whoever is being looked at. */
-		boolean canChange(Setting setting);
-
 		/** @param value null to set it back */
 		void change(Setting setting, @Nullable Double value);
 
@@ -99,7 +96,6 @@ final class SettingList extends AbstractWidget {
 	private static final int BOX_HEIGHT = 14;
 	private static final int SWITCH_WIDTH = 24;
 	private static final int CHANGED = 0xFFFFCB4D;
-	private static final int DIM = 0xFF6A6278;
 	private static final int TOOLTIP_WIDTH = 190;
 	private static final int MAX_LENGTH = 12;
 	private static final float SMALLEST_NAME = 0.7F;
@@ -333,7 +329,6 @@ final class SettingList extends AbstractWidget {
 	/** @param part what the mouse is on, or null if it isn't on this row */
 	private void setting(GuiGraphicsExtractor graphics, SettingRow row, int y, @Nullable Part part) {
 		Setting setting = row.setting;
-		boolean active = this.model.canChange(setting);
 		boolean changed = this.model.isChanged(setting);
 		double value = this.shown(setting);
 		int x = this.getX();
@@ -357,7 +352,7 @@ final class SettingList extends AbstractWidget {
 		int textWidth = (setting.kind == Kind.SWITCH ? this.valueX() : this.sliderX()) - 6 - textX;
 		// In a small window the name shrinks before it loses its end
 		float nameScale = Mth.clamp((float) textWidth / this.font.width(row.name), SMALLEST_NAME, 1.0F);
-		this.scaled(graphics, RexStyle.fit(this.font, row.name, (int) (textWidth / nameScale) + 1), textX, y + 3, nameScale, active ? RexStyle.WHITE : DIM);
+		this.scaled(graphics, RexStyle.fit(this.font, row.name, (int) (textWidth / nameScale) + 1), textX, y + 3, nameScale, RexStyle.WHITE);
 		double usual = this.model.usual(setting);
 		// Whoever has a value of their own should see what the others have
 		Component below = usual != setting.normal ? RexStyle.translated("panel.for_everyone", setting.format(usual)) : RexStyle.translated("panel.normally", setting.format(setting.normal));
@@ -366,10 +361,10 @@ final class SettingList extends AbstractWidget {
 		int boxY = y + (row.height() - 1 - BOX_HEIGHT) / 2;
 
 		if (setting.kind == Kind.SWITCH) {
-			this.toggle(graphics, value > 0.0, active, part == Part.VALUE, boxY);
+			this.toggle(graphics, value > 0.0, part == Part.VALUE, boxY);
 		} else {
-			this.slider(graphics, setting, value, active, part == Part.SLIDER || setting == this.sliding, y + (row.height() - 1) / 2);
-			this.value(graphics, setting, value, active, changed, part == Part.VALUE, boxY);
+			this.slider(graphics, setting, value, part == Part.SLIDER || setting == this.sliding, y + (row.height() - 1) / 2);
+			this.value(graphics, setting, value, changed, part == Part.VALUE, boxY);
 		}
 
 		if (changed) {
@@ -385,41 +380,37 @@ final class SettingList extends AbstractWidget {
 		}
 	}
 
-	private void toggle(GuiGraphicsExtractor graphics, boolean on, boolean active, boolean hovered, int y) {
+	private void toggle(GuiGraphicsExtractor graphics, boolean on, boolean hovered, int y) {
 		int x = this.valueX() + VALUE_WIDTH - SWITCH_WIDTH;
-		int color = !active ? 0xFF2C2638 : on ? 0xFF2C8F4C : 0xFF3A3148;
-		RexStyle.box(graphics, x, y + 1, SWITCH_WIDTH, BOX_HEIGHT - 2, hovered && active ? RexStyle.WHITE : on && active ? RexStyle.GREEN : RexStyle.VIOLET, color, color);
+		int color = on ? 0xFF2C8F4C : 0xFF3A3148;
+		RexStyle.box(graphics, x, y + 1, SWITCH_WIDTH, BOX_HEIGHT - 2, hovered ? RexStyle.WHITE : on ? RexStyle.GREEN : RexStyle.VIOLET, color, color);
 		int knob = on ? x + SWITCH_WIDTH - 11 : x + 2;
-		graphics.fill(knob, y + 3, knob + 9, y + BOX_HEIGHT - 3, active ? RexStyle.WHITE : DIM);
+		graphics.fill(knob, y + 3, knob + 9, y + BOX_HEIGHT - 3, RexStyle.WHITE);
 		Component text = RexStyle.translated(on ? "panel.value.on" : "panel.value.off");
-		graphics.text(this.font, text, x - 5 - this.font.width(text), y + 3, !active ? DIM : on ? RexStyle.GREEN : RexStyle.MUTED, false);
+		graphics.text(this.font, text, x - 5 - this.font.width(text), y + 3, on ? RexStyle.GREEN : RexStyle.MUTED, false);
 	}
 
-	private void slider(GuiGraphicsExtractor graphics, Setting setting, double value, boolean active, boolean lit, int middle) {
+	private void slider(GuiGraphicsExtractor graphics, Setting setting, double value, boolean lit, int middle) {
 		int x = this.sliderX();
 		int width = this.sliderWidth();
 		int knob = x + (int) Math.round(Slider.place(setting, value) * width);
 		graphics.fill(x, middle - 1, x + width, middle + 1, 0xFF3A2A66);
-
-		if (active) {
-			graphics.fill(x, middle - 1, knob, middle + 1, RexStyle.VIOLET_BRIGHT);
-		}
-
+		graphics.fill(x, middle - 1, knob, middle + 1, RexStyle.VIOLET_BRIGHT);
 		// What is normal
-		graphics.fill(x + width / 2, middle - 3, x + width / 2 + 1, middle + 3, active ? 0xFF8F7FB8 : DIM);
-		int color = !active ? DIM : lit ? RexStyle.WHITE : 0xFFD9CFF2;
+		graphics.fill(x + width / 2, middle - 3, x + width / 2 + 1, middle + 3, 0xFF8F7FB8);
+		int color = lit ? RexStyle.WHITE : 0xFFD9CFF2;
 		graphics.fill(knob - 2, middle - 5, knob + 2, middle + 5, 0xFF0B0714);
 		graphics.fill(knob - 1, middle - 4, knob + 1, middle + 4, color);
 	}
 
-	private void value(GuiGraphicsExtractor graphics, Setting setting, double value, boolean active, boolean changed, boolean hovered, int y) {
+	private void value(GuiGraphicsExtractor graphics, Setting setting, double value, boolean changed, boolean hovered, int y) {
 		int x = this.valueX();
 		boolean typing = setting == this.editing;
-		RexStyle.box(graphics, x, y, VALUE_WIDTH, BOX_HEIGHT, !active ? 0xFF2C2638 : typing ? RexStyle.VIOLET_BRIGHT : hovered ? RexStyle.WHITE : RexStyle.VIOLET, 0xFF100C18, 0xFF100C18);
+		RexStyle.box(graphics, x, y, VALUE_WIDTH, BOX_HEIGHT, typing ? RexStyle.VIOLET_BRIGHT : hovered ? RexStyle.WHITE : RexStyle.VIOLET, 0xFF100C18, 0xFF100C18);
 
 		if (!typing) {
-			Component text = active ? RexStyle.styled(setting.format(value)) : RexStyle.translated("panel.everyone_only");
-			this.fitted(graphics, text, x + 2, y + 3, VALUE_WIDTH - 4, !active ? DIM : changed ? CHANGED : RexStyle.WHITE);
+			Component text = RexStyle.styled(setting.format(value));
+			this.fitted(graphics, text, x + 2, y + 3, VALUE_WIDTH - 4, changed ? CHANGED : RexStyle.WHITE);
 			return;
 		}
 
@@ -527,7 +518,7 @@ final class SettingList extends AbstractWidget {
 			if (part == Part.ICON) {
 				click();
 				this.model.take(row.setting);
-			} else if (this.model.canChange(row.setting)) {
+			} else {
 				this.use(row.setting, part, event.x());
 			}
 		}
