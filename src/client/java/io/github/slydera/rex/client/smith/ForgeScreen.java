@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
@@ -46,11 +45,15 @@ final class ForgeScreen extends SceneScreen {
 	private static final int LOOK = 14;
 	private static final Style TITLE = Style.EMPTY.withFont(new FontDescription.Resource(RexMod.id("title")));
 	private static final int LIGHT = 0xFFC98A;
+	private static final float SPARK_TICKS = 16.0F;
 
 	private final RandomSource random = RandomSource.create();
 	private final Pickaxe pickaxe;
 	private final ItemStackRenderState item = new ItemStackRenderState();
 	private final Typing words;
+	/** Of the latest blow. */
+	private int blowAt = -100;
+	private float blowStrength;
 	/** Of the last blow. A click skips to it. */
 	private int doneAt = -1;
 
@@ -96,15 +99,11 @@ final class ForgeScreen extends SceneScreen {
 	}
 
 	private void blow(boolean last) {
-		Vec3 anvil = this.at(1.0, 1.06);
 		this.shake(last ? 2.2F : 1.1F);
 		play(SoundEvents.ANVIL_LAND, last ? 1.05F : 1.45F + 0.2F * this.random.nextFloat(), last ? 0.4F : 0.22F);
 
-		for (int i = 0; i < (last ? 18 : 5); i++) {
-			double angle = this.random.nextFloat() * Mth.TWO_PI;
-			double speed = 0.04 + 0.1 * this.random.nextFloat();
-			this.player.level().addParticle(ParticleTypes.SMALL_FLAME, anvil.x, anvil.y, anvil.z, Math.cos(angle) * speed, 0.05 + 0.09 * this.random.nextFloat(), Math.sin(angle) * speed);
-		}
+		this.blowAt = this.ticks();
+		this.blowStrength = last ? 1.0F : 0.55F;
 
 		if (last) {
 			this.doneAt = this.ticks();
@@ -148,14 +147,27 @@ final class ForgeScreen extends SceneScreen {
 
 	/** The pickaxe itself, in the world. */
 	void draw(LevelRenderContext context) {
+		float partialTick = this.partialTick();
+		float blown = this.now(partialTick) - this.blowAt;
+		CameraRenderState camera = context.levelState().cameraRenderState;
+		PoseStack pose = context.poseStack();
+
+		if (blown < SPARK_TICKS) {
+			Vec3 iron = this.at(1.0, 1.1).subtract(camera.pos);
+			pose.pushPose();
+			pose.translate(iron.x, iron.y, iron.z);
+			Vector3f look = iron.toVector3f();
+			int seed = this.blowAt;
+			float strength = this.blowStrength;
+			context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (last, buffer) -> sparks(last, buffer, look, seed, strength, blown));
+			pose.popPose();
+		}
+
 		if (this.doneAt < 0) {
 			return;
 		}
 
-		float partialTick = this.partialTick();
 		float since = this.now(partialTick) - this.doneAt;
-		CameraRenderState camera = context.levelState().cameraRenderState;
-		PoseStack pose = context.poseStack();
 		float grown = 1.0F - (float) Math.pow(1.0F - Mth.clamp(since / 12.0F, 0.0F, 1.0F), 3.0);
 		Vec3 middle = this.at(1.0, 1.82 + 0.03 * Mth.sin(since * 0.12F)).subtract(camera.pos);
 		float light = this.isClosing() ? 0.0F : grown;
@@ -220,6 +232,45 @@ final class ForgeScreen extends SceneScreen {
 			vertex(pose, buffer, right, up, back, Mth.cos(angle) * length * 1.05F, Mth.sin(angle) * length * 1.05F, outer);
 			vertex(pose, buffer, right, up, back, Mth.cos(angle + half) * length, Mth.sin(angle + half) * length, outer);
 		}
+	}
+
+	/** Glowing splinters that fly off the iron in an arc. @param look from the camera to the iron */
+	private static void sparks(PoseStack.Pose pose, VertexConsumer buffer, Vector3f look, int seed, float strength, float since) {
+		RandomSource random = RandomSource.create(seed);
+
+		for (int i = 0; i < 70 * strength; i++) {
+			float angle = random.nextFloat() * Mth.TWO_PI;
+			float fast = (0.03F + 0.14F * random.nextFloat()) * (0.7F + 0.5F * strength);
+			float rise = 0.05F + 0.17F * random.nextFloat() * (0.6F + 0.5F * strength);
+			float life = SPARK_TICKS * (0.4F + 0.6F * random.nextFloat());
+			float size = 0.007F + 0.008F * random.nextFloat();
+			float old = since / life;
+
+			if (old >= 1.0F) {
+				continue;
+			}
+
+			Vector3f head = flight(angle, fast, rise, since);
+			Vector3f tail = flight(angle, fast, rise, Math.max(0.0F, since - 1.1F));
+			// As wide to the camera as it is long along its way
+			Vector3f wide = head.sub(tail, new Vector3f()).cross(look.add(head, new Vector3f()));
+
+			if (wide.lengthSquared() < 1.0E-9F) {
+				continue;
+			}
+
+			wide.normalize(size * (1.0F - old * old));
+			int hot = ARGB.color(1.0F - old * old, ARGB.srgbLerp(old, 0xFFFFF0C0, 0xFFFF6A1A));
+			int cool = ARGB.color(0.0F, 0xFF7A20);
+			vertex(pose, buffer, head.x - wide.x, head.y - wide.y, head.z - wide.z, hot);
+			vertex(pose, buffer, head.x + wide.x, head.y + wide.y, head.z + wide.z, hot);
+			vertex(pose, buffer, tail.x + wide.x, tail.y + wide.y, tail.z + wide.z, cool);
+			vertex(pose, buffer, tail.x - wide.x, tail.y - wide.y, tail.z - wide.z, cool);
+		}
+	}
+
+	private static Vector3f flight(float angle, float fast, float rise, float ticks) {
+		return new Vector3f(Mth.cos(angle) * fast * ticks, rise * ticks - 0.011F * ticks * ticks, Mth.sin(angle) * fast * ticks);
 	}
 
 	/** Glowing dust that rises in the beam. */
