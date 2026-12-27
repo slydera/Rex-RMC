@@ -32,7 +32,7 @@ All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/Pris
 
 ## The Stone Ravager
 
-![The Stone Ravager, next to the picture in the REx wiki](docs/stone_ravager.png)
+![The Stone Ravager in the hand of a player in the smithy](docs/stone_ravager.png)
 
 A tier 2 pickaxe with two blades, the first one that the [blacksmith](#the-blacksmith) makes. It is unbreakable and as fast as a golden pickaxe with Efficiency IV: about 3.6 times as fast as a diamond pickaxe, but it never breaks a block at once. Its ability is the **tunnel**: with every block it also mines the one below and the two right in front of you, so that you can walk straight on. When you mine down, only the block you aim at goes. The price is luck: ores in the mines are 15% less likely with it.
 

@@ -1,8 +1,13 @@
 package io.github.slydera.rex.test;
 
+import java.util.List;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.client.AutoWalk;
+import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.client.smith.PinnedRecipe;
 import io.github.slydera.rex.client.smith.RecipeScreen;
@@ -75,8 +80,13 @@ public class SmithJourneyClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			context.takeScreenshot("journey_08_complete");
 
-			walkIn(context);
+			// This time without holding a key
+			context.runOnClient(c -> PlayerOptions.choose(List.of(Option.AUTO_WALK), true));
+			context.getInput().pressKey(AutoWalk.KEY);
+			context.waitFor(c -> c.gui.screen() instanceof WelcomeScreen, 200);
 			context.waitTicks(15);
+			check(context, !context.computeOnClient(c -> AutoWalk.isWalking()), "Auto walk goes on into the wall");
+			context.runOnClient(c -> PlayerOptions.choose(List.of(Option.AUTO_WALK), false));
 			context.takeScreenshot("journey_09_welcome_ready");
 			click(context, "Recipes");
 			context.waitTicks(20);
