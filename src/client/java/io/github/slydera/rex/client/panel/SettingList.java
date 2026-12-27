@@ -355,7 +355,7 @@ final class SettingList extends AbstractWidget {
 		this.scaled(graphics, RexStyle.fit(this.font, row.name, (int) (textWidth / nameScale) + 1), textX, y + 3, nameScale, RexStyle.WHITE);
 		double usual = this.model.usual(setting);
 		// Whoever has a value of their own should see what the others have
-		Component below = usual != setting.normal ? RexStyle.translated("panel.for_everyone", setting.format(usual)) : RexStyle.translated("panel.normally", setting.format(setting.normal));
+		Component below = usual != setting.normal ? RexStyle.translated("panel.for_everyone", setting.format(usual)) : RexStyle.translated(setting.personal ? "panel.normally" : "panel.normally_everyone", setting.format(setting.normal));
 		RexStyle.small(graphics, this.font, RexStyle.fit(this.font, below, (int) (textWidth / 0.7F)), textX, y + 14, 0.7F, RexStyle.MUTED);
 
 		int boxY = y + (row.height() - 1 - BOX_HEIGHT) / 2;

@@ -147,6 +147,7 @@ The recipe of the knot is in [`Worldknot.java`](src/main/java/io/github/slydera/
 - You don't get hungry there, you always have at least 4 of the 10 drumsticks, and falls don't hurt.
 - `/mine join natura` goes there without the selector.
 - Only the mine can be dug or built in. The scenery is safe from hands, buckets, abilities and explosions, except in creative mode.
+- **World destruction:** operators can turn that protection off with a switch on the *Mine* page of the [admin panel](#the-admin-panel). Then TNT, creepers and abilities break the island too, and players in survival can break and build everywhere on it. It is off at first, and always holds for everyone. *Restore the island*, the button below it, or `/mine restore` puts every block back as it was made, within seconds, and makes the mine new as well. Whatever was built or dropped there is gone. If somebody blows up the spawn, the ground there comes back as soon as the next player arrives.
 - Falling off the island puts you back at the spawn, unhurt.
 - The islands also appear in worlds that you made before you had the mod.
 
@@ -273,10 +274,10 @@ In a mine world there is also a button that teleports you to the surface, where 
 - **Abilities:** choose a pickaxe first. Its settings are folded by ability, one of which is open at a time. There are the chance and luck of each ability and how much it mines: bounces, shards, orbs, radius, length, height and time. Also the pickaxe's luck, speed or reach, tunnel mining, what Chaotization needs and does, and what [every pickaxe can do in the mines](#pickaxes-in-the-mines).
 - **Ores:** the rarity of every ore, all ores of a tier at once, or all of them, the drought protection and the chat messages.
 - **Caves:** how often they open, how often each type and size comes, how many blocks each size has, how tall they are, and how much Common ore is in the walls.
-- **Mine:** how many blocks can be mined before it resets, who may enter, how much the blacksmith needs for his recipes, hunger, fall damage, the sounds, and the speed and double jump on the island.
-- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the Stone Ravager, what its recipe needs or a Worldknot, unlock or lock World 1, or reset the mine. A click on the picture of an ore gives a stack of it.
+- **Mine:** world destruction and the button that restores the island, how many blocks can be mined before it resets, who may enter, how much the blacksmith needs for his recipes, hunger, fall damage, the sounds, and the speed and double jump on the island.
+- **Tools:** set off any ability, fill the charge or start Chaotization, open a cave of any type and size, get the Stone Ravager, what its recipe needs or a Worldknot, unlock or lock World 1, reset the mine, or restore the island. A click on the picture of an ore gives a stack of it.
 
-At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. The capacity of the mine and the server's limit against lag exist only once, so they are for everyone.
+At the top you choose who a change is for: **Only me**, **Everyone**, or another player who is online. A player's own value goes before the one for everyone. World destruction, the capacity of the mine and the server's limit against lag exist only once, so they are for everyone, whatever you choose.
 
 Drag a slider, or click a number to type one (`10k` works too). The normal value is in the middle of each slider. What is changed turns yellow, and the arrow next to it sets it back. A chance or rarity of 0 means never. Changes count right away and are saved with the world.
 

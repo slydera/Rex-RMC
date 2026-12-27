@@ -163,7 +163,7 @@ public final class MineCapacity {
 
 				if (isStarting) {
 					// Only now that everybody is where they stay, or they would hear it from far away
-					level.players().forEach(MineTravel::announceReset);
+					level.players().forEach(player -> MineTravel.announceReset(player, state.restoring()));
 				}
 
 				refill(level, world, state);
