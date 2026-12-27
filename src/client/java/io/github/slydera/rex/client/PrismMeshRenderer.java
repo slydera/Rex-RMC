@@ -89,6 +89,11 @@ public final class PrismMeshRenderer implements SpecialModelRenderer<PrismMeshRe
 		submit(name, tint, shown, poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, false, 0, !ShaderPacks.inShadows());
 	}
 
+	/** On a screen, where nothing is ever dark. There the camera is far away and not at the origin of the pose. */
+	public static void submitOnScreen(String name, int tint, PoseStack poseStack, SubmitNodeCollector collector) {
+		submit(name, tint, 1.0F, poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, false, 0, false);
+	}
+
 	private static void submit(
 			String name, int tint, float shown, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil,
 			int outlineColor, boolean inLevel

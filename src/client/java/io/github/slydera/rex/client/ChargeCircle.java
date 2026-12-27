@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 
 import io.github.slydera.rex.ChaosStatusPayload;
 import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.client.options.Option;
 
 /** The circle at the right of the screen that shows how far Chaotization is charged, or how long it still lasts. */
@@ -115,7 +116,8 @@ final class ChargeCircle {
 
 		boolean chaotized = chaosTicks > 0;
 		boolean ready = !chaotized && status.charge() >= status.requirement();
-		boolean visible = chaotized || PickaxeBond.works(client.player, client.player.getMainHandItem());
+		Pickaxe held = Pickaxe.of(client.player.getMainHandItem());
+		boolean visible = chaotized || held != null && held.charges && PickaxeBond.works(client.player, client.player.getMainHandItem());
 		animate(client.isPaused(), visible, chaotized, ready);
 
 		if (opacity <= 0.0F) {

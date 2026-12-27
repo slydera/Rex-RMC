@@ -19,7 +19,7 @@ public final class ModelView {
 		void submit(PoseStack pose, SubmitNodeCollector collector);
 	}
 
-	private record State(Scene scene, int x0, int y0, int x1, int y1, float scale, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds)
+	private record State(Scene scene, Lighting.Entry light, int x0, int y0, int x1, int y1, float scale, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds)
 			implements PictureInPictureRenderState {
 	}
 
@@ -31,7 +31,7 @@ public final class ModelView {
 
 		@Override
 		protected void renderToTexture(State state, PoseStack pose, SubmitNodeCollector collector) {
-			Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+			Minecraft.getInstance().gameRenderer.lighting().setupFor(state.light);
 			pose.scale(1.0F, -1.0F, -1.0F);
 			state.scene.submit(pose, collector);
 		}
@@ -56,11 +56,16 @@ public final class ModelView {
 
 	/** @param scale how many pixels of the screen's grid a block is large */
 	public static void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float scale, Scene scene) {
+		draw(graphics, x, y, width, height, scale, true, scene);
+	}
+
+	/** @param side whether the light comes from the side, as on blocks in the inventory, or from the front, which leaves less in the dark */
+	public static void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float scale, boolean side, Scene scene) {
 		ScreenRectangle scissor = graphics.scissorStack.peek();
 		ScreenRectangle bounds = PictureInPictureRenderState.getBounds(x, y, x + width, y + height, scissor);
 
 		if (bounds != null) {
-			graphics.guiRenderState.addPicturesInPictureState(new State(scene, x, y, x + width, y + height, scale, scissor, bounds));
+			graphics.guiRenderState.addPicturesInPictureState(new State(scene, side ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT, x, y, x + width, y + height, scale, scissor, bounds));
 		}
 	}
 }

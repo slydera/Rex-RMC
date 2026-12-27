@@ -23,6 +23,7 @@ import io.github.slydera.rex.client.panel.SettingList.Heading;
 import io.github.slydera.rex.client.panel.SettingList.Row;
 import io.github.slydera.rex.client.panel.SettingList.SettingRow;
 import io.github.slydera.rex.client.options.PlayerOptions;
+import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
 import io.github.slydera.rex.mine.MineWorld;
@@ -286,7 +287,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			rows.add(heading("choose_pickaxe"));
 
 			for (Pickaxe choice : Pickaxe.values()) {
-				rows.add(new CardRow(choice.stack(), RexStyle.styled(choice.displayName()), RexStyle.translated("panel.abilities", choice.abilities.size()),
+				rows.add(new CardRow(choice.stack(), RexStyle.styled(choice.displayName()), abilityCount(PickaxesScreen.abilities(choice)),
 						() -> this.countChanged(setting -> Pickaxe.of(setting) == choice), () -> this.show(Tab.ABILITIES, choice)));
 			}
 		}
@@ -358,6 +359,10 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 	private static @Nullable Ore ore(Setting setting) {
 		return setting.id.startsWith("ore.") ? Ores.byId(setting.id.substring(4)) : null;
+	}
+
+	private static Component abilityCount(int count) {
+		return count == 1 ? RexStyle.translated("panel.ability") : RexStyle.translated("panel.abilities", count);
 	}
 
 	private static ItemStack icon(Setting setting) {

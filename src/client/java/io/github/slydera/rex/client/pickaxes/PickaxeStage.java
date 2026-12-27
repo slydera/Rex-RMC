@@ -132,7 +132,7 @@ final class PickaxeStage extends AbstractWidget {
 		float bob = 0.015F * Mth.sin(Util.getMillis() % 4000L / 4000.0F * Mth.TWO_PI);
 		float scale = (float) size * this.zoom * (1.0F - 0.45F * missing);
 
-		ModelView.draw(graphics, x, y, width, height, scale, (pose, collector) -> {
+		ModelView.draw(graphics, x, y, width, height, scale, this.item.usesBlockLight(), (pose, collector) -> {
 			pose.translate(0.0F, bob, 0.0F);
 			pose.rotate(new Quaternionf().rotationX(shownPitch * Mth.DEG_TO_RAD).rotateY(shownYaw * Mth.DEG_TO_RAD));
 			pose.translate(-box.getCenter().x, -box.getCenter().y, -box.getCenter().z);
