@@ -103,7 +103,7 @@ public class TeleportBoardGameTest {
 	}
 
 	/** Alone, as everybody has to leave the mine. */
-	@GameTest(maxTicks = 800, environment = "rex-gametest:alone")
+	@GameTest(maxTicks = 800, environment = "rex-gametest:alone_on_the_way_back")
 	public void theWayBackAfterAReset(GameTestHelper helper) {
 		ServerPlayer digger = join(helper);
 		ServerPlayer visitor = join(helper);
@@ -142,7 +142,7 @@ public class TeleportBoardGameTest {
 	}
 
 	/** Whoever stood in a deep shaft or high up in the funnel comes back to a place where they can stand and breathe. */
-	@GameTest(maxTicks = 800, environment = "rex-gametest:alone")
+	@GameTest(maxTicks = 800, environment = "rex-gametest:alone_at_the_edges")
 	public void theWayBackIsSafeAtTheEdges(GameTestHelper helper) {
 		ServerPlayer player = join(helper);
 		WorldBlueprint blueprint = WORLD.blueprint();
