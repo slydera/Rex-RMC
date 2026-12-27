@@ -46,6 +46,15 @@ Minecraft uses P for its *Social Interactions* screen. As long as both are on th
 
 **In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `unlockable` in `Pickaxe.java` says whether equipping it takes owning it, or cheats. The server decides that in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
+## The blacksmith's menus
+
+Walking into the smithy in Natura opens a menu: talk to Bram Emberroot, look at the recipes, or leave. It can be turned off in the settings (*Gameplay*). Recipes are open to everybody who has talked to Bram once.
+
+The recipe menu shows the pickaxe in 3D, what it can do, and each material with how much you have in backpack and inventory together, where it is found and how rare it is. Press **J** to open it anywhere, also in the mine. The key can be changed in Controls.
+
+- *Pin to screen* puts the list at the right of the screen. Materials are grey and turn green once you have enough. A click on a single material takes it off the screen or puts it back. The list moves out of the way of status effects, the charge circle and scoreboards, and can be hidden in the settings (*Visuals*). With several pinned recipes, turn the pages with *Previous* and *Next* while the chat or your inventory is open.
+- *Craft* lights up when everything is there and you are close to the blacksmith. It uses up the materials, and the pickaxe is yours in the pickaxes menu.
+
 ## The backpack
 
 ![The backpack](docs/backpack.png)

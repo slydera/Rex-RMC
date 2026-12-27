@@ -25,7 +25,7 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 
 /** The chosen pickaxe in 3D. It turns by itself, or with the mouse, and the wheel brings it closer. */
-final class PickaxeStage extends AbstractWidget {
+public class PickaxeStage extends AbstractWidget {
 	private static final Identifier GLOW = RexMod.id("textures/gui/worlds/glow.png");
 	private static final int PLATE_HEIGHT = 31;
 	private static final float TURN_PER_SECOND = 32.0F;
@@ -48,14 +48,14 @@ final class PickaxeStage extends AbstractWidget {
 	private long arrivedAt = Util.getMillis();
 	private long lastFrame = Util.getMillis();
 
-	PickaxeStage(Font font, int x, int y, int width, int height, PickaxePage page) {
+	protected PickaxeStage(Font font, int x, int y, int width, int height, PickaxePage page) {
 		super(x, y, width, height, page.pickaxe().displayName());
 		this.font = font;
 		this.page = page;
 	}
 
 	/** Shows it off once more. */
-	void arrive() {
+	public void arrive() {
 		this.arrivedAt = Util.getMillis();
 		this.yaw = START_YAW;
 		this.pitch = USUAL_PITCH;
@@ -64,7 +64,7 @@ final class PickaxeStage extends AbstractWidget {
 	}
 
 	/** Takes over how the pickaxe is turned when the window has changed its size. */
-	void continueFrom(PickaxeStage other) {
+	public void continueFrom(PickaxeStage other) {
 		this.yaw = other.yaw;
 		this.pitch = other.pitch;
 		this.zoom = other.zoom;
@@ -94,6 +94,11 @@ final class PickaxeStage extends AbstractWidget {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		this.turn();
+		this.stage(graphics);
+	}
+
+	/** Everything around the pickaxe, and then itself. Other menus have a look of their own. */
+	protected void stage(GuiGraphicsExtractor graphics) {
 		int x = this.getX();
 		int y = this.getY();
 		int viewHeight = this.height - PLATE_HEIGHT;
@@ -117,7 +122,8 @@ final class PickaxeStage extends AbstractWidget {
 		RexStyle.small(graphics, this.font, hint, x + (this.width - this.font.width(hint) * hintScale) / 2.0F, plateY + 20, hintScale, RexStyle.MUTED);
 	}
 
-	private void pickaxe(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+	/** The pickaxe alone, as large as fits. */
+	protected final void pickaxe(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		Minecraft client = Minecraft.getInstance();
 		client.getItemModelResolver().updateForTopItem(this.item, this.page.pickaxe().stack(), ItemDisplayContext.NONE, client.level, client.player, 0);
 		AABB box = this.item.getModelBoundingBox();

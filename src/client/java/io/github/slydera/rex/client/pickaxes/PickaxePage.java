@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param luck  its own, which multiplies with that of each ability
  * @param rate  how much more often its abilities go off, or null if none of them needs luck
  */
-record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rate, List<Power> powers) {
+public record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rate, List<Power> powers) {
 	/**
 	 * An ability.
 	 *
@@ -29,43 +29,43 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rat
 	 * @param when    what sets it off
 	 * @param numbers what goes into its description, in this order
 	 */
-	record Power(String id, int rgb, When when, Luck luck, AbilityModels.Model model, List<Function<SettingValues, Component>> numbers) {
-		Component displayName() {
+	public record Power(String id, int rgb, When when, Luck luck, AbilityModels.Model model, List<Function<SettingValues, Component>> numbers) {
+		public Component displayName() {
 			return Component.translatable("ability.rex." + this.id);
 		}
 
-		Component about(SettingValues values) {
+		public Component about(SettingValues values) {
 			return Component.translatable("ability.rex." + this.id + ".about", this.numbers.stream().map(number -> number.apply(values)).toArray());
 		}
 	}
 
 	/** What sets an ability off. */
-	sealed interface When {
+	public sealed interface When {
 	}
 
 	/** Each mined block can, with this rarity. */
-	record Mining(Setting rarity) implements When {
+	public record Mining(Setting rarity) implements When {
 	}
 
 	/** Every so many times that another ability goes off. */
-	record Every(Setting times, String key) implements When {
+	public record Every(Setting times, String key) implements When {
 	}
 
 	/** Every single block does. */
-	record Always() implements When {
+	public record Always() implements When {
 	}
 
 	/** The player does, once it is charged. */
-	record Key(String key) implements When {
+	public record Key(String key) implements When {
 	}
 
 	/** @param best whether it is only that high at best */
-	record Luck(Setting setting, boolean best) {
+	public record Luck(Setting setting, boolean best) {
 		static final Luck NONE = new Luck(null, false);
 	}
 
 	/** There is no default, so that a new pickaxe can't be forgotten here. */
-	static PickaxePage of(Pickaxe pickaxe) {
+	public static PickaxePage of(Pickaxe pickaxe) {
 		return switch (pickaxe) {
 			case PRISM_OF_CHAOS -> new PickaxePage(pickaxe, 0x9B5CFF, Settings.PICKAXE_LUCK, Settings.ABILITY_RATE, List.of(
 					new Power("refraction", 0x3BA7FF, new Mining(Settings.REFRACTION_CHANCE), new Luck(Settings.REFRACTION_LUCK, false), AbilityModels.REFRACTION,
@@ -86,6 +86,14 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rat
 		};
 	}
 
+	/** What operators change how fast the pickaxe is with, or null if they can't. */
+	public static @Nullable Setting speed(Pickaxe pickaxe) {
+		return switch (pickaxe) {
+			case PRISM_OF_CHAOS -> null;
+			case STONE_RAVAGER -> Settings.RAVAGER_SPEED;
+		};
+	}
+
 	/** With its unit, as in the admin panel. */
 	private static Function<SettingValues, Component> shown(Setting setting) {
 		return values -> setting.format(values.get(setting));
@@ -99,5 +107,29 @@ record PickaxePage(Pickaxe pickaxe, int rgb, Setting luck, @Nullable Setting rat
 	/** How likely a block that is mined by hand sets this ability off, from 0 to 1. */
 	double chance(Mining mining, SettingValues values) {
 		return Math.min(1.0, values.chance(mining.rarity) * (this.rate == null ? 1.0 : values.get(this.rate)));
+	}
+
+	/** When the ability goes off, as short text. */
+	public Component when(When when, SettingValues values) {
+		return switch (when) {
+			case Mining mining -> {
+				double chance = this.chance(mining, values);
+				yield chance > 0.0 ? Component.translatable("gui.rex.pickaxes.proc", rarity(chance)) : rarity(chance);
+			}
+			case Every every -> values.on(every.times())
+					? Component.translatable("gui.rex.pickaxes.every." + every.key(), every.times().format(values.get(every.times())))
+					: Component.translatable("gui.rex.panel.value.never");
+			case Always always -> Component.translatable("gui.rex.pickaxes.always");
+			case Key key -> Component.translatable("gui.rex.pickaxes.press", Component.keybind(key.key()));
+		};
+	}
+
+	private static Component rarity(double chance) {
+		if (chance <= 0.0) {
+			return Component.translatable("gui.rex.panel.value.never");
+		}
+
+		double blocks = 1.0 / chance;
+		return Component.translatable("gui.rex.panel.value.rarity", Setting.number(Math.round(blocks * 10.0) / 10.0));
 	}
 }

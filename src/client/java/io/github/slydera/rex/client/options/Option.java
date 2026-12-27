@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 public enum Option {
 	ISLAND_FAST(Page.GAMEPLAY, Settings.ISLAND_FAST),
 	ISLAND_JUMPS(Page.GAMEPLAY, Settings.ISLAND_JUMPS),
+	SMITH_WELCOME(Page.GAMEPLAY),
 
 	TOGGLE_MINING(Page.MINING, false),
 	AUTO_WALK(Page.MINING, false),
@@ -45,6 +46,7 @@ public enum Option {
 	BLOCK_NAMES(Page.VISUALS),
 	MINE_PANEL(Page.VISUALS),
 	CHARGE_CIRCLE(Page.VISUALS),
+	PINNED_RECIPE(Page.VISUALS),
 
 	CHAT_CAVES(Page.CHAT, Settings.CAVE_MESSAGES),
 	CHAT_SURREAL(Page.CHAT, Settings.TELL_SURREAL),
