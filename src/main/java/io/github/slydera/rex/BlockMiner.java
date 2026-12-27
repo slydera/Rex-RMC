@@ -134,7 +134,7 @@ public final class BlockMiner {
 		BlockPos pos = target.immutable();
 		ServerLevel level = player.level();
 
-		if (level.mayInteract(player, pos)) {
+		if (level.mayInteract(player, pos) && !EndlessRock.isOutside(level, player)) {
 			// Abilities reach further than there is rock
 			EndlessRock.prepare(level, pos);
 		}

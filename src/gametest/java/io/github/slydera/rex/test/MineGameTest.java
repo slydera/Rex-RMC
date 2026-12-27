@@ -3,6 +3,7 @@ package io.github.slydera.rex.test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.slydera.rex.Ability;
 import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
 import io.github.slydera.rex.mine.MineSaves;
@@ -24,6 +26,7 @@ import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
+import io.github.slydera.rex.smith.Smithy;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +34,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -318,6 +322,115 @@ public class MineGameTest {
 				finish(helper, digger);
 			});
 		});
+	}
+
+	/** Alone, as the switch is for everyone and as it takes everything on the island back. */
+	@GameTest(maxTicks = 6000, environment = "rex-gametest:alone_on_the_island")
+	public void theIslandCanBeDestroyedAndRestored(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		ServerLevel level = player.level();
+		MinecraftServer server = level.getServer();
+		BlockPos ground = BlockPos.containing(WORLD.spawn).below();
+		Vec3 smithy = Smithy.ALL.getFirst().smith();
+		// The spawn, the village with its fences, walls and stairs, and the castle
+		Island island = Island.of(level);
+
+		restore(helper, level, () -> {
+			// Nothing was broken, so nothing may be different
+			island.check(helper, level, "after restoring the island as it was made");
+
+			helper.assertFalse(player.gameMode.destroyBlock(ground.north(3)), "The scenery could be broken with the switch off");
+			RexSettings.setForEveryone(server, Settings.DESTRUCTION, 1.0);
+			helper.assertTrue(player.gameMode.destroyBlock(ground.north(3)), "The scenery could not be broken with the switch on");
+			player.snapTo(WORLD.spawn.add(0.0, 0.0, -4.0));
+			use(player, ground.east(3), new ItemStack(Items.GOLD_BLOCK));
+			helper.assertTrue(level.getBlockState(ground.east(3).above()).is(Blocks.GOLD_BLOCK), "Players could not build on the island");
+			// Far from every block of the island
+			level.setBlockAndUpdate(new BlockPos(0, 200, 300), Blocks.GOLD_BLOCK.defaultBlockState());
+
+			player.snapTo(0.5, 130.0, 0.5);
+
+			for (Vec3 pos : List.of(WORLD.spawn, smithy, smithy.add(6.0, 0.0, 4.0), new Vec3(40.0, 66.0, 60.0), new Vec3(0.0, 70.0, 80.0))) {
+				level.explode(null, pos.x, pos.y, pos.z, 8.0F, Level.ExplosionInteraction.TNT);
+			}
+
+			int broken = island.different(level);
+			RexMod.LOGGER.info("[test] {} blocks of the island are different", broken);
+			helper.assertTrue(broken > 400, "Explosions only broke " + broken + " blocks");
+			helper.assertTrue(level.getBlockState(ground).isAir(), "The spawn is still there");
+
+			// There is always something to stand on for those who arrive
+			MineTravel.toSpawn(player);
+			player.hasChangedDimension();
+			helper.assertFalse(level.getBlockState(ground).isAir(), "Players arrive in the air");
+
+			RexSettings.setForEveryone(server, Settings.DESTRUCTION, null);
+			helper.assertFalse(player.gameMode.destroyBlock(ground), "The scenery could be broken after the switch was off again");
+			int left = island.different(level);
+			level.explode(null, 20.0, 66.0, 90.0, 8.0F, Level.ExplosionInteraction.TNT);
+			helper.assertValueEqual(island.different(level), left, "different blocks after an explosion with the switch off");
+
+			// So that water has the time to flow into the holes
+			helper.runAfterDelay(60, () -> restore(helper, level, () -> helper.runAfterDelay(60, () -> {
+				island.check(helper, level, "after restoring a broken island");
+				helper.assertTrue(level.getBlockState(new BlockPos(0, 200, 300)).isAir(), "What was built away from the island is still there");
+				helper.assertTrue(level.getEntities(EntityTypes.ITEM, new AABB(ground).inflate(60.0), entity -> true).isEmpty(), "Items are still lying around");
+				finish(helper, player);
+			})));
+		});
+	}
+
+	private static void restore(GameTestHelper helper, ServerLevel level, Runnable then) {
+		MineCapacity.restore(WORLD);
+		long start = level.getGameTime();
+		helper.runAfterDelay(2, () -> whenRestored(helper, level, start, then));
+	}
+
+	private static void whenRestored(GameTestHelper helper, ServerLevel level, long start, Runnable then) {
+		if (MineCapacity.isResetting(level)) {
+			helper.runAfterDelay(1, () -> whenRestored(helper, level, start, then));
+		} else {
+			RexMod.LOGGER.info("[test] Restoring the island took {} ticks", level.getGameTime() - start);
+			then.run();
+		}
+	}
+
+	/** What a large part of the island looked like. */
+	private record Island(List<BlockState> blocks) {
+		private static final BlockPos FROM = new BlockPos(-90, 47, -90);
+		private static final BlockPos TO = new BlockPos(90, 120, 120);
+
+		private static Island of(ServerLevel level) {
+			List<BlockState> blocks = new ArrayList<>();
+			BlockPos.betweenClosed(FROM, TO).forEach(pos -> blocks.add(look(level, pos)));
+			return new Island(blocks);
+		}
+
+		/** In the mine there may be ores that other tests have found, and grass grows and withers all the time. */
+		private static BlockState look(ServerLevel level, BlockPos pos) {
+			BlockState state = level.getBlockState(pos);
+			return WORLD.blueprint().inMine(pos) ? Blocks.AIR.defaultBlockState() : state.is(Blocks.GRASS_BLOCK) ? Blocks.DIRT.defaultBlockState() : state;
+		}
+
+		private int different(ServerLevel level) {
+			int count = 0;
+			int i = 0;
+
+			for (BlockPos pos : BlockPos.betweenClosed(FROM, TO)) {
+				BlockState before = this.blocks.get(i++);
+				BlockState now = look(level, pos);
+
+				if (now != before && count++ < 5) {
+					RexMod.LOGGER.info("[test] {} was {} and is {}", pos.toShortString(), before, now);
+				}
+			}
+
+			return count;
+		}
+
+		private void check(GameTestHelper helper, ServerLevel level, String when) {
+			helper.assertValueEqual(this.different(level), 0, "different blocks " + when);
+		}
 	}
 
 	private static long beeps(ServerPlayer player) {

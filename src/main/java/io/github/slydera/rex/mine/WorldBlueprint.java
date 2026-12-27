@@ -10,12 +10,15 @@ import java.security.NoSuchAlgorithmException;
 import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import java.util.zip.InflaterInputStream;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -256,6 +259,12 @@ public final class WorldBlueprint {
 		} catch (IOException e) {
 			throw new UncheckedIOException("Chunk " + chunkX + " " + chunkZ + " is damaged", e);
 		}
+	}
+
+	/** Every chunk that has blocks, as {@link ChunkPos#pack(int, int)}. */
+	LongStream chunks() {
+		return IntStream.range(0, this.chunks.length).filter(i -> this.chunks[i].length > 0)
+				.mapToLong(i -> ChunkPos.pack(this.minChunkX + i / this.chunksZ, this.minChunkZ + i % this.chunksZ));
 	}
 
 	private byte @Nullable [] chunk(int chunkX, int chunkZ) {

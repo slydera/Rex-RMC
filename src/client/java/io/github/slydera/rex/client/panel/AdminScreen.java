@@ -62,6 +62,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 	/** The line that names the chosen pickaxe. */
 	private static final int CHOSEN_HEIGHT = 22;
 	private static final int RED = 0xFFFF5A5A;
+	private static final int EVERYONE = 0xFFFFCB4D;
 	private static final int PLAIN = 0x6A45C4;
 	/** How long the question whether one is sure stays. */
 	private static final long SURE_MILLIS = 3000;
@@ -307,6 +308,11 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 			}
 
 			rows.add(new SettingRow(setting, RexStyle.styled(setting.name()), icon(setting)));
+
+			if (setting == Settings.DESTRUCTION) {
+				// Whoever breaks the island may want it back
+				rows.add(new ButtonRow(List.of(this.sureButton(AdminPanel.RESTORE_ISLAND))));
+			}
 		}
 
 		return rows;
@@ -416,10 +422,14 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		}
 
 		rows.add(heading("tools_mine"));
-		rows.add(new ButtonRow(List.of(
-				new Choice(() -> this.sureLabel("tool.reset_mine"), Component.translatable("gui.rex.panel.tool.reset_mine.about"),
-						() -> this.ask("tool.reset_mine", () -> this.act(AdminPanel.RESET_MINE, "", true))))));
+		rows.add(new ButtonRow(List.of(this.sureButton(AdminPanel.RESET_MINE), this.sureButton(AdminPanel.RESTORE_ISLAND))));
 		return rows;
+	}
+
+	/** Has to be clicked twice, and closes the panel. */
+	private Choice sureButton(String action) {
+		String label = "tool." + action;
+		return new Choice(() -> this.sureLabel(label), Component.translatable("gui.rex.panel." + label + ".about"), () -> this.ask(label, () -> this.act(action, "", true)));
 	}
 
 	private static Heading heading(String section) {
@@ -446,36 +456,36 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 
 	@Override
 	public double value(Setting setting) {
-		Double own = this.changes().get(setting.id);
-		return own == null || !this.canChange(setting) ? this.usual(setting) : own;
+		Double own = this.changes(setting).get(setting.id);
+		return own == null ? this.usual(setting) : own;
 	}
 
 	@Override
 	public double usual(Setting setting) {
-		return this.target.isEmpty() ? setting.normal : this.everyone.getOrDefault(setting.id, setting.normal);
+		return this.isForEveryone(setting) ? setting.normal : this.everyone.getOrDefault(setting.id, setting.normal);
 	}
 
 	@Override
 	public boolean isChanged(Setting setting) {
-		return this.canChange(setting) && this.changes().containsKey(setting.id);
+		return this.changes(setting).containsKey(setting.id);
 	}
 
-	@Override
-	public boolean canChange(Setting setting) {
-		return setting.personal || this.target.isEmpty();
+	/** What exists only once is for everyone, whoever is being looked at. */
+	private boolean isForEveryone(Setting setting) {
+		return !setting.personal || this.target.isEmpty();
 	}
 
-	private Map<String, Double> changes() {
-		return this.target.isEmpty() ? this.everyone : this.personal;
+	private Map<String, Double> changes(Setting setting) {
+		return this.isForEveryone(setting) ? this.everyone : this.personal;
 	}
 
 	@Override
 	public void change(Setting setting, @Nullable Double value) {
 		// Right away, so that nothing jumps back until the server answers
 		if (value == null) {
-			this.changes().remove(setting.id);
+			this.changes(setting).remove(setting.id);
 		} else {
-			this.changes().put(setting.id, value);
+			this.changes(setting).put(setting.id, value);
 		}
 
 		if (this.isForMe()) {
@@ -502,9 +512,11 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 				: setting.id.startsWith("cave.") ? "setting.rex.cave.about" : "setting.rex." + setting.id + ".about";
 		lines.add(Component.translatable(key).withColor(RexStyle.MUTED));
 
-		if (!this.canChange(setting)) {
-			lines.add(Component.translatable("gui.rex.panel.everyone_only.about").withColor(RED));
-		} else if (setting.kind != Setting.Kind.SWITCH) {
+		if (!setting.personal) {
+			lines.add(Component.translatable("gui.rex.panel.everyone_only.about").withColor(EVERYONE));
+		}
+
+		if (setting.kind != Setting.Kind.SWITCH) {
 			lines.add(Component.translatable("gui.rex.panel.range", setting.format(setting.min), setting.format(setting.max)).withColor(RexStyle.MUTED));
 		}
 
@@ -540,7 +552,7 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 		int width = this.list.getRight() - x;
 		Component whose = this.target.isEmpty() ? RexStyle.translated("panel.for.everyone") : this.other() == null ? RexStyle.translated("panel.for.me") : RexStyle.translated("panel.for.player", this.other().name());
 		Component text = RexStyle.fit(this.font, whose, width);
-		graphics.text(this.font, text, this.list.getRight() - this.font.width(text), this.search.getY(), this.target.isEmpty() ? 0xFFFFCB4D : RexStyle.MUTED, false);
+		graphics.text(this.font, text, this.list.getRight() - this.font.width(text), this.search.getY(), this.target.isEmpty() ? EVERYONE : RexStyle.MUTED, false);
 
 		if (this.showsPickaxe()) {
 			int nameX = this.back.getRight() + 6;

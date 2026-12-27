@@ -43,6 +43,6 @@ public final class SmithBlocks {
 
 	private static Block register(String name, int light, SoundType sound, VoxelShape collision, VoxelShape outline) {
 		return Blocks.register(ResourceKey.create(Registries.BLOCK, RexMod.id(name)), properties -> new SmithBlock(name, collision, outline, properties),
-				BlockBehaviour.Properties.of().strength(2.5F, 1200.0F).sound(sound).noOcclusion().noLootTable().lightLevel(state -> light));
+				BlockBehaviour.Properties.of().strength(2.5F).sound(sound).noOcclusion().noLootTable().lightLevel(state -> light));
 	}
 }

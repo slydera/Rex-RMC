@@ -122,6 +122,8 @@ public final class Settings {
 	private static final Map<String, Setting> CAVES = new HashMap<>();
 
 	// The mine
+	/** Whether the islands can be broken like any other world. */
+	public static final Setting DESTRUCTION = add("mine.destruction", Page.MINE, "destruction", Kind.SWITCH, 0.0, 0.0, 1.0, false, Component.translatable("setting.rex.mine.destruction"));
 	/** Whether players have to go through a gate before they can travel to a mine world. */
 	public static final Setting NEEDS_GATE = toggle("gates.needed", Page.MINE, "gates", true);
 	/** Whether players can also go through gates that others have opened. */

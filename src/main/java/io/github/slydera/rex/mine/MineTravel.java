@@ -170,6 +170,7 @@ public final class MineTravel {
 
 	private static void toSpawn(ServerPlayer player, ServerLevel level, MineWorld world) {
 		player.setAttached(BLUEPRINT, world.blueprint().id());
+		MineCapacity.repairArrival(level, world);
 		travel(player, new TeleportTransition(level, world.spawn, Vec3.ZERO, world.spawnYaw, world.spawnPitch, TeleportTransition.DO_NOTHING));
 	}
 
@@ -241,8 +242,10 @@ public final class MineTravel {
 		}
 	}
 
-	static void announceReset(ServerPlayer player) {
-		title(player, Component.translatable("title.rex.mine.reset"), Component.translatable("title.rex.mine.reset.subtitle"), RESET_COLOR);
+	/** @param island whether it is the whole world that is put back, and not only the mine */
+	static void announceReset(ServerPlayer player, boolean island) {
+		String key = island ? "title.rex.mine.restore" : "title.rex.mine.reset";
+		title(player, Component.translatable(key), Component.translatable(key + ".subtitle"), RESET_COLOR);
 		RexSounds.play(player, Settings.RESET_BEEP, SoundEvents.NOTE_BLOCK_BIT.value(), 1.0F, 1.5F);
 	}
 

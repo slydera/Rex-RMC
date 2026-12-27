@@ -15,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -136,6 +137,10 @@ public final class BlueprintChunkGenerator extends ChunkGenerator {
 	/** Connects fences, walls, panes and stairs, now that the chunks around this one have their blocks. */
 	@Override
 	public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+		connect(level, chunk);
+	}
+
+	static void connect(LevelAccessor level, ChunkAccess chunk) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
 		for (int index = 0; index < chunk.getSectionsCount(); index++) {
@@ -162,7 +167,8 @@ public final class BlueprintChunkGenerator extends ChunkGenerator {
 		}
 	}
 
-	private static boolean connects(BlockState state) {
+	/** Whether how this block looks depends on those beside it. The blueprints only say which block it is. */
+	static boolean connects(BlockState state) {
 		Block block = state.getBlock();
 		return block instanceof CrossCollisionBlock || block instanceof WallBlock || block instanceof StairBlock;
 	}
