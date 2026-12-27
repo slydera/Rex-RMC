@@ -160,6 +160,20 @@ In the mine worlds this holds for every pickaxe, also for Minecraft's own ones. 
 
 The [admin panel](#the-admin-panel) can change or turn off each of these. The code is in [`MinePickaxes.java`](src/main/java/io/github/slydera/rex/mine/MinePickaxes.java).
 
+### The music of Natura
+
+The first time you arrive, you complete the challenge *World 1*, with the sound that Minecraft plays for challenges. A few seconds later the music starts. There are five calm songs, about 15 minutes in all:
+
+- *Under the World Tree* (piano, harp, strings and flute)
+- *The Mossy Path* (guitar, flute and clarinet)
+- *Lanterns of the Old Town* (a slow waltz for celesta, harp and clarinet)
+- *Rain on the Leaves* (almost only a piano)
+- *Deep Roots* (kalimba, cello and horn)
+
+They come in a random order, each once before any comes again, with a break of 10 to 30 seconds. *Music* on the Sounds page of the [settings](#the-settings) turns them off, and *Music* in Minecraft's own sound options makes them louder or softer. Minecraft's *Music Toast* option shows their names.
+
+The songs were written for this mod, note by note in [`art/music/songs.py`](art/music/songs.py). [`art/music/build.py`](art/music/build.py) plays them with the instruments of the soundfont MuseScore General (MIT licence) and writes them into the mod. [`MineMusic.java`](src/client/java/io/github/slydera/rex/client/mine/MineMusic.java) says which song is next, and is where songs of other worlds go.
+
 The blocks of the island are in `src/main/resources/worlds/natura.bin`, which [`art/natura/build.py`](art/natura/build.py) writes. When a new version of the mod changes them, the island is made again the next time the world is opened, and **what players dug or built there is gone**. The old chunks stay in `dimensions/rex/natura_backup` in the save, until the island changes again. The textures of the selector come from [`art/build_worlds_gui.py`](art/build_worlds_gui.py), and its picture of the island is rendered in Blender by [`art/natura/island_picture.py`](art/natura/island_picture.py). More worlds can be added in [`MineWorld.java`](src/main/java/io/github/slydera/rex/mine/MineWorld.java), with a dimension of the same name in `data/rex`.
 
 The blacksmith's house stands between the World Tree and the east gate of the old town, at -49 67 45. Its blocks are in [`art/natura/smithy.py`](art/natura/smithy.py), which is built last and keeps the rest of the island as it was. The sign on the house, the signposts on the way and the tools inside are modelled in Blender by [`art/smithy/build.py`](art/smithy/build.py), and are blocks of their own without an item ([`SmithBlocks.java`](src/main/java/io/github/slydera/rex/smith/SmithBlocks.java)). Where the blacksmith stands and what counts as inside is in [`Smithy.java`](src/main/java/io/github/slydera/rex/smith/Smithy.java).
@@ -238,7 +252,7 @@ Press **B** (changeable in Controls) or type `/rex settings`. They are for every
   - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
   - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
   - *Tunnel mining*.
-- **Sounds:** each kind has its own switch: breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, the blacksmith, night vision and the backpack.
+- **Sounds:** each kind has its own switch: the [music of Natura](#the-music-of-natura), breaking blocks, footsteps of players, abilities, experience, rare ores that are uncovered or mined, caves, the double jump, the mine reset, the arrival in the mine world, the Worldloom and gates, the blacksmith, night vision and the backpack.
 - **Visuals:** the particles of blocks, the swing of your arm, the pinned recipe, the effects of ores, the pickup list, block names, the panel of the mine and the charge circle. Without the swing, your arm and what you hold stay still while you mine, hit or place something. Other players still see it move. Next to the pinned recipe are the two keys that turn its pages: click one to choose another key.
 - **Chat:** the messages about caves and about Surreal and Mythic ores.
 

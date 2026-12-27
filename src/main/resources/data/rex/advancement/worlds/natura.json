@@ -10,14 +10,11 @@
 		"description": {
 			"translate": "advancements.rex.natura.description"
 		},
-		"frame": "goal"
+		"frame": "challenge"
 	},
 	"criteria": {
 		"done": {
-			"trigger": "minecraft:changed_dimension",
-			"conditions": {
-				"to": "rex:natura"
-			}
+			"trigger": "minecraft:impossible"
 		}
 	}
 }

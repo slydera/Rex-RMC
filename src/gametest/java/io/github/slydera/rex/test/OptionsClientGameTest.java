@@ -154,7 +154,7 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == MineWorld.NATURA && c.gui.screen() == null, 1200);
 			context.waitTicks(100);
 			context.takeScreenshot("options_mine_without");
-			check(context, heard.stream().noneMatch(sound -> sound.contains("amethyst")), "The arrival can be heard: " + heard);
+			check(context, heard.stream().noneMatch(sound -> sound.contains("amethyst") || sound.contains("challenge") || sound.contains("music.natura")), "The arrival can be heard: " + heard);
 			choose(context, Option.Page.VISUALS, true);
 			context.waitTicks(20);
 			context.takeScreenshot("options_mine_with");

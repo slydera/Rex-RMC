@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -209,15 +210,32 @@ public final class MineTravel {
 				toSpawn(player, player.level(), world);
 			}
 
-			if (player.connection.hasClientLoaded() && ARRIVING.remove(player.getUUID(), world)) {
-				welcome(player, world);
+			if (player.connection.hasClientLoaded()) {
+				boolean first = celebrate(player, world);
+
+				if (ARRIVING.remove(player.getUUID(), world)) {
+					welcome(player, world, first);
+				}
 			}
 		}
 	}
 
-	private static void welcome(ServerPlayer player, MineWorld world) {
+	/**
+	 * Gives the player the challenge {@code rex:worlds/<id>} on their first visit, with the sound of a challenge. Not before
+	 * their loading screen is gone, as the game stops all sounds when it changes the level. Returns false if they had it already.
+	 */
+	private static boolean celebrate(ServerPlayer player, MineWorld world) {
+		AdvancementHolder advancement = player.level().getServer().getAdvancements().get(RexMod.id("worlds/" + world.id));
+		return advancement != null && player.getAdvancements().award(advancement, "done");
+	}
+
+	/** @param first whether they hear the sound of the challenge, which would drown the chime */
+	private static void welcome(ServerPlayer player, MineWorld world, boolean first) {
 		title(player, Component.translatable("title.rex.mine.world", world.number), world.displayName(), world.rgb);
-		RexSounds.play(player, Settings.SOUND_WELCOME, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
+
+		if (!first) {
+			RexSounds.play(player, Settings.SOUND_WELCOME, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.8F);
+		}
 
 		if (NEW.remove(player.getUUID())) {
 			player.sendOverlayMessage(Component.translatable("message.rex.mine.opened"));

@@ -13,6 +13,7 @@ public final class MineClient {
 		NightVision.init();
 		DoubleJump.init();
 		CaveColors.init();
+		MineMusic.init();
 		ClientPlayNetworking.registerGlobalReceiver(MinePayloads.Worlds.TYPE, (worlds, context) -> {
 			if (context.client().gui.screen() instanceof WorldSelectScreen screen) {
 				screen.update(worlds);
