@@ -35,7 +35,7 @@ public abstract class ActiveEffect {
 		this.random = player.getRandom();
 		this.settings = RexSettings.of(player);
 		ItemStack held = player.getMainHandItem();
-		this.tool = held.is(RexItems.PRISM_OF_CHAOS) ? held.copy() : new ItemStack(RexItems.PRISM_OF_CHAOS);
+		this.tool = AbilityManager.holdsPickaxe(player) ? held.copy() : new ItemStack(RexItems.PRISM_OF_CHAOS);
 	}
 
 	/** Runs one tick. Returns false when finished. */

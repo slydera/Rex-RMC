@@ -1,0 +1,207 @@
+package io.github.slydera.rex.client.pickaxes;
+
+import java.util.Arrays;
+import java.util.List;
+
+import io.github.slydera.rex.EquipPickaxe;
+import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.client.ui.StyledButton;
+import io.github.slydera.rex.settings.Pickaxe;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
+
+/** All pickaxes of the mod on the left, and next to them the chosen one in 3D with everything there is to know about it. */
+public final class PickaxesScreen extends Screen {
+	private static final int TITLE_HEIGHT = 22;
+	private static final int PAD = 6;
+	private static final int SCROLL_WIDTH = 8;
+	private static final int EQUIP_HEIGHT = 20;
+	private static final int EQUIP_GAP = 4;
+	private static final int MIN_WIDTH = 304;
+	private static final int MAX_WIDTH = 460;
+
+	// Kept while the game runs, so that the screen opens the way it was left
+	private static @Nullable Pickaxe chosen;
+
+	private int left;
+	private int top;
+	private int windowWidth;
+	private int windowHeight;
+	private Pickaxe selected;
+	private List<Pickaxe> owned = List.of();
+	private @Nullable PickaxeStage stage;
+	private StyledButton equip;
+	/** What the button shows. */
+	private EquipPickaxe.Answer answer;
+
+	public PickaxesScreen() {
+		super(Component.translatable("gui.rex.pickaxes.title"));
+	}
+
+	private List<Pickaxe> findOwned() {
+		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.has(this.minecraft.player, pickaxe)).toList();
+	}
+
+	/** What the player holds, or else what they looked at last, have, or could have. */
+	private Pickaxe first() {
+		for (Pickaxe pickaxe : Pickaxe.values()) {
+			if (this.minecraft.player.getMainHandItem().is(pickaxe.item())) {
+				return pickaxe;
+			}
+		}
+
+		return chosen != null ? chosen : this.owned.isEmpty() ? Pickaxe.values()[0] : this.owned.getFirst();
+	}
+
+	@Override
+	protected void init() {
+		this.owned = this.findOwned();
+
+		if (this.selected == null) {
+			this.selected = this.first();
+		}
+
+		this.windowWidth = Mth.clamp(this.width - 16, MIN_WIDTH, MAX_WIDTH);
+		this.windowHeight = Mth.clamp(this.height - 16, 200, 300);
+		this.left = (this.width - this.windowWidth) / 2;
+		this.top = (this.height - this.windowHeight) / 2;
+		int contentY = this.top + TITLE_HEIGHT + PAD;
+		int contentHeight = this.windowHeight - TITLE_HEIGHT - PAD * 2;
+		// What is left over goes to all three parts
+		int spare = this.windowWidth - MIN_WIDTH;
+		int listWidth = 78 + spare / 6;
+		int stageWidth = 86 + spare / 3;
+		int stageX = this.left + PAD + listWidth + PAD;
+		int infoX = stageX + stageWidth + PAD;
+
+		boolean scrolls = Pickaxe.values().length * (PickaxeRow.HEIGHT + 3) > contentHeight;
+		LinearLayout rows = LinearLayout.vertical();
+
+		for (Pickaxe pickaxe : Pickaxe.values()) {
+			rows.addChild(new PickaxeRow(listWidth - (scrolls ? SCROLL_WIDTH : 0), PickaxePage.of(pickaxe), this.owned.contains(pickaxe), () -> this.selected == pickaxe, () -> this.select(pickaxe)));
+		}
+
+		rows.arrangeElements();
+		ScrollableLayout list = new ScrollableLayout(this.minecraft, rows, contentHeight, ScrollableLayout.ReserveStrategy.RIGHT);
+		list.setScrollbarSpacing(SCROLL_WIDTH - 6);
+		list.arrangeElements();
+		list.setMaxHeight(contentHeight);
+		list.setPosition(this.left + PAD, contentY);
+		list.visitWidgets(this::addRenderableWidget);
+
+		PickaxePage page = PickaxePage.of(this.selected);
+		PickaxeStage before = this.stage;
+		this.stage = this.addRenderableWidget(new PickaxeStage(this.font, stageX, contentY, stageWidth, contentHeight - EQUIP_HEIGHT - EQUIP_GAP, page));
+
+		if (before != null && before.getMessage().equals(this.stage.getMessage())) {
+			this.stage.continueFrom(before);
+		}
+
+		this.answer = EquipPickaxe.ask(this.minecraft.player, this.selected);
+		this.equip = this.addRenderableWidget(new StyledButton(stageX, contentY + contentHeight - EQUIP_HEIGHT, stageWidth, EQUIP_HEIGHT, this::equipLabel, this::equip)
+				.accent(ARGB.opaque(page.rgb())).prominent());
+		this.showAnswer();
+
+		this.addRenderableWidget(new PickaxeInfo(this.font, infoX, contentY, this.left + this.windowWidth - PAD - infoX, contentHeight, page, this.owned.contains(this.selected)));
+	}
+
+	private void select(Pickaxe pickaxe) {
+		chosen = pickaxe;
+
+		if (this.selected == pickaxe) {
+			this.stage.arrive();
+		} else {
+			this.selected = pickaxe;
+			this.rebuildWidgets();
+		}
+	}
+
+	private Component equipLabel() {
+		return RexStyle.translated("pickaxes.equip." + this.answer.id);
+	}
+
+	/** Only asks for it. The server decides, and the button changes once the pickaxe is there. */
+	private void equip() {
+		if (ClientPlayNetworking.canSend(EquipPickaxe.TYPE)) {
+			ClientPlayNetworking.send(new EquipPickaxe(this.selected.id));
+		}
+	}
+
+	private void showAnswer() {
+		this.equip.active = this.answer == EquipPickaxe.Answer.YES;
+		this.equip.setTooltip(Tooltip.create(Component.translatable("gui.rex.pickaxes.equip." + this.answer.id + ".about")));
+	}
+
+	private void updateAnswer() {
+		EquipPickaxe.Answer now = EquipPickaxe.ask(this.minecraft.player, this.selected);
+
+		if (now != this.answer) {
+			if (this.answer == EquipPickaxe.Answer.YES && now == EquipPickaxe.Answer.CARRIED) {
+				this.stage.arrive();
+			}
+
+			this.answer = now;
+			this.showAnswer();
+		}
+	}
+
+	@Override
+	protected void setInitialFocus() {
+		// Nothing is lit up until the player uses the keyboard
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		super.extractBackground(graphics, mouseX, mouseY, a);
+		RexStyle.box(graphics, this.left - 1, this.top - 1, this.windowWidth + 2, this.windowHeight + 2, 0xFF0B0714, 0xFF0B0714, 0xFF0B0714);
+		RexStyle.box(graphics, this.left, this.top, this.windowWidth, this.windowHeight, RexStyle.VIOLET, RexStyle.PANEL_TOP, RexStyle.PANEL_BOTTOM);
+		graphics.fillGradient(this.left + 1, this.top + 1, this.left + this.windowWidth - 1, this.top + TITLE_HEIGHT, 0xFF6A45C4, 0xFF43288A);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		super.extractRenderState(graphics, mouseX, mouseY, a);
+		RexStyle.outlined(graphics, this.font, RexStyle.translated("pickaxes.header"), this.left + 8, this.top + 7, RexStyle.WHITE);
+		Component count = RexStyle.translated("pickaxes.count", this.owned.size(), Pickaxe.values().length);
+		graphics.text(this.font, count, this.left + this.windowWidth - 8 - this.font.width(count), this.top + 7, 0xFFE4D8FF, false);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (PickaxesKey.KEY.matches(event) || this.minecraft.options.keyInventory.matches(event)) {
+			this.onClose();
+			return true;
+		}
+
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public void tick() {
+		if (!this.minecraft.player.isAlive() || this.minecraft.player.isRemoved()) {
+			this.minecraft.gui.setScreen(null);
+			return;
+		}
+
+		this.updateAnswer();
+
+		if (!this.findOwned().equals(this.owned)) {
+			this.rebuildWidgets();
+		}
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}

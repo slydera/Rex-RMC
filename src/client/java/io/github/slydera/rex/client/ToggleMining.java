@@ -1,6 +1,6 @@
 package io.github.slydera.rex.client;
 
-import io.github.slydera.rex.RexItems;
+import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.mixin.client.MinecraftAccessor;
 import net.minecraft.client.Minecraft;
@@ -72,6 +72,6 @@ public final class ToggleMining {
 	private static boolean canMine(Minecraft client) {
 		ItemStack held = client.player.getMainHandItem();
 		return Option.TOGGLE_MINING.isOn() && !client.options.toggleAttack().get() && !client.player.isSpectator()
-				&& (held.is(RexItems.PRISM_OF_CHAOS) || held.is(ItemTags.MINING_ENCHANTABLE));
+				&& (PickaxeBond.works(client.player, held) || held.is(ItemTags.MINING_ENCHANTABLE));
 	}
 }

@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has the **Prism of Chaos** pickaxe, a **pickaxes menu**, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -29,6 +29,22 @@ The pickaxe's own luck of 2 multiplies with that of the ability. In the mines it
 Chests and other blocks with contents, bedrock and protected areas are never touched.
 
 All numbers are in [`PrismConfig.java`](src/main/java/io/github/slydera/rex/PrismConfig.java), marked as taken from the REx wiki, guessed, or changed for balance. The [admin panel](#the-admin-panel) changes them in the game.
+
+## The pickaxes menu
+
+![The pickaxes menu](docs/pickaxes.png)
+
+Press **P** (changeable in Controls) to see every pickaxe of the mod and which ones you own. Click one to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its description, its luck and all of its abilities, each with its own chance and luck. All numbers are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them.
+
+A pickaxe is owned once you have had it in your inventory, and stays owned if you lose it or die. For the others, the menu says how to get them.
+
+**Equip pickaxe**, the button below the model, puts the pickaxe in your hand. You can only have one of each in your inventory, so the button is off while you have it. It needs a free slot, and nothing is lost: if your hotbar is full, what you held moves there. It is meant only for pickaxes that you own. For the Prism of Chaos it needs cheats instead for now, until there is a proper way to unlock it.
+
+An equipped pickaxe is bound to you. In anybody else's hands it mines like an empty hand, sets off no abilities, and its name and tooltip say whose it is. There is only ever one: if you drop it, give it away or lose it, you can equip it again, and the one from before disappears. One that lies in a closed chest goes when somebody opens the chest. Pickaxes that were crafted or come from `/give`, the Creative inventory or the admin panel are bound to nobody.
+
+Minecraft uses P for its *Social Interactions* screen. As long as both are on the same key, the pickaxes menu opens. To use the other one too, give either a different key in Controls.
+
+**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `unlockable` in `Pickaxe.java` says whether equipping it takes owning it, or cheats. The server decides that in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
 ## The backpack
 
@@ -219,8 +235,8 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
-- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate and of ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the backpack, the Worldloom, the mines, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
 

@@ -46,8 +46,9 @@ public final class AbilityManager {
 		});
 	}
 
+	/** One that works for them. */
 	public static boolean holdsPickaxe(ServerPlayer player) {
-		return player.getMainHandItem().is(RexItems.PRISM_OF_CHAOS);
+		return player.getMainHandItem().is(RexItems.PRISM_OF_CHAOS) && PickaxeBond.works(player, player.getMainHandItem());
 	}
 
 	static ActiveEffect add(ActiveEffect effect) {

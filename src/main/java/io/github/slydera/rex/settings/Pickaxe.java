@@ -11,17 +11,20 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The pickaxes that one can choose from in the admin panel, in the order in which it shows them. A new one needs a line here,
- * its settings in {@link Settings} with sections of its own, and {@code gui.rex.panel.section.<section>} for each of those.
+ * The pickaxes that one can choose from in the pickaxes menu and in the admin panel, in the order in which they show them. A
+ * new one needs a line here, its settings in {@link Settings} with sections of its own, {@code gui.rex.panel.section.<section>}
+ * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
 public enum Pickaxe {
-	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, true,
+	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, false, true,
 			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
 			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid"));
 
 	public final String id;
 	/** Not the item itself, as the settings are needed before there are items. */
 	private final Supplier<Item> item;
+	/** Whether players can unlock it yet. If not, equipping it in the pickaxes menu needs cheats instead. */
+	public final boolean unlockable;
 	/** Whether it can be charged for Chaotization. */
 	public final boolean charges;
 	/** The headings of its settings. No other pickaxe has the same. */
@@ -29,16 +32,21 @@ public enum Pickaxe {
 	/** What {@link RexActions#ability} knows its abilities as. */
 	public final List<String> abilities;
 
-	Pickaxe(String id, Supplier<Item> item, boolean charges, List<String> sections, List<String> abilities) {
+	Pickaxe(String id, Supplier<Item> item, boolean unlockable, boolean charges, List<String> sections, List<String> abilities) {
 		this.id = id;
 		this.item = item;
+		this.unlockable = unlockable;
 		this.charges = charges;
 		this.sections = sections;
 		this.abilities = abilities;
 	}
 
+	public Item item() {
+		return this.item.get();
+	}
+
 	public ItemStack stack() {
-		return new ItemStack(this.item.get());
+		return new ItemStack(this.item());
 	}
 
 	public Component displayName() {
@@ -53,6 +61,16 @@ public enum Pickaxe {
 	public static @Nullable Pickaxe byId(String id) {
 		for (Pickaxe pickaxe : values()) {
 			if (pickaxe.id.equals(id)) {
+				return pickaxe;
+			}
+		}
+
+		return null;
+	}
+
+	public static @Nullable Pickaxe of(ItemStack stack) {
+		for (Pickaxe pickaxe : values()) {
+			if (stack.is(pickaxe.item())) {
 				return pickaxe;
 			}
 		}
