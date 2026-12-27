@@ -621,24 +621,31 @@ public class PrismGameTest {
 
 	@GameTest(padding = PADDING, skyAccess = true)
 	public void miningByHandWhileChaotizedTakesExtraBlocks(GameTestHelper helper) {
-		fill(helper, Blocks.STONE);
 		ServerPlayer player = player(helper);
 		PrismState.set(player, PrismState.INITIAL.withChaosTicks(1000));
 		TunnelMining.setEnabled(player, false);
-		int before = stoneLeft(helper);
+		int extra = 0;
 		int mined = 0;
 
-		for (int x = -9; x <= 9; x += 3) {
-			for (int y = -9; y <= 9; y += 3) {
-				BlockPos pos = helper.absolutePos(MIDDLE.offset(x, y, 3));
-				player.snapTo(Vec3.atCenterOf(pos.north(2)), 0.0F, 0.0F);
-				helper.assertTrue(player.gameMode.destroyBlock(pos), "Block was not broken");
-				mined++;
+		// With the blocks of a single round, bad luck alone fails this once in a few thousand times
+		for (int round = 0; round < 3; round++) {
+			fill(helper, Blocks.STONE);
+			int before = stoneLeft(helper);
+			int minedBefore = mined;
+
+			for (int x = -9; x <= 9; x += 3) {
+				for (int y = -9; y <= 9; y += 3) {
+					BlockPos pos = helper.absolutePos(MIDDLE.offset(x, y, 3));
+					player.snapTo(Vec3.atCenterOf(pos.north(2)), 0.0F, 0.0F);
+					helper.assertTrue(player.gameMode.destroyBlock(pos), "Block was not broken");
+					mined++;
+				}
 			}
+
+			// Counted at once, before any ability has run
+			extra += before - stoneLeft(helper) - (mined - minedBefore);
 		}
 
-		// Counted at once, before any ability has run
-		int extra = before - stoneLeft(helper) - mined;
 		log("mining " + mined + " blocks by hand while chaotized took " + extra + " more");
 		helper.assertValueInBetween(mined / 4, extra, mined * 3 / 4, "extra blocks");
 		leave(player);
