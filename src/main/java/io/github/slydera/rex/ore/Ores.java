@@ -108,7 +108,12 @@ public final class Ores {
 
 	/** How rare the ore is with these settings, as text. */
 	public static MutableComponent chance(Ore ore, SettingValues settings) {
-		double rarity = settings.rarity(ore, ore.rarity());
+		return chance(ore, ore.rarity(), settings);
+	}
+
+	/** The same for a place where it isn't as rare as {@link Ore#rarity}. */
+	public static MutableComponent chance(Ore ore, double listed, SettingValues settings) {
+		double rarity = settings.rarity(ore, listed);
 		return chance(rarity <= 0.0 ? 0 : new OreTable.Entry(ore, rarity).rarity());
 	}
 

@@ -1,6 +1,7 @@
 package io.github.slydera.rex.client;
 
 import io.github.slydera.rex.client.backpack.BackpackClient;
+import io.github.slydera.rex.client.index.OreIndexKey;
 import io.github.slydera.rex.client.loom.LoomClient;
 import io.github.slydera.rex.client.mine.MineClient;
 import io.github.slydera.rex.client.options.PlayerOptions;
@@ -37,6 +38,7 @@ public class RexClient implements ClientModInitializer {
 		PanelClient.init();
 		PlayerOptions.init();
 		PickaxesKey.init();
+		OreIndexKey.init();
 		SmithClient.init();
 	}
 

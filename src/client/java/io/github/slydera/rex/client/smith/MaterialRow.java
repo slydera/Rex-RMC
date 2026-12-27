@@ -6,6 +6,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import io.github.slydera.rex.client.ore.Whereabouts;
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import net.minecraft.client.Minecraft;
@@ -53,7 +54,7 @@ final class MaterialRow extends AbstractButton {
 		this.icon = line.get().material().icon();
 		this.name = RexStyle.styled(line.get().material().displayName());
 		this.where = Whereabouts.of(line.get().material().items().getFirst());
-		this.color = SmithStyle.readable(line.get().material().tier().rgb);
+		this.color = DarkStyle.readable(line.get().material().tier().rgb);
 	}
 
 	@Override
@@ -77,7 +78,7 @@ final class MaterialRow extends AbstractButton {
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		RecipeProgress.Line line = this.line.get();
 		Font font = Minecraft.getInstance().font;
-		boolean lit = SmithStyle.isLit(this);
+		boolean lit = DarkStyle.isLit(this);
 		boolean used = !this.needed.getAsBoolean();
 		boolean done = used || line.isComplete();
 		boolean tall = this.rowHeight >= TALL;
@@ -93,20 +94,20 @@ final class MaterialRow extends AbstractButton {
 		float textY = y + (tall ? 3.5F : 3.0F);
 		Component count = RexStyle.text((used ? "" : RexStyle.count(line.owned(), true) + " / ") + RexStyle.count(line.needed(), false));
 		float countWidth = font.width(count) * textScale;
-		SmithStyle.write(graphics, font, count, end - countWidth, textY, textScale, done ? SmithStyle.GREEN : SmithStyle.TEXT);
+		DarkStyle.write(graphics, font, count, end - countWidth, textY, textScale, done ? DarkStyle.GREEN : DarkStyle.TEXT);
 		float nameRoom = end - countWidth - 4.0F - x - TEXT_X;
 
 		if (done) {
-			SmithStyle.picture(graphics, SmithStyle.TICK, end - countWidth - 9.0F, textY + 0.8F, 0.8F, SmithStyle.GREEN);
+			DarkStyle.picture(graphics, DarkStyle.TICK, end - countWidth - 9.0F, textY + 0.8F, 0.8F, DarkStyle.GREEN);
 			nameRoom -= 9.0F;
 		}
 
-		float nameScale = SmithStyle.fit(font, this.name, nameRoom, textScale);
-		SmithStyle.write(graphics, font, this.name, x + TEXT_X, textY + (textScale - nameScale) * 4.0F, nameScale, this.color);
+		float nameScale = DarkStyle.fit(font, this.name, nameRoom, textScale);
+		DarkStyle.write(graphics, font, this.name, x + TEXT_X, textY + (textScale - nameScale) * 4.0F, nameScale, this.color);
 
 		if (tall && this.where != null) {
 			Component place = RexStyle.styled(this.where.line());
-			SmithStyle.write(graphics, font, place, x + TEXT_X, y + 11.6F, SmithStyle.fit(font, place, end - x - TEXT_X, SMALL), SmithStyle.MUTED);
+			DarkStyle.write(graphics, font, place, x + TEXT_X, y + 11.6F, DarkStyle.fit(font, place, end - x - TEXT_X, SMALL), DarkStyle.MUTED);
 		}
 
 		this.bar(graphics, x + TEXT_X, y + this.rowHeight - (tall ? 5.0F : 4.5F), end - x - TEXT_X, used ? 1.0F : line.part(), done);
@@ -114,7 +115,7 @@ final class MaterialRow extends AbstractButton {
 		if (!used) {
 			boolean on = this.pinned.getAsBoolean();
 			int pin = on ? lit ? 0xFFFFB56B : SmithStyle.EMBER : lit ? 0xFFB5AEA6 : 0xFF57524D;
-			SmithStyle.picture(graphics, SmithStyle.PIN, right - 10.5F, y + (this.rowHeight - 8.1F) / 2.0F, 0.9F, pin);
+			DarkStyle.picture(graphics, SmithStyle.PIN, right - 10.5F, y + (this.rowHeight - 8.1F) / 2.0F, 0.9F, pin);
 		}
 
 		if (this.isHovered() && (!tall || mouseX >= end)) {
@@ -136,7 +137,7 @@ final class MaterialRow extends AbstractButton {
 		int full = x0 + Math.round((x1 - x0) * Mth.clamp(this.shown, 0.0F, 1.0F));
 		graphics.fill(x0, y0, x1, y0 + thick, 0xFF332F2C);
 		// Anything at all can be seen
-		graphics.fill(x0, y0, part > 0.0F ? Math.max(full, x0 + guiScale) : x0, y0 + thick, done ? SmithStyle.GREEN : SmithStyle.EMBER);
+		graphics.fill(x0, y0, part > 0.0F ? Math.max(full, x0 + guiScale) : x0, y0 + thick, done ? DarkStyle.GREEN : SmithStyle.EMBER);
 		graphics.pose().popMatrix();
 	}
 
@@ -145,10 +146,10 @@ final class MaterialRow extends AbstractButton {
 		List<Component> lines = new ArrayList<>();
 
 		if (!tall && this.where != null) {
-			lines.add(this.where.place().copy().withColor(SmithStyle.TEXT));
+			lines.add(this.where.place().copy().withColor(DarkStyle.TEXT));
 
 			if (this.where.chance() != null) {
-				lines.add(this.where.chance().copy().withColor(SmithStyle.MUTED));
+				lines.add(this.where.chance().copy().withColor(DarkStyle.MUTED));
 			}
 		}
 
@@ -157,7 +158,7 @@ final class MaterialRow extends AbstractButton {
 		}
 
 		if (!lines.isEmpty()) {
-			SmithStyle.tooltip(graphics, font, lines, mouseX, mouseY);
+			DarkStyle.tooltip(graphics, font, lines, mouseX, mouseY);
 		}
 	}
 

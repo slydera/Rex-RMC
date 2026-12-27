@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -49,7 +50,7 @@ final class RecipeRow extends AbstractButton {
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		Font font = Minecraft.getInstance().font;
 		boolean on = this.selected.getAsBoolean();
-		boolean lit = SmithStyle.isLit(this);
+		boolean lit = DarkStyle.isLit(this);
 		int x = this.getX();
 		int y = this.getY();
 		RoundBox.draw(graphics, x, y, this.width, HEIGHT, 2.5F, 0.5F, on ? SmithStyle.EMBER : lit ? 0xFF8A837B : 0xFF35322F, on ? 0xFF3A2414 : lit ? 0xFF292624 : 0xFF1B1918, on ? 0xFF1E1410 : 0xFF131211);
@@ -58,11 +59,11 @@ final class RecipeRow extends AbstractButton {
 		if (this.width > NARROW) {
 			Component name = RexStyle.styled(this.pickaxe.displayName());
 			float room = this.width - 27.0F;
-			SmithStyle.write(graphics, font, name, x + 23, y + 5, SmithStyle.fit(font, name, room, 0.8F), on || lit ? SmithStyle.WHITE : SmithStyle.TEXT);
+			DarkStyle.write(graphics, font, name, x + 23, y + 5, DarkStyle.fit(font, name, room, 0.8F), on || lit ? DarkStyle.WHITE : DarkStyle.TEXT);
 			Component text = this.state.get();
-			SmithStyle.write(graphics, font, text, x + 23, y + 14, SmithStyle.fit(font, text, room, 0.65F), this.owned ? SmithStyle.GREEN : SmithStyle.MUTED);
+			DarkStyle.write(graphics, font, text, x + 23, y + 14, DarkStyle.fit(font, text, room, 0.65F), this.owned ? DarkStyle.GREEN : DarkStyle.MUTED);
 		} else if (this.isHovered()) {
-			SmithStyle.tooltip(graphics, font, List.of(this.pickaxe.displayName()), mouseX, mouseY);
+			DarkStyle.tooltip(graphics, font, List.of(this.pickaxe.displayName()), mouseX, mouseY);
 		}
 	}
 

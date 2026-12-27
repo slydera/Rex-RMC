@@ -6,6 +6,8 @@ import io.github.slydera.rex.OwnedPickaxes;
 import io.github.slydera.rex.client.pickaxes.PickaxePage;
 import io.github.slydera.rex.client.pickaxes.PickaxesKey;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
+import io.github.slydera.rex.client.ui.DarkButton;
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -66,8 +68,8 @@ public final class RecipeScreen extends Screen {
 	private int waiting;
 	private @Nullable ScrollableLayout list;
 	private @Nullable SmithStage stage;
-	private SmithButton pin;
-	private SmithButton craft;
+	private DarkButton pin;
+	private DarkButton craft;
 
 	/** @param recipes at least one */
 	public RecipeScreen(List<PickaxeRecipe> recipes) {
@@ -316,29 +318,29 @@ public final class RecipeScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		int right = this.left + this.windowWidth - PAD;
-		graphics.text(this.font, SmithStyle.text("header"), this.left + PAD + 1, this.top + 7, SmithStyle.WHITE, false);
+		graphics.text(this.font, SmithStyle.text("header"), this.left + PAD + 1, this.top + 7, DarkStyle.WHITE, false);
 		Component name = SmithStyle.text("name");
-		SmithStyle.write(graphics, this.font, name, right - 1 - this.font.width(name) * 0.8F, this.top + 7.8F, 0.8F, SmithStyle.EMBER);
-		RoundBox.line(graphics, this.left + PAD, this.top + TITLE_HEIGHT, this.windowWidth - PAD * 2, SmithStyle.LINE, SmithStyle.LINE);
+		DarkStyle.write(graphics, this.font, name, right - 1 - this.font.width(name) * 0.8F, this.top + 7.8F, 0.8F, SmithStyle.EMBER);
+		RoundBox.line(graphics, this.left + PAD, this.top + TITLE_HEIGHT, this.windowWidth - PAD * 2, DarkStyle.LINE, DarkStyle.LINE);
 
 		Component tier = this.tier();
 		float tierWidth = this.font.width(tier) * 0.7F;
 		Component pickaxe = RexStyle.styled(this.recipe().pickaxe().displayName());
-		float scale = SmithStyle.fit(this.font, pickaxe, this.detailsWidth - tierWidth - 13.0F, 1.2F);
-		SmithStyle.write(graphics, this.font, pickaxe, this.detailsX, this.nameY + 1 + (1.2F - scale) * 4.0F, scale, SmithStyle.WHITE);
+		float scale = DarkStyle.fit(this.font, pickaxe, this.detailsWidth - tierWidth - 13.0F, 1.2F);
+		DarkStyle.write(graphics, this.font, pickaxe, this.detailsX, this.nameY + 1 + (1.2F - scale) * 4.0F, scale, DarkStyle.WHITE);
 
 		if (tierWidth > 0.0F) {
 			float tierX = this.detailsX + this.detailsWidth - tierWidth - 7.0F;
 			RoundBox.draw(graphics, tierX, this.nameY + 1.0F, tierWidth + 7.0F, 9.5F, 2.5F, 0.5F, 0xFF9A5423, 0xFF3A2414, 0xFF2A1A10);
-			SmithStyle.write(graphics, this.font, tier, tierX + 3.5F, this.nameY + 2.9F, 0.7F, 0xFFFFC08A);
+			DarkStyle.write(graphics, this.font, tier, tierX + 3.5F, this.nameY + 2.9F, 0.7F, 0xFFFFC08A);
 		}
 
 		int headY = this.top + TITLE_HEIGHT + PAD;
-		graphics.text(this.font, SmithStyle.text("materials"), this.materialsX, headY + 1, SmithStyle.WHITE, false);
+		graphics.text(this.font, SmithStyle.text("materials"), this.materialsX, headY + 1, DarkStyle.WHITE, false);
 		boolean owned = this.answer == Smith.Answer.OWNED;
 		Component done = owned ? SmithStyle.text("yours") : SmithStyle.text("done", this.current().done(), this.current().lines().size());
-		int color = owned || this.current().isComplete() ? SmithStyle.GREEN : SmithStyle.MUTED;
-		SmithStyle.write(graphics, this.font, done, this.materialsX + this.materialsWidth - this.font.width(done) * 0.8F, headY + 1.8F, 0.8F, color);
+		int color = owned || this.current().isComplete() ? DarkStyle.GREEN : DarkStyle.MUTED;
+		DarkStyle.write(graphics, this.font, done, this.materialsX + this.materialsWidth - this.font.width(done) * 0.8F, headY + 1.8F, 0.8F, color);
 	}
 
 	/** "Tier 2", or nothing for a pickaxe without one. */

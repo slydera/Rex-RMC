@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, a **Teleportation Board** that takes you to any of its layers, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, an **ore index** that says where each of them is and what it is for, a **Teleportation Board** that takes you to any of its layers, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -223,6 +223,20 @@ Exotic and higher tiers are not in yet. The rock of the layers itself has the ti
 
 The ores are listed in [`ores.json`](src/main/resources/ores.json). [`art/ores`](art/ores) has the scripts that model them in Blender and says how to add more.
 
+## The ore index
+
+![The rarest ores in the index](docs/ore_index.png)
+
+Press **M** to see every ore of the mod on the colour of its rarity, with its chance and its layers. The button at the top right sorts them by rarity or by layer and cave. The search finds names, tiers, layers, caves and recipes: *stone ravager* shows the seven ores that it needs.
+
+![The page of an ore](docs/ore_index_page.png)
+
+Click an ore to see it in 3D: it turns by itself, or drag it to turn it and scroll to zoom. Next to it are its rarity, its chance, its world, how many you have, every layer and cave that has it with the chance there, and what it is used for: each recipe, with how much it needs and how much of that you have. The arrow keys go to the next ore, and Escape goes back to the list. The chances are the ones that hold for you right now, also when the [admin panel](#the-admin-panel) has changed them. They don't include your luck.
+
+The key can be changed in the [settings](#the-settings) and in Controls. Some map mods open their map with M as well. If you use one, give either a different key.
+
+**In the code:** the index has no list of its own. [`OreGuide.java`](src/client/java/io/github/slydera/rex/client/index/OreGuide.java) takes the ores from `ores.json`, the caves from `caves.json` and the recipes from [`PickaxeRecipe.java`](src/main/java/io/github/slydera/rex/smith/PickaxeRecipe.java), so new ores and the recipes of new pickaxes show up by themselves. [`DarkStyle.java`](src/client/java/io/github/slydera/rex/client/ui/DarkStyle.java) is the black look that it shares with the blacksmith.
+
 ## The caves
 
 ![The caves](docs/caves.png)
@@ -262,7 +276,7 @@ The numbers are in [`caves.json`](src/main/resources/caves.json), [`CaveRolls.ja
 
 Press **B** (changeable in Controls) or type `/rex settings`. They are for every player, without operator rights or cheats. They only count for whoever changes them:
 
-- **Gameplay:** the speed and the double jump on the island, and the menu that opens when you walk into the smithy.
+- **Gameplay:** the speed and the double jump on the island, the menu that opens when you walk into the smithy, and the key of the [ore index](#the-ore-index).
 - **Mining:**
   - *Toggle mining* (off at first): one left click starts mining with a pickaxe, axe, shovel, hoe or shears, and the next click stops it. It also stops when you take something else in your hand or are teleported. Clicks on mobs still hit them.
   - *Auto walk* (off at first): press **G** to sprint forward without holding a key, and again to stop. A small box at the top says whether it is on. Click the key in the settings to choose another one, or change it in Controls. It also stops when you are teleported.
@@ -307,8 +321,8 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the Teleportation Board, the ores, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
-- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the Teleportation Board, the ores and their index, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu, the ore index and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
 

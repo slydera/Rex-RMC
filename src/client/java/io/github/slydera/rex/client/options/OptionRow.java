@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
-/** A line with a switch. A click anywhere on it turns it on or off, except on the keys that some have. */
+/** A line with a switch. A click anywhere on it turns it on or off, except on the keys that some have. A few have only a key. */
 final class OptionRow extends AbstractButton {
 	static final int HEIGHT = 25;
 	private static final int SWITCH_WIDTH = 24;
@@ -50,12 +50,21 @@ final class OptionRow extends AbstractButton {
 
 	@Override
 	public void onPress(InputWithModifiers input) {
-		PlayerOptions.choose(List.of(this.option), !this.option.isOn());
+		if (this.option.hasSwitch()) {
+			PlayerOptions.choose(List.of(this.option), !this.option.isOn());
+		} else {
+			this.screen.chooseKey(this.option.keys().getFirst());
+		}
 	}
 
 	@Override
 	public Component getMessage() {
-		return this.option == null ? super.getMessage() : Component.translatable("gui.rex.options.narration", this.option.displayName(), state(this.option.isOn()));
+		if (this.option == null) {
+			return super.getMessage();
+		}
+
+		Component value = this.option.hasSwitch() ? state(this.option.isOn()) : this.option.keys().getFirst().getTranslatedKeyMessage();
+		return Component.translatable("gui.rex.options.narration", this.option.displayName(), value);
 	}
 
 	private Component keyName(KeyMapping key) {
@@ -66,9 +75,9 @@ final class OptionRow extends AbstractButton {
 		return Mth.clamp(Minecraft.getInstance().font.width(this.keyName(key)) + 8, 16, WIDEST_KEY);
 	}
 
-	/** They are left of the word next to the switch. */
+	/** They are left of the word next to the switch, or in its place. */
 	private int keysLeft() {
-		int left = this.getRight() - SWITCH_WIDTH - 6 - 5 - WORD_WIDTH;
+		int left = this.getRight() - 6 - (this.option.hasSwitch() ? SWITCH_WIDTH + 5 + WORD_WIDTH : 0);
 
 		for (KeyMapping key : this.option.keys()) {
 			left -= this.keyWidth(key) + KEY_GAP;
@@ -111,16 +120,11 @@ final class OptionRow extends AbstractButton {
 		int y = this.getY();
 		int bottom = y + HEIGHT - 1;
 		graphics.fill(x, y, this.getRight(), bottom, lit ? 0xFF2A2042 : 0xFF17121F);
-		graphics.fill(x, y, x + 2, bottom, on ? RexStyle.GREEN : 0xFF3A3148);
+		graphics.fill(x, y, x + 2, bottom, !this.option.hasSwitch() ? RexStyle.VIOLET_BRIGHT : on ? RexStyle.GREEN : 0xFF3A3148);
 
-		int switchX = this.getRight() - SWITCH_WIDTH - 6;
-		int switchY = y + (HEIGHT - 1 - SWITCH_HEIGHT) / 2;
-		int color = on ? 0xFF2C8F4C : 0xFF3A3148;
-		RexStyle.box(graphics, switchX, switchY, SWITCH_WIDTH, SWITCH_HEIGHT, lit ? RexStyle.WHITE : on ? RexStyle.GREEN : RexStyle.VIOLET, color, color);
-		int knob = on ? switchX + SWITCH_WIDTH - 11 : switchX + 2;
-		graphics.fill(knob, switchY + 2, knob + 9, switchY + SWITCH_HEIGHT - 2, RexStyle.WHITE);
-		Component word = RexStyle.styled(state(on));
-		graphics.text(font, word, switchX - 5 - font.width(word), switchY + 2, on ? RexStyle.GREEN : RexStyle.MUTED, false);
+		if (this.option.hasSwitch()) {
+			this.extractSwitch(graphics, font, on, lit);
+		}
 
 		int textX = x + 8;
 		int textWidth = this.keysLeft() - (this.option.keys().isEmpty() ? 0 : 4) - textX;
@@ -137,6 +141,17 @@ final class OptionRow extends AbstractButton {
 			this.extractKey(graphics, font, key, keyX, key == pointed, mouseX, mouseY);
 			keyX += this.keyWidth(key) + KEY_GAP;
 		}
+	}
+
+	private void extractSwitch(GuiGraphicsExtractor graphics, Font font, boolean on, boolean lit) {
+		int switchX = this.getRight() - SWITCH_WIDTH - 6;
+		int switchY = this.getY() + (HEIGHT - 1 - SWITCH_HEIGHT) / 2;
+		int color = on ? 0xFF2C8F4C : 0xFF3A3148;
+		RexStyle.box(graphics, switchX, switchY, SWITCH_WIDTH, SWITCH_HEIGHT, lit ? RexStyle.WHITE : on ? RexStyle.GREEN : RexStyle.VIOLET, color, color);
+		int knob = on ? switchX + SWITCH_WIDTH - 11 : switchX + 2;
+		graphics.fill(knob, switchY + 2, knob + 9, switchY + SWITCH_HEIGHT - 2, RexStyle.WHITE);
+		Component word = RexStyle.styled(state(on));
+		graphics.text(font, word, switchX - 5 - font.width(word), switchY + 2, on ? RexStyle.GREEN : RexStyle.MUTED, false);
 	}
 
 	private void extractKey(GuiGraphicsExtractor graphics, Font font, KeyMapping key, int left, boolean lit, int mouseX, int mouseY) {

@@ -50,7 +50,7 @@ public final class PlayerOptions {
 
 	public static void choose(Collection<Option> options, boolean on) {
 		Map<Option, Boolean> choices = new EnumMap<>(Option.class);
-		options.forEach(option -> choices.put(option, on));
+		options.stream().filter(Option::hasSwitch).forEach(option -> choices.put(option, on));
 		choose(choices);
 	}
 
@@ -66,7 +66,10 @@ public final class PlayerOptions {
 		Map<Option, Boolean> choices = new EnumMap<>(Option.class);
 
 		for (Option option : Option.values()) {
-			choices.put(option, option.normal);
+			if (option.hasSwitch()) {
+				choices.put(option, option.normal);
+			}
+
 			option.keys().forEach(key -> key.setKey(key.getDefaultKey()));
 		}
 
