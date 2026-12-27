@@ -233,8 +233,8 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("panel_tools_used");
 			check(context, server.computeOnServer(minecraft -> PrismState.get(minecraft.getPlayerList().getPlayers().getFirst()).ready()), "The charge is not full");
 
-			// Everything for the Stone Ravager. Its heading comes after that of the Prism of Chaos and four rows of buttons
-			int ravager = window.listTop() + 16 + 4 * 21 + 16;
+			// Everything for the Stone Ravager. its heading comes after that of the Prism of Chaos and three rows of buttons
+			int ravager = window.listTop() + 16 + 3 * 21 + 16;
 			click(context, window.left + 180, ravager + 21 + 10);
 			context.waitTicks(4);
 			context.takeScreenshot("panel_tools_materials");

@@ -24,7 +24,7 @@ public class MinePickaxesClientGameTest implements FabricClientGameTest {
 	/** Where the player's eyes are, deep in the rock. */
 	private static final BlockPos EYES = new BlockPos(108, MineWorld.NATURA.blueprint().layerTop() - 29, 0);
 	/** Blocks that are in reach from {@link #EYES}, straight ahead. */
-	private static final int REACH = 8;
+	private static final int REACH = 9;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -62,20 +62,18 @@ public class MinePickaxesClientGameTest implements FabricClientGameTest {
 				context.takeScreenshot("mine_pickaxe_" + i);
 				check(context, context.computeOnClient(c -> c.player.blockInteractionRange()) == usual * 2.0, pickaxe + " reaches " + context.computeOnClient(c -> c.player.blockInteractionRange()));
 
-				for (int taps = 1; taps <= 4; taps++) {
+				for (int taps = 1; taps <= 3; taps++) {
 					context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 					context.waitTicks(3);
 					check(context, mined(server) == taps, pickaxe + " mined " + mined(server) + " blocks with " + taps + " taps");
 				}
 
-				// Held: one block at once, and the next ones when it is their turn
+				// Held: one block in every tick, as with the Prism of Chaos
 				fill(context, server);
-				int ticks = pickaxe == RexItems.PRISM_OF_CHAOS ? 1 : pickaxe == RexItems.STONE_RAVAGER ? MinePickaxes.RAVAGER_TICKS : MinePickaxes.TICKS;
-				int time = Math.min(20, ticks * (REACH - 1));
-				context.getInput().holdKeyFor(options -> options.keyAttack, time);
+				context.getInput().holdKeyFor(options -> options.keyAttack, 6);
 				context.waitTicks(3);
 				int mined = mined(server);
-				check(context, Math.abs(mined - time / ticks) <= 1, pickaxe + " mined " + mined + " blocks in " + time + " ticks");
+				check(context, mined >= 6 && mined <= 7, pickaxe + " mined " + mined + " blocks in 6 ticks");
 				check(context, context.computeOnClient(c -> c.player.getMainHandItem().getDamageValue()) == 0, pickaxe + " wears out");
 			}
 

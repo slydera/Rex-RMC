@@ -71,6 +71,8 @@ public class PickaxesGameTest {
 	private static final Pickaxe PRISM = Pickaxe.PRISM_OF_CHAOS;
 	private static final Pickaxe RAVAGER = Pickaxe.STONE_RAVAGER;
 	private static final int PADDING = 40;
+	/** What an operator could set for the Stone Ravager. */
+	private static final double LESS_LUCK = 0.85;
 
 	/** Only the creative inventory has it, whoever asks. The button isn't there, but a changed game can ask anyway. */
 	@GameTest
@@ -319,9 +321,9 @@ public class PickaxesGameTest {
 		});
 	}
 
-	/** The block and the one behind it, those below the two, and the two before the player: all with 15% less luck, and nothing of what the Prism of Chaos does. */
+	/** The block and the one behind it, those below the two, and the two before the player: all with the luck of the Stone Ravager, and nothing of what the Prism of Chaos does. */
 	@GameTest(padding = PADDING)
-	public void ravagerDigsATunnelWithLessLuck(GameTestHelper helper) {
+	public void ravagerDigsATunnelWithItsLuck(GameTestHelper helper) {
 		ServerPlayer player = ravager(helper);
 		ServerLevel level = helper.getLevel();
 		BlockPos feet = player.blockPosition();
@@ -347,7 +349,7 @@ public class PickaxesGameTest {
 		BlockPos target = feet.offset(0, 1, 3);
 		helper.assertTrue(player.gameMode.destroyBlock(target), "Block was not broken");
 		double luck = StoneRavagerItem.LUCK;
-		helper.assertValueEqual(luck, 0.85, "luck of the Stone Ravager");
+		helper.assertValueEqual(luck, 1.25, "luck of the Stone Ravager");
 		helper.assertValueEqual(mined, Map.of(target, luck, target.below(), luck, target.south(), luck, target.south().below(), luck, feet.south(), luck, feet.south().above(), luck), "blocks mined, and with which luck");
 		helper.assertValueEqual(PrismState.get(player).charge(), charge, "charge");
 
@@ -405,7 +407,13 @@ public class PickaxesGameTest {
 
 	/** Also for the rarer ones, which make up for long droughts. */
 	@GameTest
-	public void lessLuckMeansFewerOres(GameTestHelper helper) {
+	public void oresComeAsOftenAsTheLuckSays(GameTestHelper helper) {
+		ores(helper, StoneRavagerItem.LUCK);
+		ores(helper, LESS_LUCK);
+		helper.succeed();
+	}
+
+	private static void ores(GameTestHelper helper, double luck) {
 		OreTable stone = SettingValues.NORMAL.tables(MineWorld.NATURA).getFirst();
 		RandomGenerator random = RandomGeneratorFactory.of("Xoshiro256PlusPlus").create(7);
 		OreDroughts droughts = new OreDroughts();
@@ -413,7 +421,7 @@ public class PickaxesGameTest {
 		int blocks = 4_000_000;
 
 		for (int i = 0; i < blocks; i++) {
-			OreTable.Entry entry = stone.roll(StoneRavagerItem.LUCK, droughts, random.nextDouble());
+			OreTable.Entry entry = stone.roll(luck, droughts, random.nextDouble());
 
 			if (entry != null) {
 				found.merge(entry.ore(), 1, Integer::sum);
@@ -421,12 +429,10 @@ public class PickaxesGameTest {
 		}
 
 		for (OreTable.Entry entry : stone.entries) {
-			double expected = blocks * StoneRavagerItem.LUCK / entry.oneIn();
+			double expected = blocks * luck / entry.oneIn();
 			double difference = Math.abs(found.getOrDefault(entry.ore(), 0) - expected);
-			helper.assertTrue(difference < 5.0 * Math.sqrt(expected) + 1.0, entry.ore().id() + " came " + found.get(entry.ore()) + " times instead of " + expected);
+			helper.assertTrue(difference < 5.0 * Math.sqrt(expected) + 1.0, entry.ore().id() + " came " + found.get(entry.ore()) + " times instead of " + expected + " with a luck of " + luck);
 		}
-
-		helper.succeed();
 	}
 
 	/** Less luck means fewer items from an ore, but never none. */
@@ -435,6 +441,7 @@ public class PickaxesGameTest {
 		ServerPlayer player = ravager(helper);
 		ServerLevel level = helper.getLevel();
 		BlockPos ore = player.blockPosition().offset(1, 1, 0);
+		RexSettings.setFor(player, Settings.RAVAGER_LUCK, LESS_LUCK);
 		int mined = 200;
 
 		for (int i = 0; i < mined; i++) {
@@ -448,7 +455,7 @@ public class PickaxesGameTest {
 		int redstone = 0;
 
 		for (int i = 0; i < 20_000; i++) {
-			redstone += BlockMiner.applyLuck(Blocks.REDSTONE_ORE.defaultBlockState(), new ItemStack(Items.REDSTONE, 4), StoneRavagerItem.LUCK, random).getCount();
+			redstone += BlockMiner.applyLuck(Blocks.REDSTONE_ORE.defaultBlockState(), new ItemStack(Items.REDSTONE, 4), LESS_LUCK, random).getCount();
 		}
 
 		helper.assertTrue(Math.abs(redstone / 20_000.0 - 3.4) < 0.02, "4 redstone become " + redstone / 20_000.0);

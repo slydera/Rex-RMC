@@ -15,7 +15,6 @@ import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineCapacity;
-import io.github.slydera.rex.mine.MinePickaxes;
 import io.github.slydera.rex.mine.MineSaves;
 import io.github.slydera.rex.mine.MineTravel;
 import io.github.slydera.rex.mine.MineWorld;
@@ -407,14 +406,11 @@ public class MineGameTest {
 
 		for (Item item : pickaxes) {
 			helper.assertTrue(isStrong(player, item), item + " is weak in the mine");
-			helper.assertValueEqual(MinePickaxes.ticks(player), item == RexItems.STONE_RAVAGER ? MinePickaxes.RAVAGER_TICKS : MinePickaxes.TICKS, "ticks between blocks with " + item);
 			Ores.ALL.forEach(ore -> helper.assertTrue(progress(player, ore.block()) >= 1.0F, ore.id() + " needs more than a tap with " + item));
 			helper.assertValueEqual(progress(player, Blocks.BEDROCK), 0.0F, "progress for bedrock with " + item);
 		}
 
 		helper.assertFalse(isStrong(player, Items.NETHERITE_AXE), "An axe is as strong as a pickaxe");
-		player.setItemInHand(InteractionHand.MAIN_HAND, RexItems.PRISM_OF_CHAOS.getDefaultInstance());
-		helper.assertValueEqual(MinePickaxes.ticks(player), 1, "ticks between blocks with the Prism of Chaos");
 		// Somebody else's
 		ItemStack sealed = new ItemStack(RexItems.STONE_RAVAGER);
 		sealed.set(PickaxeBond.TYPE, new PickaxeBond(UUID.randomUUID(), "SomeFriend", 0, true));

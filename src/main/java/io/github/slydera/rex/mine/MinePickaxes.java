@@ -3,7 +3,6 @@ package io.github.slydera.rex.mine;
 import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
-import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
 import net.minecraft.core.BlockPos;
@@ -17,14 +16,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What every pickaxe can do in the mine worlds, also Minecraft's own ones: it breaks blocks with one tap, reaches further and
- * doesn't wear out. Nothing of that is saved on the pickaxe, so it is as it was once the player has left.
+ * What every pickaxe can do in the mine worlds, also Minecraft's own ones: it breaks blocks with one tap, as fast as the Prism
+ * of Chaos, reaches further and doesn't wear out. Nothing of that is saved on the pickaxe, so it is as it was once the player has left.
  */
 public final class MinePickaxes {
-	/** Ticks from one block to the next while the button is held. The Prism of Chaos needs only one. */
-	public static final int TICKS = 4;
-	/** The same for the Stone Ravager. */
-	public static final int RAVAGER_TICKS = 3;
 	/** Times the usual reach, as the Prism of Chaos has it everywhere. */
 	public static final double REACH = 2.0;
 
@@ -41,7 +36,7 @@ public final class MinePickaxes {
 		return Pickaxe.of(held) == null ? held.is(ItemTags.PICKAXES) : PickaxeBond.works(player, held);
 	}
 
-	/** Whether one tap is enough, whatever the block is made of. Also works in a player's own game. */
+	/** Whether one tap is enough, whatever the block is made of. While the button is held, Minecraft then breaks one in each tick. Also works in a player's own game. */
 	public static boolean breaksWithOneTap(Player player) {
 		return holds(player) && RexSettings.known(player).on(Settings.MINE_TAP);
 	}
@@ -49,13 +44,6 @@ public final class MinePickaxes {
 	/** The same for this block. Bedrock and the like stay. */
 	public static boolean breaksWithOneTap(Player player, BlockState state, BlockGetter level, BlockPos pos) {
 		return state.getDestroySpeed(level, pos) >= 0.0F && breaksWithOneTap(player);
-	}
-
-	/** How many ticks lie between two blocks with what the player holds, at least 1. Also works in a player's own game. */
-	public static int ticks(Player player) {
-		Pickaxe pickaxe = Pickaxe.of(player.getMainHandItem());
-		Setting time = pickaxe == null ? Settings.MINE_TIME : pickaxe.mineTime();
-		return time == null ? 1 : Math.max(1, RexSettings.known(player).ticks(time));
 	}
 
 	/** What is added to the reach of their hands, as a share of it. The Prism of Chaos brings its own. */

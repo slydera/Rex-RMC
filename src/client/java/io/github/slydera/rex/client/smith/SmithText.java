@@ -16,7 +16,7 @@ import net.minecraft.util.ARGB;
 /**
  * What the blacksmith says, from the language file, with the words that matter in colour: {@code {World Tree|tree}} is a word
  * and its colour, {@code {@chalcedony}} the name of a material in the colour of its tier, and {@code {%luck}} how many percent
- * of their luck a player loses with the Stone Ravager.
+ * of their luck a player loses with the Stone Ravager, if an operator wants that.
  */
 final class SmithText {
 	static final int EMBER = 0xFF9A3C;
@@ -24,6 +24,11 @@ final class SmithText {
 	private static final Pattern MARK = Pattern.compile("\\{([^{}]+)}");
 
 	private SmithText() {
+	}
+
+	/** The Stone Ravager brings luck, unless an operator has changed that. Then there may be other words. */
+	static String fitting(String key) {
+		return luck() < 1.0 && exists(key + ".unlucky") ? key + ".unlucky" : key;
 	}
 
 	/** @param key without {@code talk.rex.smith.} */

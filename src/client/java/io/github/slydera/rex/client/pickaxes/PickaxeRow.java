@@ -74,9 +74,9 @@ final class PickaxeRow extends AbstractButton {
 		} else {
 			RexStyle.box(graphics, x, y, this.width, HEIGHT, 0xFF34313B, BACK_TOP, BACK_BOTTOM);
 			graphics.fakeItem(this.icon, x + 5, y + 7);
-			// Items can't be drawn in grey, so most of the row's own colour goes over it
-			graphics.fill(x + 4, y + 6, x + 22, y + 24, ARGB.color(200, ARGB.srgbLerp(0.5F, BACK_TOP, BACK_BOTTOM)));
-			graphics.blit(RenderPipelines.GUI_TEXTURED, PickaxesScreen.LOCK, x + 5 + (16 - LOCK) / 2, y + 7 + (16 - LOCK) / 2, 0.0F, 0.0F, LOCK, LOCK, LOCK, LOCK);
+			// Items can't be drawn in grey, so the row's own colour goes over it
+			graphics.fill(x + 4, y + 6, x + 22, y + 24, ARGB.color(150, ARGB.srgbLerp(0.5F, BACK_TOP, BACK_BOTTOM)));
+			graphics.blit(RenderPipelines.GUI_TEXTURED, PickaxesScreen.LOCK, x + 9, y + 11, 0.0F, 0.0F, LOCK, LOCK, LOCK, LOCK);
 		}
 
 		int textWidth = this.width - TEXT_X - 3;
