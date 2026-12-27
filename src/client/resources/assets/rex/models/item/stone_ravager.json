@@ -6,23 +6,23 @@
 	"display": {
 		"thirdperson_righthand": {
 			"rotation": [-10, 90, 0],
-			"translation": [0, 2.2, 0.82],
-			"scale": [0.6, 0.6, 0.6]
+			"translation": [0, 1.64, 0.92],
+			"scale": [0.55, 0.55, 0.55]
 		},
 		"thirdperson_lefthand": {
 			"rotation": [-10, -90, 0],
-			"translation": [0, 2.2, 0.82],
-			"scale": [0.6, 0.6, 0.6]
+			"translation": [0, 1.64, 0.92],
+			"scale": [0.55, 0.55, 0.55]
 		},
 		"firstperson_righthand": {
 			"rotation": [20, 90, 0],
-			"translation": [1.13, 1.82, 0.63],
-			"scale": [0.48, 0.48, 0.48]
+			"translation": [1.13, 1.47, 0.5],
+			"scale": [0.42, 0.42, 0.42]
 		},
 		"firstperson_lefthand": {
 			"rotation": [20, -90, 0],
-			"translation": [1.13, 1.82, 0.63],
-			"scale": [0.48, 0.48, 0.48]
+			"translation": [1.13, 1.47, 0.5],
+			"scale": [0.42, 0.42, 0.42]
 		},
 		"gui": {
 			"rotation": [0, 0, 8.5],

@@ -156,7 +156,8 @@ public class StoneRavagerClientGameTest implements FabricClientGameTest {
 				server.runCommand("tp @a 0.5 %d 0.5 0 0".formatted(FLOOR + 1));
 				server.runCommand("clear @a");
 				server.runCommand("item replace entity @a weapon." + hand + " with " + item);
-				context.waitTicks(15);
+				// An item comes up slowly after it was changed
+				context.waitTicks(40);
 				screenshot(context, "grip_" + name + "_" + hand);
 				server.runCommand("tp @a 0.5 %d -3.5 0 0".formatted(FLOOR + 1));
 
