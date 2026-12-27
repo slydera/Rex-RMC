@@ -23,6 +23,11 @@ public final class PrismMeshes extends SimplePreparableReloadListener<Map<String
 	private static final Set<String> REPORTED_MISSING = ConcurrentHashMap.newKeySet();
 	private static volatile Map<String, PrismMesh> meshes = Map.of();
 
+	/** For meshes that come in any number: whether there is one of that name. */
+	public static boolean has(String name) {
+		return meshes.containsKey(name);
+	}
+
 	/** Returns the mesh, or null (logged once per reload) when there is none of that name. */
 	public static @Nullable PrismMesh get(String name) {
 		PrismMesh mesh = meshes.get(name);
