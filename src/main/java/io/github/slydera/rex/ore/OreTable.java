@@ -82,12 +82,10 @@ public final class OreTable {
 		List<Entry> entries = new ArrayList<>();
 
 		for (Ore ore : Ores.ALL) {
-			Integer rarity = cave.ores().get(ore.id());
+			double rarity = cave.rarity(ore, world);
 
-			if (rarity != null) {
+			if (rarity > 0.0) {
 				add(entries, ore, rarity, settings);
-			} else if (cave.others() > 0.0 && ore.layers().stream().anyMatch(layer -> layer < world.layers())) {
-				add(entries, ore, Math.round(ore.rarity() * cave.others()), settings);
 			}
 		}
 

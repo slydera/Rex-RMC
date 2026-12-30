@@ -2,6 +2,7 @@ package io.github.slydera.rex.cave;
 
 import java.util.Map;
 
+import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,17 @@ import net.minecraft.world.level.block.state.BlockState;
 public record Cave(String id, String name, int rarity, int rgb, Block rock, Map<String, Integer> ores, double others) {
 	public MutableComponent displayName() {
 		return Component.translatable("cave.rex." + this.id);
+	}
+
+	/** This ore is one in this many blocks of its walls before anybody has changed that, or 0 if it doesn't have the ore. */
+	public double rarity(Ore ore, MineWorld world) {
+		Integer own = this.ores.get(ore.id());
+
+		if (own != null) {
+			return own;
+		}
+
+		return ore.layers().stream().anyMatch(layer -> layer < world.layers()) ? Math.round(ore.rarity() * this.others) : 0.0;
 	}
 
 	/** Its rock, for this place. */

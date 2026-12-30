@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.OverShaders;
 import io.github.slydera.rex.client.ShaderPacks;
+import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -77,6 +78,7 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 	public static void init(Identifier model, Identifier listener) {
 		OreModel.register(model);
 		OreEffectType.init();
+		OrePicture.init();
 		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(listener, new OreEffects());
 		ClientTickEvents.END_CLIENT_TICK.register(OreEffects::tick);
 		LevelRenderEvents.COLLECT_SUBMITS.register(OreEffects::draw);
@@ -145,13 +147,8 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 		List<Shown> shown = new ArrayList<>(found.subList(0, Math.min(found.size(), MOST)));
 		shown.sort(Comparator.comparingDouble(ore -> -ore.distance));
 
-		float sparks = switch (minecraft.options.particles().get()) {
-			case ALL -> 1.0F;
-			case DECREASED -> 0.5F;
-			case MINIMAL -> 0.0F;
-		};
-		// The same time as in the shader, which starts over every 20 minutes
-		double seconds = (level.getGameTime() % 24000L + partialTick) / 20.0;
+		float sparks = sparks(minecraft);
+		double seconds = seconds(level, partialTick);
 		Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F).rotate(camera.orientation);
 		Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F).rotate(camera.orientation);
 		SubmitNodeCollector.CustomGeometryRenderer renderer = (pose, buffer) -> {
@@ -175,6 +172,25 @@ public final class OreEffects extends SimplePreparableReloadListener<Map<String,
 		} else {
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), OreEffectType.TYPE, renderer);
 		}
+	}
+
+	/** What an ore has around it, also if the player has turned that off. */
+	static List<OreEffect> of(Ore ore) {
+		return effects.getOrDefault(ore.id(), List.of());
+	}
+
+	/** Which share of the small ones Minecraft's own setting leaves. */
+	static float sparks(Minecraft minecraft) {
+		return switch (minecraft.options.particles().get()) {
+			case ALL -> 1.0F;
+			case DECREASED -> 0.5F;
+			case MINIMAL -> 0.0F;
+		};
+	}
+
+	/** The same time as in the shader, which starts over every 20 minutes. */
+	static double seconds(ClientLevel level, float partialTick) {
+		return (level.getGameTime() % 24000L + partialTick) / 20.0;
 	}
 
 	private static List<Shown> find(Vec3 camera, Frustum frustum, float partialTick) {

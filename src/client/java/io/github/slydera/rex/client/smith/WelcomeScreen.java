@@ -3,6 +3,8 @@ package io.github.slydera.rex.client.smith;
 import java.util.Comparator;
 
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.client.ui.DarkButton;
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RoundBox;
 import io.github.slydera.rex.smith.PickaxeRecipe;
@@ -39,8 +41,8 @@ public final class WelcomeScreen extends Screen {
 	private final long openedAt = Util.getMillis();
 	private int left;
 	private int top;
-	private SmithButton talk;
-	private SmithButton recipes;
+	private DarkButton talk;
+	private DarkButton recipes;
 	/** What the note of the recipes says, which is only worked out once a tick. */
 	private @Nullable Component news;
 
@@ -92,12 +94,12 @@ public final class WelcomeScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		int middle = this.width / 2;
 		this.emblem(graphics, middle - EMBLEM / 2, this.top + 6);
-		SmithStyle.centered(graphics, this.font, SmithStyle.text("header"), middle, this.top + 62, 2.0F, SmithStyle.WHITE);
+		DarkStyle.centered(graphics, this.font, SmithStyle.text("header"), middle, this.top + 62, 2.0F, DarkStyle.WHITE);
 		Component name = SmithStyle.text("name");
 		float scale = 0.85F;
 		float half = this.font.width(name) * scale / 2.0F;
 		int nameY = this.top + 83;
-		SmithStyle.centered(graphics, this.font, name, middle, nameY, scale, SmithStyle.EMBER);
+		DarkStyle.centered(graphics, this.font, name, middle, nameY, scale, SmithStyle.EMBER);
 		float line = BUTTON_WIDTH / 2.0F - half - 6.0F;
 		int clear = ARGB.color(0, SmithStyle.EMBER);
 		RoundBox.line(graphics, middle - BUTTON_WIDTH / 2.0F, nameY + 4, line, clear, 0xFFB56A2E);
@@ -112,7 +114,7 @@ public final class WelcomeScreen extends Screen {
 		int light = EMBLEM * 2;
 		float breath = 0.5F + 0.07F * Mth.sin(Util.getMillis() % 3400L / 3400.0F * Mth.TWO_PI);
 		graphics.enableScissor(this.left + 1, this.top + 1, this.left + WIDTH - 1, this.top + HEIGHT - 1);
-		SmithStyle.light(graphics, x + (EMBLEM - light) / 2, y + (EMBLEM - light) / 2 + 4, light, light, 0xFF7A28, breath * arrived);
+		DarkStyle.light(graphics, x + (EMBLEM - light) / 2, y + (EMBLEM - light) / 2 + 4, light, light, 0xFF7A28, breath * arrived);
 		graphics.disableScissor();
 		this.minecraft.getItemModelResolver().updateForTopItem(this.anvil, ANVIL, ItemDisplayContext.NONE, this.minecraft.level, this.minecraft.player, 0);
 		float turn = 38.0F + 5.0F * Mth.sin(Util.getMillis() % 9000L / 9000.0F * Mth.TWO_PI);

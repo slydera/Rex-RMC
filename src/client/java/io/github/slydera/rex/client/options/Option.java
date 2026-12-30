@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.slydera.rex.client.AutoWalk;
+import io.github.slydera.rex.client.index.OreIndexKey;
 import io.github.slydera.rex.client.smith.PinnedRecipe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
@@ -22,6 +23,8 @@ public enum Option {
 	ISLAND_FAST(Page.GAMEPLAY, Settings.ISLAND_FAST),
 	ISLAND_JUMPS(Page.GAMEPLAY, Settings.ISLAND_JUMPS),
 	SMITH_WELCOME(Page.GAMEPLAY),
+	/** Only its key. */
+	ORE_INDEX(Page.GAMEPLAY),
 
 	TOGGLE_MINING(Page.MINING, false),
 	AUTO_WALK(Page.MINING, false),
@@ -94,10 +97,16 @@ public enum Option {
 	/** The keys that go with it, which the row also shows and changes. */
 	public List<KeyMapping> keys() {
 		return switch (this) {
+			case ORE_INDEX -> List.of(OreIndexKey.KEY);
 			case AUTO_WALK -> List.of(AutoWalk.KEY);
 			case PINNED_RECIPE -> List.of(PinnedRecipe.PREVIOUS, PinnedRecipe.NEXT);
 			default -> List.of();
 		};
+	}
+
+	/** Whether there is anything to turn on and off, and not only a key to choose. */
+	public boolean hasSwitch() {
+		return this != ORE_INDEX;
 	}
 
 	/** What holds right now. */

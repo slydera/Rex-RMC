@@ -3,17 +3,13 @@ package io.github.slydera.rex.client.pickaxes;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RexStyle;
+import io.github.slydera.rex.client.ui.TurningView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarratedElementType;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -25,70 +21,19 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 
 /** The chosen pickaxe in 3D. It turns by itself, or with the mouse, and the wheel brings it closer. */
-public class PickaxeStage extends AbstractWidget {
+public class PickaxeStage extends TurningView {
 	private static final Identifier GLOW = RexMod.id("textures/gui/worlds/glow.png");
 	private static final int PLATE_HEIGHT = 31;
-	private static final float TURN_PER_SECOND = 32.0F;
 	private static final float USUAL_PITCH = 14.0F;
-	private static final float START_YAW = 25.0F;
-	private static final float MAX_ZOOM = 3.0F;
-	/** How long it stays as the player has left it. */
-	private static final long REST_MILLIS = 2500;
-	/** How long a pickaxe takes to spin in after it was chosen. */
-	private static final float ARRIVAL_MILLIS = 700.0F;
 
 	private final Font font;
 	private final PickaxePage page;
 	private final ItemStackRenderState item = new ItemStackRenderState();
-	private float yaw = START_YAW;
-	private float pitch = USUAL_PITCH;
-	private float zoom = 1.0F;
-	private boolean held;
-	private long heldUntil;
-	private long arrivedAt = Util.getMillis();
-	private long lastFrame = Util.getMillis();
 
 	protected PickaxeStage(Font font, int x, int y, int width, int height, PickaxePage page) {
-		super(x, y, width, height, page.pickaxe().displayName());
+		super(x, y, width, height, page.pickaxe().displayName(), USUAL_PITCH);
 		this.font = font;
 		this.page = page;
-	}
-
-	/** Shows it off once more. */
-	public void arrive() {
-		this.arrivedAt = Util.getMillis();
-		this.yaw = START_YAW;
-		this.pitch = USUAL_PITCH;
-		this.zoom = 1.0F;
-		this.heldUntil = 0L;
-	}
-
-	/** Takes over how the pickaxe is turned when the window has changed its size. */
-	public void continueFrom(PickaxeStage other) {
-		this.yaw = other.yaw;
-		this.pitch = other.pitch;
-		this.zoom = other.zoom;
-		this.heldUntil = other.heldUntil;
-		this.arrivedAt = other.arrivedAt;
-	}
-
-	float yaw() {
-		return this.yaw;
-	}
-
-	float zoom() {
-		return this.zoom;
-	}
-
-	private void turn() {
-		long now = Util.getMillis();
-		float seconds = Math.min(now - this.lastFrame, 200L) / 1000.0F;
-		this.lastFrame = now;
-
-		if (!this.held && now >= this.heldUntil) {
-			this.yaw += TURN_PER_SECOND * seconds;
-			this.pitch = Mth.lerp(1.0F - (float) Math.exp(-3.0F * seconds), this.pitch, USUAL_PITCH);
-		}
 	}
 
 	@Override
@@ -131,12 +76,10 @@ public class PickaxeStage extends AbstractWidget {
 		double across = Math.max(0.1, Math.hypot(box.getXsize(), box.getZsize()));
 		double size = Math.min(height * 0.88 / Math.max(0.1, box.getYsize()), width * 1.12 / across);
 
-		float arrived = Mth.clamp((Util.getMillis() - this.arrivedAt) / ARRIVAL_MILLIS, 0.0F, 1.0F);
-		float missing = (float) Math.pow(1.0F - arrived, 3.0);
-		float shownYaw = this.yaw - missing * 270.0F;
-		float shownPitch = this.pitch;
+		float shownYaw = this.shownYaw();
+		float shownPitch = this.shownPitch();
 		float bob = 0.015F * Mth.sin(Util.getMillis() % 4000L / 4000.0F * Mth.TWO_PI);
-		float scale = (float) size * this.zoom * (1.0F - 0.45F * missing);
+		float scale = (float) size * this.shownSize();
 
 		ModelView.draw(graphics, x, y, width, height, scale, this.item.usesBlockLight(), (pose, collector) -> {
 			pose.translate(0.0F, bob, 0.0F);
@@ -144,38 +87,5 @@ public class PickaxeStage extends AbstractWidget {
 			pose.translate(-box.getCenter().x, -box.getCenter().y, -box.getCenter().z);
 			this.item.submit(pose, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		});
-	}
-
-	@Override
-	public void onClick(MouseButtonEvent event, boolean doubleClick) {
-		this.held = true;
-	}
-
-	@Override
-	protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-		this.yaw += (float) dx * 1.6F;
-		this.pitch = Mth.clamp(this.pitch + (float) dy * 1.2F, -80.0F, 80.0F);
-	}
-
-	@Override
-	public void onRelease(MouseButtonEvent event) {
-		this.held = false;
-		this.heldUntil = Util.getMillis() + REST_MILLIS;
-	}
-
-	@Override
-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		this.zoom = Mth.clamp(this.zoom * (float) Math.pow(1.15, scrollY), 0.7F, MAX_ZOOM);
-		return true;
-	}
-
-	@Override
-	public void playDownSound(SoundManager soundManager) {
-		// It is not a button
-	}
-
-	@Override
-	protected void updateWidgetNarration(NarrationElementOutput output) {
-		output.add(NarratedElementType.TITLE, this.getMessage());
 	}
 }

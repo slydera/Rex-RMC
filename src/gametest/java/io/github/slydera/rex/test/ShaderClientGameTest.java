@@ -10,6 +10,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.client.index.OreIndexScreen;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineWorld;
@@ -29,7 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Pictures of the Worldloom, a gate, the pickaxes menu and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
+ * Pictures of the Worldloom, a gate, the pickaxes menu, the ore index and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
  * {@code -Pores=aesthetium,magma} picks the ores. Without a pack, this does nothing.
  */
 public class ShaderClientGameTest implements FabricClientGameTest {
@@ -89,6 +90,16 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		context.setScreen(PickaxesScreen::new);
 		context.waitTicks(20);
 		context.takeScreenshot("shaders_pickaxes_on");
+		context.setScreen(OreIndexScreen::new);
+		context.waitTicks(5);
+		int[] ore = context.computeOnClient(c -> ((OreIndexScreen) c.gui.screen()).reveal("aesthetium"));
+		context.waitTicks(20);
+		context.takeScreenshot("shaders_index_on");
+		int scale = context.computeOnClient(c -> c.getWindow().getGuiScale());
+		context.getInput().setCursorPos(ore[0] * scale, ore[1] * scale);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(20);
+		context.takeScreenshot("shaders_index_ore_on");
 		context.setScreen(() -> null);
 		server.runCommand("time set 18000");
 		context.waitTicks(40);

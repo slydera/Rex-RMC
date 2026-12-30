@@ -12,6 +12,7 @@ import io.github.slydera.rex.client.ChaotizeKey;
 import io.github.slydera.rex.client.ChargeCircle;
 import io.github.slydera.rex.client.mine.MineHud;
 import io.github.slydera.rex.client.options.Option;
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import io.github.slydera.rex.mine.MineWorld;
@@ -542,7 +543,7 @@ public final class PinnedRecipe {
 		if (isComplete()) {
 			graphics.fill(x + TEXT_X, y + 2, x + width - TEXT_X, y + 3, ARGB.color(0.5F, GREEN));
 			Component text = SmithStyle.text("pinned.return");
-			RexStyle.small(graphics, font, text, x + TEXT_X, y + 5, SmithStyle.fit(font, text, width - TEXT_X * 2, 0.85F), ARGB.srgbLerp(pulse, 0xFFFFC27A, RexStyle.WHITE));
+			RexStyle.small(graphics, font, text, x + TEXT_X, y + 5, DarkStyle.fit(font, text, width - TEXT_X * 2, 0.85F), ARGB.srgbLerp(pulse, 0xFFFFC27A, RexStyle.WHITE));
 		}
 	}
 
@@ -556,7 +557,7 @@ public final class PinnedRecipe {
 		RexStyle.small(graphics, font, LayerPages.name(page.layer), x + TEXT_X + 2, y + 1.8F, 0.95F, ARGB.srgbLerp(0.55F + 0.45F * light, color, RexStyle.WHITE));
 
 		if (rows.stream().allMatch(Row::done)) {
-			SmithStyle.picture(graphics, SmithStyle.TICK, x + width - TEXT_X - 8, y + 2.6F, 0.95F, GREEN);
+			DarkStyle.picture(graphics, DarkStyle.TICK, x + width - TEXT_X - 8, y + 2.6F, 0.95F, GREEN);
 		}
 	}
 
@@ -592,7 +593,7 @@ public final class PinnedRecipe {
 		}
 
 		if (row.done) {
-			SmithStyle.picture(graphics, SmithStyle.TICK, x + TEXT_X, y + 1.8F, 0.85F, ARGB.srgbLerp(Math.min(1.0F, light), GREEN, RexStyle.WHITE));
+			DarkStyle.picture(graphics, DarkStyle.TICK, x + TEXT_X, y + 1.8F, 0.85F, ARGB.srgbLerp(Math.min(1.0F, light), GREEN, RexStyle.WHITE));
 		} else {
 			graphics.fill(x + TEXT_X + 2, y + 4, x + TEXT_X + 4, y + 6, GREY);
 		}
@@ -624,7 +625,7 @@ public final class PinnedRecipe {
 		RoundBox.draw(graphics, x, y, width, BUTTON_HEIGHT, 3.5F, 0.8F, RexStyle.VIOLET, 0xFF171619, 0xFF1C1236);
 		Component label = SmithStyle.text(text);
 		float keyWidth = key.isUnbound() ? 0.0F : keyWidth(font, key) + 4.0F;
-		float scale = SmithStyle.fit(font, label, width - 6 - keyWidth, 0.9F);
+		float scale = DarkStyle.fit(font, label, width - 6 - keyWidth, 0.9F);
 		float from = x + (width - font.width(label) * scale - keyWidth) / 2.0F;
 		RexStyle.small(graphics, font, label, before ? from + keyWidth : from, y + 4, scale, RexStyle.WHITE);
 

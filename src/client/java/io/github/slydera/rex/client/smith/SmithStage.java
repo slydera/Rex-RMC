@@ -2,6 +2,7 @@ package io.github.slydera.rex.client.smith;
 
 import io.github.slydera.rex.client.pickaxes.PickaxePage;
 import io.github.slydera.rex.client.pickaxes.PickaxeStage;
+import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -25,8 +26,8 @@ final class SmithStage extends PickaxeStage {
 		graphics.enableScissor(x + 1, y + 1, x + this.width - 1, y + this.height - 1);
 		float breath = 0.05F * Mth.sin(Util.getMillis() % 5000L / 5000.0F * Mth.TWO_PI);
 		int light = Math.max(this.width, this.height) * 5 / 4;
-		SmithStyle.light(graphics, x + (this.width - light) / 2, y + (this.height - light) / 2, light, light, this.rgb, 0.42F + breath);
-		SmithStyle.light(graphics, x - this.width / 4, y + this.height * 3 / 5, this.width * 3 / 2, this.height, 0xFF6A1E, 0.42F + breath);
+		DarkStyle.light(graphics, x + (this.width - light) / 2, y + (this.height - light) / 2, light, light, this.rgb, 0.42F + breath);
+		DarkStyle.light(graphics, x - this.width / 4, y + this.height * 3 / 5, this.width * 3 / 2, this.height, 0xFF6A1E, 0.42F + breath);
 		this.pickaxe(graphics, x + 1, y + 1, this.width - 2, this.height - 2);
 		graphics.disableScissor();
 	}
