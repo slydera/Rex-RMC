@@ -25,12 +25,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.loader.api.FabricLoader;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
+import io.github.slydera.rex.gear.Gear;
+import io.github.slydera.rex.gear.WearGear;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Pictures of the Worldloom, a gate, the pickaxes menu, the ore index and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
+ * Pictures of the Worldloom, a gate, the pickaxes menu, the ore index, the gear shop and ores in the mine without and with a shader pack: {@code -Pshaders=Pack.zip -PclientTest=ShaderClientGameTest}.
  * {@code -Pores=aesthetium,magma} picks the ores. Without a pack, this does nothing.
  */
 public class ShaderClientGameTest implements FabricClientGameTest {
@@ -60,6 +63,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == WORLD && c.gui.screen() == null, 1200);
+			gear(context, server);
 			server.runCommand("gamemode spectator @a");
 			List<Ore> ores = Ores.ALL.stream().filter(ore -> ore.block() instanceof OreBlock && SHOWN.contains(ore.id())).toList();
 
@@ -105,6 +109,32 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		context.takeScreenshot("shaders_gate_on_night");
 		server.runCommand("time set 5000");
+		shaders(context, false);
+	}
+
+	/** The shop, and what it makes on somebody's back. */
+	private static void gear(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(minecraft -> minecraft.getPlayerList().getPlayers().forEach(player -> {
+			OwnedWares.add(player, Gear.GALEDRIVE);
+			WearGear.wear(player, Gear.GALEDRIVE);
+		}));
+		server.runCommand("execute in rex:natura run tp @a 95.0 103.0 -30.0 175 -3");
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(100);
+		context.takeScreenshot("shaders_gear_off");
+		shaders(context, true);
+		context.waitTicks(40);
+		context.takeScreenshot("shaders_gear_on");
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(12);
+		context.takeScreenshot("shaders_gear_running_on");
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+		server.runCommand("gamemode spectator @a");
+		server.runCommand("execute in rex:natura run tp @a 91.0 104.0 -63.5 200 5");
+		context.waitTicks(40);
+		context.setScreen(() -> null);
+		context.takeScreenshot("shaders_gear_shop_on");
 		shaders(context, false);
 	}
 

@@ -343,8 +343,8 @@ Needs Java 25.
 
 - `./gradlew build` makes the jar in `build/libs` and runs the server tests.
 - `./gradlew runClient` starts the game with the mod.
-- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the backpack, the Worldloom, the mines and the pickaxes in them, the Teleportation Board, the ores and their index, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
-- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu, the ore index and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
+- `./gradlew runClientGameTest` plays through every ability, the pickaxes menu, the blacksmith, the gear shop, the backpack, the Worldloom, the mines and the pickaxes in them, the Teleportation Board, the ores and their index, the caves, the settings and the admin panel, and saves screenshots in `build/run/clientGameTest/screenshots`. Add `-PclientTest=MineClientGameTest` to run only one of the tests.
+- With `-Pshaders=Pack.zip -PclientTest=ShaderClientGameTest`, the game runs with Sodium, Iris and that shader pack from `run/shaderpacks`, and takes pictures of a gate, the pickaxes menu, the ore index, the gear shop and ores without and with it. `-Pores=aesthetium,sunstone` picks the ores.
 
 ## Shader packs
 

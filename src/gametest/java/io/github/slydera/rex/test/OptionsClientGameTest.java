@@ -159,7 +159,7 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("options_mine_with");
 			choose(context, Option.Page.VISUALS, false);
-			check(context, own(server).size() == 11, "The server has " + own(server));
+			check(context, own(server).size() == 12, "The server has " + own(server));
 
 			// Back to where players arrive, from 40 blocks away
 			Vec3 spawn = MineWorld.NATURA.spawn;
@@ -176,14 +176,14 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 
 		try (TestSingleplayerContext singleplayer = save.open()) {
 			context.waitTicks(20);
-			check(context, own(singleplayer.getServer()).size() == 11, "The world forgot some: " + own(singleplayer.getServer()));
+			check(context, own(singleplayer.getServer()).size() == 12, "The world forgot some: " + own(singleplayer.getServer()));
 		}
 
 		// A new world hears of the choices too. As an operator, so that the admin panel opens
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().adjustSettings(creator -> creator.setAllowCommands(true)).create()) {
 			TestServerContext server = singleplayer.getServer();
 			context.waitTicks(20);
-			check(context, own(server).size() == 11 && !own(server).containsKey(Settings.TUNNEL.id), "The new world has " + own(server));
+			check(context, own(server).size() == 12 && !own(server).containsKey(Settings.TUNNEL.id), "The new world has " + own(server));
 
 			// What operators change for themselves in the admin panel goes before what they chose here
 			context.runOnClient(c -> {
@@ -215,7 +215,7 @@ public class OptionsClientGameTest implements FabricClientGameTest {
 			// All back to normal takes two clicks
 			Window window = window(context);
 			click(context, window.left + 38, window.bottom - 13);
-			check(context, own(server).size() == 11, "One click reset everything");
+			check(context, own(server).size() == 12, "One click reset everything");
 			click(context, window.left + 38, window.bottom - 13);
 			context.waitTicks(4);
 			check(context, own(server).isEmpty(), "Reset left " + own(server));
