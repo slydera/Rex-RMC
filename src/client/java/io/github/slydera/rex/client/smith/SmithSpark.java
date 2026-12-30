@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -21,11 +22,13 @@ import org.joml.Vector3f;
 final class SmithSpark extends SingleQuadParticle {
 	private static final Identifier SPRITE = RexMod.id("smith_spark");
 
+	private final int cold;
 	private float nearby = 1.0F;
 
-	private SmithSpark(ClientLevel level, Vec3 at, Vec3 speed, TextureAtlasSprite sprite) {
+	private SmithSpark(ClientLevel level, Vec3 at, Vec3 speed, TextureAtlasSprite sprite, ShopLook look) {
 		super(level, at.x, at.y, at.z, sprite);
 		this.setParticleSpeed(speed.x, speed.y, speed.z);
+		this.cold = look.tone(0xFF7333);
 		this.gravity = 0.9F;
 		this.friction = 0.95F;
 		this.quadSize = 0.03F + this.random.nextFloat() * 0.045F;
@@ -33,7 +36,7 @@ final class SmithSpark extends SingleQuadParticle {
 	}
 
 	/** @param yaw where the smith looks. Most fly away from him and to the sides */
-	static void burst(ClientLevel level, Vec3 at, float yaw, float strength) {
+	static void burst(ClientLevel level, Vec3 at, float yaw, float strength, ShopLook look) {
 		TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().get(new SpriteId(TextureAtlas.LOCATION_PARTICLES, SPRITE));
 		RandomSource random = level.getRandom();
 		int count = Math.round(16.0F * strength) + random.nextInt(4);
@@ -43,7 +46,7 @@ final class SmithSpark extends SingleQuadParticle {
 			double fast = (0.08 + random.nextFloat() * 0.2) * Mth.lerp(0.6F, 1.0F, strength);
 			double up = (0.05 + random.nextFloat() * random.nextFloat() * 0.28) * Mth.lerp(0.6F, 1.0F, strength);
 			Vec3 speed = Vec3.directionFromRotation(0.0F, to).scale(fast).add(0.0, up, 0.0);
-			Minecraft.getInstance().particleEngine.add(new SmithSpark(level, at.add(speed.scale(0.5)), speed, sprite));
+			Minecraft.getInstance().particleEngine.add(new SmithSpark(level, at.add(speed.scale(0.5)), speed, sprite, look));
 		}
 	}
 
@@ -73,8 +76,8 @@ final class SmithSpark extends SingleQuadParticle {
 	@Override
 	public float getQuadSize(float partialTick) {
 		float old = (this.age + partialTick) / this.lifetime;
-		// From white hot to a dull red
-		this.setColor(1.0F, 1.0F - 0.55F * old * old, 1.0F - 0.8F * old);
+		// From white hot to a dull red, or the colour of the shop
+		this.setColor(Mth.lerp(old, 1.0F, ARGB.red(this.cold) / 255.0F), Mth.lerp(old * old, 1.0F, ARGB.green(this.cold) / 255.0F), Mth.lerp(old, 1.0F, ARGB.blue(this.cold) / 255.0F));
 		return this.quadSize * this.nearby * (1.0F - old * old * old);
 	}
 

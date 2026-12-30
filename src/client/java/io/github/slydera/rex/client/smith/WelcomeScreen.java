@@ -2,13 +2,14 @@ package io.github.slydera.rex.client.smith;
 
 import java.util.Comparator;
 
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.client.ui.DarkButton;
 import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RoundBox;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.Shop;
 import io.github.slydera.rex.smith.Smith;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -22,10 +23,11 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
-/** What pops up when a player walks into the smithy. */
+/** What pops up when a player walks into a shop. */
 public final class WelcomeScreen extends Screen {
 	private static final int WIDTH = 212;
 	private static final int BUTTON_WIDTH = 164;
@@ -35,9 +37,13 @@ public final class WelcomeScreen extends Screen {
 	/** Of the emblem and the two titles. */
 	private static final int HEAD = 102;
 	private static final int HEIGHT = HEAD + BUTTON_HEIGHT * 3 + BUTTON_GAP * 2 + 14;
-	private static final ItemStack ANVIL = new ItemStack(Items.ANVIL);
+	/** For the anvil of the blacksmith, and a bit smaller and tilted for gear. */
+	private static final float EMBLEM_SIZE = 38.0F;
 
-	private final ItemStackRenderState anvil = new ItemStackRenderState();
+	private final ShopLook look;
+	/** What the shop is about. */
+	private final ItemStack sign;
+	private final ItemStackRenderState emblem = new ItemStackRenderState();
 	private final long openedAt = Util.getMillis();
 	private int left;
 	private int top;
@@ -46,8 +52,10 @@ public final class WelcomeScreen extends Screen {
 	/** What the note of the recipes says, which is only worked out once a tick. */
 	private @Nullable Component news;
 
-	public WelcomeScreen() {
-		super(Component.translatable("gui.rex.smith.title"));
+	public WelcomeScreen(Shop shop) {
+		super(Component.translatable("gui.rex." + shop.id + ".title"));
+		this.look = ShopLook.of(shop);
+		this.sign = shop == Shop.SMITH ? new ItemStack(Items.ANVIL) : WareRecipe.of(shop).getFirst().ware().stack();
 	}
 
 	@Override
@@ -56,26 +64,26 @@ public final class WelcomeScreen extends Screen {
 		this.top = (this.height - HEIGHT) / 2;
 		int x = (this.width - BUTTON_WIDTH) / 2;
 		int y = this.top + HEAD;
-		this.talk = this.addRenderableWidget(new SmithButton(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, () -> SmithStyle.text("talk"), () -> SmithMenus.talk(this.minecraft.player)));
-		this.recipes = this.addRenderableWidget(new SmithButton(x, y + BUTTON_HEIGHT + BUTTON_GAP, BUTTON_WIDTH, BUTTON_HEIGHT, () -> SmithStyle.text("recipes"), SmithMenus::openRecipes)
+		this.talk = this.addRenderableWidget(this.look.button(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, () -> this.look.text("talk"), () -> SmithMenus.talk(this.minecraft.player, this.look.shop)));
+		this.recipes = this.addRenderableWidget(this.look.button(x, y + BUTTON_HEIGHT + BUTTON_GAP, BUTTON_WIDTH, BUTTON_HEIGHT, () -> this.look.text("recipes"), () -> SmithMenus.openRecipes(this.look.shop))
 				.note(() -> this.news));
-		this.addRenderableWidget(new SmithButton(x, y + (BUTTON_HEIGHT + BUTTON_GAP) * 2, BUTTON_WIDTH, BUTTON_HEIGHT, () -> SmithStyle.text("leave"), this::onClose));
+		this.addRenderableWidget(this.look.button(x, y + (BUTTON_HEIGHT + BUTTON_GAP) * 2, BUTTON_WIDTH, BUTTON_HEIGHT, () -> this.look.text("leave"), this::onClose));
 		this.update();
 	}
 
 	private void update() {
-		boolean met = Smith.state(this.minecraft.player).met();
-		this.talk.active = SmithMenus.nearest(this.minecraft.player) != null;
+		boolean met = Smith.state(this.minecraft.player).hasMet(this.look.shop);
+		this.talk.active = this.look.shop.nearest(this.minecraft.player) != null;
 		this.recipes.active = met;
-		this.news = met ? this.closest() : SmithStyle.text("recipes.locked");
+		this.news = met ? this.closest() : this.look.text("recipes.locked");
 	}
 
-	/** How far the player is with the pickaxe that needs the least more, or null if they have them all. */
+	/** How far the player is with the recipe that needs the least more, or null if they have them all. */
 	private @Nullable Component closest() {
-		return PickaxeRecipe.ALL.stream().filter(recipe -> !OwnedPickaxes.has(this.minecraft.player, recipe.pickaxe()))
+		return WareRecipe.of(this.look.shop).stream().filter(recipe -> !OwnedWares.has(this.minecraft.player, recipe.ware()))
 				.map(recipe -> RecipeProgress.of(this.minecraft.player, recipe))
 				.max(Comparator.comparingDouble(progress -> (double) progress.done() / progress.lines().size()))
-				.map(progress -> SmithStyle.text(progress.isComplete() ? "recipes.ready" : "recipes.progress", progress.recipe().pickaxe().displayName(), progress.done(), progress.lines().size()))
+				.map(progress -> this.look.text(progress.isComplete() ? "recipes.ready" : "recipes.progress", progress.recipe().ware().displayName(), progress.done(), progress.lines().size()))
 				.orElse(null);
 	}
 
@@ -87,42 +95,45 @@ public final class WelcomeScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
-		SmithStyle.window(graphics, this.left, this.top, WIDTH, HEIGHT);
+		this.look.window(graphics, this.left, this.top, WIDTH, HEIGHT);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		int middle = this.width / 2;
 		this.emblem(graphics, middle - EMBLEM / 2, this.top + 6);
-		DarkStyle.centered(graphics, this.font, SmithStyle.text("header"), middle, this.top + 62, 2.0F, DarkStyle.WHITE);
-		Component name = SmithStyle.text("name");
+		DarkStyle.centered(graphics, this.font, this.look.text("header"), middle, this.top + 62, 2.0F, DarkStyle.WHITE);
+		Component name = this.look.text("name");
 		float scale = 0.85F;
 		float half = this.font.width(name) * scale / 2.0F;
 		int nameY = this.top + 83;
-		DarkStyle.centered(graphics, this.font, name, middle, nameY, scale, SmithStyle.EMBER);
+		DarkStyle.centered(graphics, this.font, name, middle, nameY, scale, this.look.accent);
 		float line = BUTTON_WIDTH / 2.0F - half - 6.0F;
-		int clear = ARGB.color(0, SmithStyle.EMBER);
-		RoundBox.line(graphics, middle - BUTTON_WIDTH / 2.0F, nameY + 4, line, clear, 0xFFB56A2E);
-		RoundBox.line(graphics, middle + half + 6.0F, nameY + 4, line, 0xFFB56A2E, clear);
+		int clear = ARGB.color(0, this.look.accent);
+		RoundBox.line(graphics, middle - BUTTON_WIDTH / 2.0F, nameY + 4, line, clear, this.look.tone(0xFFB56A2E));
+		RoundBox.line(graphics, middle + half + 6.0F, nameY + 4, line, this.look.tone(0xFFB56A2E), clear);
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 
-	/** An anvil in the light of the forge. */
+	/** What the shop is about, in its light. */
 	private void emblem(GuiGraphicsExtractor graphics, int x, int y) {
 		float arrived = Mth.clamp((Util.getMillis() - this.openedAt) / 450.0F, 0.0F, 1.0F);
 		float missing = (float) Math.pow(1.0F - arrived, 3.0);
 		int light = EMBLEM * 2;
 		float breath = 0.5F + 0.07F * Mth.sin(Util.getMillis() % 3400L / 3400.0F * Mth.TWO_PI);
 		graphics.enableScissor(this.left + 1, this.top + 1, this.left + WIDTH - 1, this.top + HEIGHT - 1);
-		DarkStyle.light(graphics, x + (EMBLEM - light) / 2, y + (EMBLEM - light) / 2 + 4, light, light, 0xFF7A28, breath * arrived);
+		DarkStyle.light(graphics, x + (EMBLEM - light) / 2, y + (EMBLEM - light) / 2 + 4, light, light, this.look.glow(), breath * arrived);
 		graphics.disableScissor();
-		this.minecraft.getItemModelResolver().updateForTopItem(this.anvil, ANVIL, ItemDisplayContext.NONE, this.minecraft.level, this.minecraft.player, 0);
+		this.minecraft.getItemModelResolver().updateForTopItem(this.emblem, this.sign, ItemDisplayContext.NONE, this.minecraft.level, this.minecraft.player, 0);
 		float turn = 38.0F + 5.0F * Mth.sin(Util.getMillis() % 9000L / 9000.0F * Mth.TWO_PI);
-		ModelView.draw(graphics, x, y, EMBLEM, EMBLEM, 38.0F, (pose, collector) -> {
+		AABB box = this.emblem.getModelBoundingBox();
+		// An anvil is one block large
+		float size = EMBLEM_SIZE / (float) Math.max(1.0, Math.max(box.getYsize(), Math.max(box.getXsize(), box.getZsize())));
+		ModelView.draw(graphics, x, y, EMBLEM, EMBLEM, size, (pose, collector) -> {
 			pose.translate(0.0F, missing * 0.6F, 0.0F);
 			pose.rotate(new Quaternionf().rotationX(24.0F * Mth.DEG_TO_RAD).rotateY(turn * Mth.DEG_TO_RAD));
-			pose.translate(-this.anvil.getModelBoundingBox().getCenter().x, -this.anvil.getModelBoundingBox().getCenter().y, -this.anvil.getModelBoundingBox().getCenter().z);
-			this.anvil.submit(pose, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+			pose.translate(-box.getCenter().x, -box.getCenter().y, -box.getCenter().z);
+			this.emblem.submit(pose, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		});
 	}
 
@@ -132,7 +143,7 @@ public final class WelcomeScreen extends Screen {
 			this.onClose();
 			return true;
 		} else if (SmithMenus.KEY.matches(event) && this.recipes.active) {
-			SmithMenus.openRecipes();
+			SmithMenus.openRecipes(this.look.shop);
 			return true;
 		}
 

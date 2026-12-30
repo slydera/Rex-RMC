@@ -51,9 +51,9 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 
 	/** Also works in a player's own game. */
 	public static Answer ask(Player player, Pickaxe pickaxe) {
-		if (!OwnedPickaxes.has(player, pickaxe)) {
+		if (!OwnedWares.has(player, pickaxe)) {
 			return Answer.LOCKED;
-		} else if (OwnedPickaxes.carries(player, pickaxe)) {
+		} else if (OwnedWares.carries(player, pickaxe)) {
 			return Answer.CARRIED;
 		}
 
@@ -68,9 +68,9 @@ public record EquipPickaxe(String id) implements CustomPacketPayload {
 			return;
 		}
 
-		player.getInventory().addAndPickItem(PickaxeBond.equipped(player, pickaxe));
+		player.getInventory().addAndPickItem(WareBond.equipped(player, pickaxe));
 		player.connection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
 		player.inventoryMenu.broadcastChanges();
-		OwnedPickaxes.check(player);
+		OwnedWares.check(player);
 	}
 }

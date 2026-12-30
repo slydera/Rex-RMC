@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.slydera.rex.mixin.client",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["AbstractClientPlayerMixin", "AdvancementToastMixin", "CameraMixin", "ClientLevelMixin", "FirstPersonHandsAndItemsMixin", "FontTextureMixin", "HudAccessor", "HudMixin", "KeyboardHandlerMixin", "KeyboardInputMixin", "LevelEventHandlerMixin", "LevelRendererMixin", "LightmapMixin", "LivingEntityMixin", "LocalPlayerMixin", "MinecraftAccessor", "MinecraftMixin", "SoundManagerMixin"],
+	"client": ["AbstractClientPlayerMixin", "AbstractContainerScreenMixin", "AdvancementToastMixin", "AvatarRendererMixin", "CameraMixin", "ClientLevelMixin", "CreativeModeInventoryScreenMixin", "FirstPersonHandsAndItemsMixin", "FontTextureMixin", "HudAccessor", "HudMixin", "InventoryScreenMixin", "KeyboardHandlerMixin", "KeyboardInputMixin", "LevelEventHandlerMixin", "LevelRendererMixin", "LightmapMixin", "LivingEntityMixin", "LocalPlayerMixin", "MinecraftAccessor", "MinecraftMixin", "SoundManagerMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

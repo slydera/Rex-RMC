@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.slydera.rex.client.smith.SmithAct;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.BlacksmithEntity.Gesture;
+import io.github.slydera.rex.smith.Shopkeeper.Gesture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;

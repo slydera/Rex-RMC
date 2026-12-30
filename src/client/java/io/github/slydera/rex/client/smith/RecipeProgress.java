@@ -5,12 +5,12 @@ import java.util.List;
 import io.github.slydera.rex.client.backpack.ClientBackpack;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.minecraft.world.entity.player.Player;
 
 /** How much of a recipe the player has together right now, in the backpack and in the inventory. */
-public record RecipeProgress(PickaxeRecipe recipe, List<Line> lines) {
-	public record Line(PickaxeRecipe.Material material, long owned, long needed) {
+public record RecipeProgress(WareRecipe recipe, List<Line> lines) {
+	public record Line(WareRecipe.Material material, long owned, long needed) {
 		public boolean isComplete() {
 			return this.owned >= this.needed;
 		}
@@ -21,7 +21,7 @@ public record RecipeProgress(PickaxeRecipe recipe, List<Line> lines) {
 		}
 	}
 
-	public static RecipeProgress of(Player player, PickaxeRecipe recipe) {
+	public static RecipeProgress of(Player player, WareRecipe recipe) {
 		SettingValues settings = RexSettings.shown();
 		return new RecipeProgress(recipe, recipe.materials().stream()
 				.map(material -> new Line(material, material.owned(player.getInventory(), ClientBackpack::count), material.needed(settings))).toList());

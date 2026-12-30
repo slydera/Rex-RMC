@@ -113,12 +113,12 @@ final class OreInfo extends DarkScrollArea {
 
 	private void use(GuiGraphicsExtractor graphics, Use use, int x, int y, int width) {
 		boolean done = use.made() || use.line().isComplete();
-		ItemStack pickaxe = use.recipe().pickaxe().stack();
+		ItemStack pickaxe = use.recipe().ware().stack();
 		RoundBox.draw(graphics, x, y, width, CARD, 2.5F, 0.5F, done ? 0xFF3E8A33 : 0xFF45413D, done ? 0xFF16270F : 0xFF211F1D, done ? 0xFF0E1A0A : 0xFF131211);
 		graphics.fakeItem(pickaxe, x + 5, y + (CARD - 16) / 2);
 		int textX = x + 26;
 		float room = width - 30.0F;
-		Component name = RexStyle.styled(use.recipe().pickaxe().displayName());
+		Component name = RexStyle.styled(use.recipe().ware().displayName());
 		Component needs = RexStyle.translated("index.uses.needs", RexStyle.count(use.line().needed(), false), use.line().material().displayName());
 		Component has = use.made() ? RexStyle.translated("smith.yours") : RexStyle.translated("index.uses.has", RexStyle.count(use.line().owned(), false), RexStyle.count(use.line().needed(), false));
 		DarkStyle.write(graphics, this.font, name, textX, y + 3.5F, DarkStyle.fit(this.font, name, room, 0.9F), DarkStyle.WHITE);
@@ -141,7 +141,7 @@ final class OreInfo extends DarkScrollArea {
 		}
 
 		for (Use use : this.uses) {
-			output.add(NarratedElementType.HINT, CommonComponents.joinForNarration(use.recipe().pickaxe().displayName(), RexStyle.translated("index.uses.needs", RexStyle.count(use.line().needed(), false), use.line().material().displayName())));
+			output.add(NarratedElementType.HINT, CommonComponents.joinForNarration(use.recipe().ware().displayName(), RexStyle.translated("index.uses.needs", RexStyle.count(use.line().needed(), false), use.line().material().displayName())));
 		}
 	}
 }

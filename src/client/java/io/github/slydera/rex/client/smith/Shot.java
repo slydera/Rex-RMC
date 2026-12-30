@@ -4,36 +4,36 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where the camera is in a talk with the blacksmith. Places are given from where they stand: how far in front of them, how far
- * to their right and how high. The anvil is 1 block in front of them, the fire behind them.
+ * Where the camera is in a talk with a shopkeeper. Places are given from where they stand: how far in front of them, how far
+ * to their right and how high. The anvil or workbench is 1 block in front of them, the fire or the shelves behind them.
  */
 enum Shot {
 	/** Comes closer from where the player stands. */
 	ARRIVE {
 		@Override
 		View view(Stage stage, float move) {
-			return stage.view(Mth.lerp(move, 2.7F, 2.05F), Mth.lerp(move, 0.75F, 0.6F), 1.72, 0.0, 0.0, 1.5, Mth.lerp(move, 50.0F, 44.0F));
+			return stage.face(Mth.lerp(move, 2.7F, 2.05F), Mth.lerp(move, 0.75F, 0.6F), 1.72, 0.0, 0.0, 1.5, Mth.lerp(move, 50.0F, 44.0F));
 		}
 	},
 	/** The face. */
 	CLOSE {
 		@Override
 		View view(Stage stage, float move) {
-			return stage.view(Mth.lerp(move, 1.85F, 1.65F), 0.62, 1.7, 0.0, 0.0, 1.56, 38.0F);
+			return stage.face(Mth.lerp(move, 1.85F, 1.65F), 0.62, 1.7, 0.0, 0.0, 1.56, 38.0F);
 		}
 	},
 	/** From below, over the anvil. */
 	ANVIL {
 		@Override
 		View view(Stage stage, float move) {
-			return stage.view(Mth.lerp(move, 2.6F, 2.3F), Mth.lerp(move, 0.8F, 1.05F), 1.16, 0.2, 0.0, 1.42, 46.0F);
+			return stage.face(Mth.lerp(move, 2.6F, 2.3F), Mth.lerp(move, 0.8F, 1.05F), 1.16, 0.2, 0.0, 1.42, 46.0F);
 		}
 	},
 	/** Past the fire. */
 	HEARTH {
 		@Override
 		View view(Stage stage, float move) {
-			return stage.view(Mth.lerp(move, 1.9F, 1.5F), Mth.lerp(move, 1.55F, 1.3F), Mth.lerp(move, 1.8F, 1.65F), -1.6, -0.35, 1.35, 50.0F);
+			return stage.face(Mth.lerp(move, 1.9F, 1.5F), Mth.lerp(move, 1.55F, 1.3F), Mth.lerp(move, 1.8F, 1.65F), -1.6, -0.35, 1.35, 50.0F);
 		}
 	},
 	/** The whole forge. */
@@ -105,9 +105,10 @@ enum Shot {
 	 * @param head    their eyes
 	 * @param forward where they face
 	 * @param eyes    of the player
+	 * @param tall    how much higher their face is than the blacksmith's
 	 * @param side    1 for the blacksmith's right, or -1 for the mirrored picture from their left
 	 */
-	record Stage(Vec3 feet, Vec3 head, Vec3 forward, Vec3 eyes, int side) {
+	record Stage(Vec3 feet, Vec3 head, Vec3 forward, Vec3 eyes, double tall, int side) {
 		Vec3 at(double forward, double right, double up) {
 			Vec3 sideways = new Vec3(-this.forward.z, 0.0, this.forward.x).scale(right * this.side);
 			return this.feet.add(this.forward.scale(forward)).add(sideways).add(0.0, up, 0.0);
@@ -117,6 +118,11 @@ enum Shot {
 			return new View(this.at(forward, right, up), this.at(targetForward, targetRight, targetUp), fov, this.head);
 		}
 
+		/** The same for a shot in which the face matters. */
+		View face(double forward, double right, double up, double targetForward, double targetRight, double targetUp, float fov) {
+			return this.view(forward, right, up + this.tall * 0.8, targetForward, targetRight, targetUp + this.tall, fov);
+		}
+
 		/** The direction from the player to the blacksmith, without its height. */
 		Vec3 toSmith() {
 			Vec3 way = this.head.subtract(this.eyes).multiply(1.0, 0.0, 1.0);
@@ -124,7 +130,7 @@ enum Shot {
 		}
 
 		Stage mirrored() {
-			return new Stage(this.feet, this.head, this.forward, this.eyes, -this.side);
+			return new Stage(this.feet, this.head, this.forward, this.eyes, this.tall, -this.side);
 		}
 	}
 

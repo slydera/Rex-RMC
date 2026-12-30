@@ -7,7 +7,7 @@ import io.github.slydera.rex.client.ore.Whereabouts;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ores;
-import io.github.slydera.rex.smith.PickaxeRecipe.Material;
+import io.github.slydera.rex.smith.WareRecipe.Material;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 
@@ -53,8 +53,8 @@ final class LayerPages {
 
 	static Component name(int page) {
 		return switch (page) {
-			case CAVES -> SmithStyle.text("pinned.caves");
-			case ELSEWHERE -> SmithStyle.text("pinned.elsewhere");
+			case CAVES -> ShopLook.SMITH.text("pinned.caves");
+			case ELSEWHERE -> ShopLook.SMITH.text("pinned.elsewhere");
 			default -> RexStyle.translated("where.layer", WORLD.layerName(page));
 		};
 	}

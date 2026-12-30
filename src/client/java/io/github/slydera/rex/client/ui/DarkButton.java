@@ -1,5 +1,6 @@
 package io.github.slydera.rex.client.ui;
 
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
@@ -22,7 +23,7 @@ public class DarkButton extends AbstractButton {
 	private final Supplier<Component> label;
 	private final Runnable action;
 	private Supplier<@Nullable Component> note = () -> null;
-	private boolean hot;
+	private @Nullable IntUnaryOperator hot;
 	private int accent = DarkStyle.WHITE;
 
 	public DarkButton(int x, int y, int width, int height, Supplier<Component> label, Runnable action) {
@@ -37,9 +38,9 @@ public class DarkButton extends AbstractButton {
 		return this;
 	}
 
-	/** Glows like iron in the fire while it works, for the one thing that everything here is about. */
-	public final DarkButton hot() {
-		this.hot = true;
+	/** Glows while it works, for the one thing that everything here is about. @param tone from the colours of iron in the fire to those that it has */
+	public final DarkButton hot(IntUnaryOperator tone) {
+		this.hot = tone;
 		return this;
 	}
 
@@ -67,15 +68,15 @@ public class DarkButton extends AbstractButton {
 	@Override
 	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		boolean lit = this.active && DarkStyle.isLit(this);
-		boolean glows = this.hot && this.active;
+		boolean glows = this.hot != null && this.active;
 		int x = this.getX();
 		int y = this.getY();
 		int color = !this.active ? 0xFF85807A : lit ? DarkStyle.WHITE : DarkStyle.TEXT;
 
 		if (glows) {
 			float pulse = 0.5F + 0.5F * Mth.sin(Util.getMillis() % 1600L / 1600.0F * Mth.TWO_PI);
-			RoundBox.glow(graphics, x, y, this.width, this.height, 3.0F, 5.0F, 0xFF7A1C, lit ? 0.75F : 0.3F + 0.3F * pulse);
-			RoundBox.draw(graphics, x, y, this.width, this.height, 3.0F, 0.5F, lit ? DarkStyle.WHITE : 0xFFFFC27A, lit ? 0xFFFFA63F : 0xFFF28A22, lit ? 0xFFE25A12 : 0xFFB53C08);
+			RoundBox.glow(graphics, x, y, this.width, this.height, 3.0F, 5.0F, this.hot.applyAsInt(0xFFFF7A1C) & 0xFFFFFF, lit ? 0.75F : 0.3F + 0.3F * pulse);
+			RoundBox.draw(graphics, x, y, this.width, this.height, 3.0F, 0.5F, lit ? DarkStyle.WHITE : this.hot.applyAsInt(0xFFFFC27A), this.hot.applyAsInt(lit ? 0xFFFFA63F : 0xFFF28A22), this.hot.applyAsInt(lit ? 0xFFE25A12 : 0xFFB53C08));
 		} else if (this.active) {
 			RoundBox.draw(graphics, x, y, this.width, this.height, 3.0F, 0.5F, lit ? this.accent : 0xFF5C5752, lit ? 0xFF3B352F : 0xFF2B2826, lit ? 0xFF231F1C : 0xFF161413);
 		} else {
@@ -99,7 +100,7 @@ public class DarkButton extends AbstractButton {
 
 		if (more != null) {
 			float small = DarkStyle.fit(font, more, room, NOTE);
-			DarkStyle.centered(graphics, font, more, middle, textY + 10.0F, small, glows ? 0xFFFFE9CF : this.active ? DarkStyle.MUTED : ARGB.srgbLerp(0.35F, this.accent, 0xFF000000));
+			DarkStyle.centered(graphics, font, more, middle, textY + 10.0F, small, glows ? this.hot.applyAsInt(0xFFFFE9CF) : this.active ? DarkStyle.MUTED : ARGB.srgbLerp(0.35F, this.accent, 0xFF000000));
 		}
 	}
 

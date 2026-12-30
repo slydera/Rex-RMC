@@ -3,10 +3,11 @@ package io.github.slydera.rex.settings;
 import java.util.List;
 import java.util.function.Supplier;
 
-import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexActions;
 import io.github.slydera.rex.RexItems;
-import net.minecraft.network.chat.Component;
+import io.github.slydera.rex.WareBond;
+import io.github.slydera.rex.smith.Shop;
+import io.github.slydera.rex.smith.Ware;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -18,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * new one needs a line here, its settings in {@link Settings} with sections of its own, {@code gui.rex.panel.section.<section>}
  * for each of those, and what the menu says about it in {@code PickaxePage}.
  */
-public enum Pickaxe {
+public enum Pickaxe implements Ware {
 	PRISM_OF_CHAOS("prism_of_chaos", () -> RexItems.PRISM_OF_CHAOS, () -> Settings.PICKAXE_LUCK, false, true,
 			List.of("prism", "refraction", "shotgun", "beam", "burst", "pyramid", "chaos"),
 			List.of("refraction", "shotgun", RexActions.BEAM, "burst", "pyramid")),
@@ -48,16 +49,19 @@ public enum Pickaxe {
 		this.abilities = abilities;
 	}
 
+	@Override
+	public String id() {
+		return this.id;
+	}
+
+	@Override
 	public Item item() {
 		return this.item.get();
 	}
 
-	public ItemStack stack() {
-		return new ItemStack(this.item());
-	}
-
-	public Component displayName() {
-		return Component.translatable("item.rex." + this.id);
+	@Override
+	public Shop shop() {
+		return Shop.SMITH;
 	}
 
 	/** What the panel asks to reset for this pickaxe alone. */
@@ -88,12 +92,12 @@ public enum Pickaxe {
 	/** Whether they hold one that can be charged for Chaotization, and that works for them. Also works in a player's own game. */
 	public static boolean holdsCharging(Player player) {
 		Pickaxe pickaxe = of(player.getMainHandItem());
-		return pickaxe != null && pickaxe.charges && PickaxeBond.works(player, player.getMainHandItem());
+		return pickaxe != null && pickaxe.charges && WareBond.works(player, player.getMainHandItem());
 	}
 
 	/** The luck of what a player mines with: 1 for everything that isn't one of the mod's pickaxes, or isn't theirs. */
 	public static double luck(ServerPlayer player, ItemStack tool) {
-		Pickaxe pickaxe = PickaxeBond.works(player, tool) ? of(tool) : null;
+		Pickaxe pickaxe = WareBond.works(player, tool) ? of(tool) : null;
 		return pickaxe == null ? 1.0 : RexSettings.of(player).get(pickaxe.luck.get());
 	}
 

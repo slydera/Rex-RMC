@@ -12,9 +12,9 @@ import java.util.UUID;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.slydera.rex.Ability;
-import io.github.slydera.rex.PickaxeBond;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
+import io.github.slydera.rex.WareBond;
 import io.github.slydera.rex.mine.EndlessRock;
 import io.github.slydera.rex.mine.MineBlocks;
 import io.github.slydera.rex.mine.MineCapacity;
@@ -28,7 +28,7 @@ import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
-import io.github.slydera.rex.smith.Smithy;
+import io.github.slydera.rex.smith.ShopRoom;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -352,7 +352,7 @@ public class MineGameTest {
 		ServerLevel level = player.level();
 		MinecraftServer server = level.getServer();
 		BlockPos ground = BlockPos.containing(WORLD.spawn).below();
-		Vec3 smithy = Smithy.ALL.getFirst().smith();
+		Vec3 smithy = ShopRoom.ALL.getFirst().keeper();
 		// The spawn, the village with its fences, walls and stairs, and the castle
 		Island island = Island.of(level);
 
@@ -547,7 +547,7 @@ public class MineGameTest {
 		helper.assertFalse(isStrong(player, Items.NETHERITE_AXE), "An axe is as strong as a pickaxe");
 		// Somebody else's
 		ItemStack sealed = new ItemStack(RexItems.STONE_RAVAGER);
-		sealed.set(PickaxeBond.TYPE, new PickaxeBond(UUID.randomUUID(), "SomeFriend", 0, true));
+		sealed.set(WareBond.TYPE, new WareBond(UUID.randomUUID(), "SomeFriend", 0, true));
 		player.setItemInHand(InteractionHand.MAIN_HAND, sealed);
 		helper.assertTrue(progress(player, Blocks.OBSIDIAN) < 1.0F, "Somebody else's pickaxe is strong");
 		// The admin panel can turn it off

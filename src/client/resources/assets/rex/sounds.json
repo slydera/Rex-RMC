@@ -16,5 +16,8 @@
 	},
 	"smith.voice": {
 		"sounds": ["rex:smith/voice1", "rex:smith/voice2", "rex:smith/voice3", "rex:smith/voice4", "rex:smith/voice5"]
+	},
+	"gear.voice": {
+		"sounds": ["rex:gear/voice1", "rex:gear/voice2", "rex:gear/voice3", "rex:gear/voice4", "rex:gear/voice5"]
 	}
 }

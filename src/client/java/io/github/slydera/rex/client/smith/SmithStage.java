@@ -4,18 +4,30 @@ import io.github.slydera.rex.client.pickaxes.PickaxePage;
 import io.github.slydera.rex.client.pickaxes.PickaxeStage;
 import io.github.slydera.rex.client.ui.DarkStyle;
 import io.github.slydera.rex.client.ui.RoundBox;
+import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.smith.Ware;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
-/** The pickaxe of a recipe in 3D, in the light of the forge. */
+/** What a recipe is for in 3D, in the light of the shop. */
 final class SmithStage extends PickaxeStage {
+	private static final int GEAR_LIGHT = 0x3FA8C8;
+
+	private final ShopLook look;
 	private final int rgb;
 
-	SmithStage(Font font, int x, int y, int width, int height, PickaxePage page) {
-		super(font, x, y, width, height, page);
-		this.rgb = page.rgb();
+	SmithStage(Font font, int x, int y, int width, int height, Ware ware) {
+		super(font, x, y, width, height, ware);
+		this.look = ShopLook.of(ware.shop());
+		this.rgb = ware instanceof Pickaxe pickaxe ? PickaxePage.of(pickaxe).rgb() : GEAR_LIGHT;
+	}
+
+	/** What is worn on the back is made to be seen from behind. */
+	@Override
+	protected float front() {
+		return this.look == ShopLook.GEAR ? 180.0F : 0.0F;
 	}
 
 	@Override
@@ -27,7 +39,7 @@ final class SmithStage extends PickaxeStage {
 		float breath = 0.05F * Mth.sin(Util.getMillis() % 5000L / 5000.0F * Mth.TWO_PI);
 		int light = Math.max(this.width, this.height) * 5 / 4;
 		DarkStyle.light(graphics, x + (this.width - light) / 2, y + (this.height - light) / 2, light, light, this.rgb, 0.42F + breath);
-		DarkStyle.light(graphics, x - this.width / 4, y + this.height * 3 / 5, this.width * 3 / 2, this.height, 0xFF6A1E, 0.42F + breath);
+		DarkStyle.light(graphics, x - this.width / 4, y + this.height * 3 / 5, this.width * 3 / 2, this.height, this.look.glow(), 0.42F + breath);
 		this.pickaxe(graphics, x + 1, y + 1, this.width - 2, this.height - 2);
 		graphics.disableScissor();
 	}

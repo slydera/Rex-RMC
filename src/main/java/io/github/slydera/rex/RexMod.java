@@ -1,6 +1,7 @@
 package io.github.slydera.rex;
 
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.gear.WornGear;
 import io.github.slydera.rex.loom.Loom;
 import io.github.slydera.rex.mine.Mines;
 import io.github.slydera.rex.ore.OreRolls;
@@ -31,12 +32,13 @@ public class RexMod implements ModInitializer {
 		OreRolls.init();
 		Caves.init();
 		Smith.init();
+		WornGear.init();
 		RexSettings.init();
 		AdminPanel.init();
 		PlayerChoices.init();
 		PrismState.init();
-		OwnedPickaxes.init();
-		PickaxeBond.init();
+		OwnedWares.init();
+		WareBond.init();
 		EquipPickaxe.init();
 		TunnelMining.init();
 		BlockMiner.init();

@@ -2,16 +2,12 @@ package io.github.slydera.rex.client.smith;
 
 import java.util.List;
 
-import io.github.slydera.rex.client.options.Option;
-import io.github.slydera.rex.smith.BlacksmithEntity;
-import net.minecraft.client.Minecraft;
+import io.github.slydera.rex.smith.Shopkeeper;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -19,7 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A scene with the blacksmith: the camera leaves the player's eyes, black bars come in, and everything else is off the screen.
+ * A scene with a shopkeeper: the camera leaves the player's eyes, black bars come in, and everything else is off the screen.
  * It is a screen, so the player can't move, no other key does anything, and whatever closes or replaces it, such as death or
  * a trip to another world, also ends the scene. The camera asks for it with every frame, so nothing has to be put back.
  */
@@ -28,7 +24,7 @@ abstract class SceneScreen extends Screen {
 	record Pose(Vec3 pos, float yaw, float pitch, boolean body) {
 	}
 
-	/** In ticks: how long the camera takes to the blacksmith, and back. */
+	/** In ticks: how long the camera takes to the shopkeeper, and back. */
 	private static final float OPENING = 22.0F;
 	private static final float CLOSING = 13.0F;
 	/** From further away, the camera doesn't fly but the picture fades. */
@@ -43,7 +39,8 @@ abstract class SceneScreen extends Screen {
 	private static final float WALL = 0.14F;
 	private static final float BARS = 0.105F;
 
-	protected final BlacksmithEntity smith;
+	protected final Shopkeeper smith;
+	protected final ShopLook look;
 	protected final LocalPlayer player;
 	private final ClientLevel world;
 	private final Vec3 start;
@@ -62,9 +59,10 @@ abstract class SceneScreen extends Screen {
 	private float shake;
 
 	/** @param cutsIn whether it begins in the dark instead of flying there */
-	SceneScreen(Component title, BlacksmithEntity smith, LocalPlayer player, boolean cutsIn) {
+	SceneScreen(Component title, Shopkeeper smith, LocalPlayer player, boolean cutsIn) {
 		super(title);
 		this.smith = smith;
+		this.look = ShopLook.of(smith.shop());
 		this.player = player;
 		this.world = (ClientLevel) player.level();
 		this.start = player.position();
@@ -131,7 +129,7 @@ abstract class SceneScreen extends Screen {
 		if (!this.isClosing()) {
 			this.closingFrom = this.weight(0.0F);
 			this.closingAt = this.ticks;
-			this.smith.gesture(BlacksmithEntity.Gesture.WORK);
+			this.smith.gesture(Shopkeeper.Gesture.WORK);
 		}
 	}
 
@@ -164,7 +162,7 @@ abstract class SceneScreen extends Screen {
 		}
 
 		if (this.ticks <= OPENING) {
-			// So that they look at the blacksmith, also in the pictures from the side and when the camera comes back
+			// So that they look at the shopkeeper, also in the pictures from the side and when the camera comes back
 			Vec3 way = this.smith.getEyePosition().subtract(this.player.getEyePosition());
 			this.player.setYRot(this.player.getYRot() + 0.25F * Mth.wrapDegrees(yaw(way) - this.player.getYRot()));
 			this.player.setXRot(this.player.getXRot() + 0.25F * (pitch(way) - this.player.getXRot()));
@@ -175,7 +173,7 @@ abstract class SceneScreen extends Screen {
 
 	@Override
 	public void removed() {
-		this.smith.gesture(BlacksmithEntity.Gesture.WORK);
+		this.smith.gesture(Shopkeeper.Gesture.WORK);
 	}
 
 	/** From 0 at the player's eyes to 1 in the scene. */
@@ -232,7 +230,7 @@ abstract class SceneScreen extends Screen {
 
 	private Shot.Stage stage(float partialTick, int side) {
 		Vec3 feet = this.smith.getPosition(partialTick);
-		return new Shot.Stage(feet, feet.add(0.0, this.smith.getEyeHeight(), 0.0), Vec3.directionFromRotation(0.0F, this.smith.getYRot()), this.player.getEyePosition(partialTick), side);
+		return new Shot.Stage(feet, feet.add(0.0, this.smith.getEyeHeight(), 0.0), Vec3.directionFromRotation(0.0F, this.smith.getYRot()), this.player.getEyePosition(partialTick), ShopLook.of(this.smith.shop()).tall, side);
 	}
 
 	/** The better one for the shot, unless a wall is there. */
@@ -288,12 +286,6 @@ abstract class SceneScreen extends Screen {
 
 	protected final float partialTick() {
 		return this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-	}
-
-	protected static void play(SoundEvent sound, float pitch, float volume) {
-		if (Option.SOUND_SMITH.isOn()) {
-			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
-		}
 	}
 
 	/** From 0 to 1, slow at both ends. */

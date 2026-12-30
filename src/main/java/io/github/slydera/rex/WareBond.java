@@ -8,7 +8,7 @@ import java.util.UUID;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.smith.Ware;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -18,6 +18,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
@@ -37,34 +38,34 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * Ties a pickaxe from the pickaxes menu to the player who equipped it. For anybody else it is as good as an empty hand. Each
+ * Ties a pickaxe from the pickaxes menu, or gear from the gear shop, to the player who equipped it. For anybody else it is of no use. Each
  * player has only one of each: when they equip it again, the one from before is gone, wherever it is.
  *
  * @param owner  who equipped it
  * @param name   of that player at the time
- * @param number how many of this pickaxe they had equipped by then. Only the last one is any good
+ * @param number how many of this they had equipped by then. Only the last one is any good
  * @param sealed whether somebody else has it, or had it last
  */
-public record PickaxeBond(UUID owner, String name, int number, boolean sealed) {
+public record WareBond(UUID owner, String name, int number, boolean sealed) {
 	private static final int LONGEST_NAME = 64;
-	private static final Codec<PickaxeBond> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			UUIDUtil.CODEC.fieldOf("owner").forGetter(PickaxeBond::owner),
-			Codec.STRING.fieldOf("name").forGetter(PickaxeBond::name),
-			Codec.INT.fieldOf("number").forGetter(PickaxeBond::number),
-			Codec.BOOL.optionalFieldOf("sealed", false).forGetter(PickaxeBond::sealed)
-	).apply(instance, PickaxeBond::new));
-	private static final StreamCodec<RegistryFriendlyByteBuf, PickaxeBond> STREAM_CODEC = StreamCodec.composite(
-			UUIDUtil.STREAM_CODEC, PickaxeBond::owner,
-			ByteBufCodecs.stringUtf8(LONGEST_NAME), PickaxeBond::name,
-			ByteBufCodecs.VAR_INT, PickaxeBond::number,
-			ByteBufCodecs.BOOL, PickaxeBond::sealed,
-			PickaxeBond::new);
+	private static final Codec<WareBond> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			UUIDUtil.CODEC.fieldOf("owner").forGetter(WareBond::owner),
+			Codec.STRING.fieldOf("name").forGetter(WareBond::name),
+			Codec.INT.fieldOf("number").forGetter(WareBond::number),
+			Codec.BOOL.optionalFieldOf("sealed", false).forGetter(WareBond::sealed)
+	).apply(instance, WareBond::new));
+	private static final StreamCodec<RegistryFriendlyByteBuf, WareBond> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, WareBond::owner,
+			ByteBufCodecs.stringUtf8(LONGEST_NAME), WareBond::name,
+			ByteBufCodecs.VAR_INT, WareBond::number,
+			ByteBufCodecs.BOOL, WareBond::sealed,
+			WareBond::new);
 
-	/** Pickaxes without it, such as crafted ones, are for everybody. */
-	public static final DataComponentType<PickaxeBond> TYPE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, RexMod.id("bond"),
-			DataComponentType.<PickaxeBond>builder().persistent(CODEC).networkSynchronized(STREAM_CODEC).build());
+	/** Whatever is without it, such as what is from the creative inventory, is for everybody. */
+	public static final DataComponentType<WareBond> TYPE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, RexMod.id("bond"),
+			DataComponentType.<WareBond>builder().persistent(CODEC).networkSynchronized(STREAM_CODEC).build());
 
-	/** How many of each pickaxe each player has equipped so far. */
+	/** How many of each each player has equipped so far. */
 	private static final class Numbers extends SavedData {
 		private static final SavedDataType<Numbers> TYPE = new SavedDataType<>(RexMod.id("equipped_pickaxes"), Numbers::new,
 				Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("numbers").codec().xmap(Numbers::new, numbers -> numbers.numbers), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
@@ -83,17 +84,17 @@ public record PickaxeBond(UUID owner, String name, int number, boolean sealed) {
 			return server.overworld().getDataStorage().computeIfAbsent(TYPE);
 		}
 
-		private static String key(Pickaxe pickaxe, UUID owner) {
-			return owner + "/" + pickaxe.id;
+		private static String key(Ware ware, UUID owner) {
+			return owner + "/" + ware.id();
 		}
 
-		private int last(Pickaxe pickaxe, UUID owner) {
-			return this.numbers.getOrDefault(key(pickaxe, owner), 0);
+		private int last(Ware ware, UUID owner) {
+			return this.numbers.getOrDefault(key(ware, owner), 0);
 		}
 
-		private int next(Pickaxe pickaxe, UUID owner) {
+		private int next(Ware ware, UUID owner) {
 			this.setDirty();
-			return this.numbers.merge(key(pickaxe, owner), 1, Integer::sum);
+			return this.numbers.merge(key(ware, owner), 1, Integer::sum);
 		}
 	}
 
@@ -119,10 +120,10 @@ public record PickaxeBond(UUID owner, String name, int number, boolean sealed) {
 	}
 
 	/** A new one for this player. The ones from before are gone, or go as soon as somebody comes across them. */
-	static ItemStack equipped(ServerPlayer player, Pickaxe pickaxe) {
+	public static ItemStack equipped(ServerPlayer player, Ware ware) {
 		MinecraftServer server = player.level().getServer();
-		ItemStack stack = pickaxe.stack();
-		stack.set(TYPE, new PickaxeBond(player.getUUID(), player.getScoreboardName(), Numbers.of(server).next(pickaxe, player.getUUID()), false));
+		ItemStack stack = ware.stack();
+		stack.set(TYPE, new WareBond(player.getUUID(), player.getScoreboardName(), Numbers.of(server).next(ware, player.getUUID()), false));
 
 		for (ServerLevel level : server.getAllLevels()) {
 			List<Entity> entities = new ArrayList<>();
@@ -133,34 +134,40 @@ public record PickaxeBond(UUID owner, String name, int number, boolean sealed) {
 		return stack;
 	}
 
-	/** Whether this is one of the mod's pickaxes, and one that the player can use. Also works in a player's own game. */
+	/** Whether this is one of the mod's pickaxes or gear, and one that the player can use. Also works in a player's own game. */
 	public static boolean works(Player player, ItemStack stack) {
-		Pickaxe pickaxe = Pickaxe.of(stack);
+		Ware ware = Ware.of(stack);
 
-		if (pickaxe == null) {
+		if (ware == null) {
 			return false;
 		}
 
-		PickaxeBond bond = stack.get(TYPE);
+		WareBond bond = stack.get(TYPE);
 		return bond == null || bond.owner.equals(player.getUUID()) && !(player instanceof ServerPlayer serverPlayer && isOld(serverPlayer.level().getServer(), stack));
+	}
+
+	/** Says whose it is when somebody else has it. @param usual the name of the item */
+	public static Component name(ItemStack stack, Component usual) {
+		WareBond bond = stack.get(TYPE);
+		return bond != null && bond.sealed ? Component.translatable("item.rex.bond.name", bond.name, usual) : usual;
 	}
 
 	/** Whether it is in the wrong hands. */
 	static boolean isSealed(ItemStack stack) {
-		PickaxeBond bond = stack.get(TYPE);
+		WareBond bond = stack.get(TYPE);
 		return bond != null && bond.sealed;
 	}
 
 	/** Whether its owner has equipped another one since. */
 	private static boolean isOld(MinecraftServer server, ItemStack stack) {
-		PickaxeBond bond = stack.get(TYPE);
-		Pickaxe pickaxe = bond == null ? null : Pickaxe.of(stack);
-		return pickaxe != null && bond.number != Numbers.of(server).last(pickaxe, bond.owner);
+		WareBond bond = stack.get(TYPE);
+		Ware ware = bond == null ? null : Ware.of(stack);
+		return ware != null && bond.number != Numbers.of(server).last(ware, bond.owner);
 	}
 
-	/** Every tick, for a pickaxe in an inventory. */
-	static void tick(ItemStack stack, ServerLevel level, Entity holder) {
-		PickaxeBond bond = stack.get(TYPE);
+	/** Every tick, for whatever is in an inventory. */
+	public static void tick(ItemStack stack, ServerLevel level, Entity holder) {
+		WareBond bond = stack.get(TYPE);
 
 		if (bond == null || !(holder instanceof Player)) {
 			return;
@@ -174,7 +181,7 @@ public record PickaxeBond(UUID owner, String name, int number, boolean sealed) {
 		boolean sealed = !bond.owner.equals(holder.getUUID());
 
 		if (sealed != bond.sealed) {
-			stack.set(TYPE, new PickaxeBond(bond.owner, bond.name, bond.number, sealed));
+			stack.set(TYPE, new WareBond(bond.owner, bond.name, bond.number, sealed));
 			// The longer reach comes with the item, whoever holds it
 			ItemAttributeModifiers usual = stack.getItem().components().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
 			stack.set(DataComponents.ATTRIBUTE_MODIFIERS, sealed ? ItemAttributeModifiers.EMPTY : usual);

@@ -4,6 +4,7 @@ import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.ModelView;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.TurningView;
+import io.github.slydera.rex.smith.Ware;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,8 +18,10 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 /** The chosen pickaxe in 3D. It turns by itself, or with the mouse, and the wheel brings it closer. */
 public class PickaxeStage extends TurningView {
@@ -27,13 +30,23 @@ public class PickaxeStage extends TurningView {
 	private static final float USUAL_PITCH = 14.0F;
 
 	private final Font font;
-	private final PickaxePage page;
+	private final @Nullable PickaxePage page;
+	private final ItemStack stack;
 	private final ItemStackRenderState item = new ItemStackRenderState();
 
 	protected PickaxeStage(Font font, int x, int y, int width, int height, PickaxePage page) {
 		super(x, y, width, height, page.pickaxe().displayName(), USUAL_PITCH);
 		this.font = font;
 		this.page = page;
+		this.stack = page.pickaxe().stack();
+	}
+
+	/** Of something else, in a menu that draws its own {@link #stage}. */
+	protected PickaxeStage(Font font, int x, int y, int width, int height, Ware ware) {
+		super(x, y, width, height, ware.displayName(), USUAL_PITCH);
+		this.font = font;
+		this.page = null;
+		this.stack = ware.stack();
 	}
 
 	@Override
@@ -67,10 +80,15 @@ public class PickaxeStage extends TurningView {
 		RexStyle.small(graphics, this.font, hint, x + (this.width - this.font.width(hint) * hintScale) / 2.0F, plateY + 20, hintScale, RexStyle.MUTED);
 	}
 
+	/** By how many degrees it has to be turned to be seen from its best side at first. */
+	protected float front() {
+		return 0.0F;
+	}
+
 	/** The pickaxe alone, as large as fits. */
 	protected final void pickaxe(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		Minecraft client = Minecraft.getInstance();
-		client.getItemModelResolver().updateForTopItem(this.item, this.page.pickaxe().stack(), ItemDisplayContext.NONE, client.level, client.player, 0);
+		client.getItemModelResolver().updateForTopItem(this.item, this.stack, ItemDisplayContext.NONE, client.level, client.player, 0);
 		AABB box = this.item.getModelBoundingBox();
 		// It has to fit from every side, as it turns
 		double across = Math.max(0.1, Math.hypot(box.getXsize(), box.getZsize()));
@@ -83,7 +101,7 @@ public class PickaxeStage extends TurningView {
 
 		ModelView.draw(graphics, x, y, width, height, scale, this.item.usesBlockLight(), (pose, collector) -> {
 			pose.translate(0.0F, bob, 0.0F);
-			pose.rotate(new Quaternionf().rotationX(shownPitch * Mth.DEG_TO_RAD).rotateY(shownYaw * Mth.DEG_TO_RAD));
+			pose.rotate(new Quaternionf().rotationX(shownPitch * Mth.DEG_TO_RAD).rotateY((shownYaw + this.front()) * Mth.DEG_TO_RAD));
 			pose.translate(-box.getCenter().x, -box.getCenter().y, -box.getCenter().z);
 			this.item.submit(pose, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		});

@@ -6,8 +6,8 @@ import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.smith.BlacksmithEntity;
+import io.github.slydera.rex.smith.ShopRoom;
 import io.github.slydera.rex.smith.SmithBlocks;
-import io.github.slydera.rex.smith.Smithy;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -27,7 +27,7 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 	private record View(String name, Vec3 eye, Vec3 look) {
 	}
 
-	private static final Smithy SMITHY = Smithy.ALL.getFirst();
+	private static final ShopRoom SMITHY = ShopRoom.ALL.getFirst();
 	private static final View[] VIEWS = {
 			new View("1_spawn", new Vec3(0.5, 66.6, 104.5), new Vec3(-4.0, 68.0, 90.0)),
 			new View("2_plaza", new Vec3(-16.0, 66.6, 93.0), new Vec3(-40.0, 69.5, 68.0)),
@@ -102,19 +102,19 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 		List<BlacksmithEntity> smiths = level.getEntitiesOfClass(BlacksmithEntity.class, SMITHY.inside().inflate(30.0));
 		check(smiths.size() == 1, "There are " + smiths.size() + " blacksmiths");
 		BlacksmithEntity smith = smiths.getFirst();
-		check(smith.position().distanceTo(SMITHY.smith()) < 0.05, "The blacksmith is at " + smith.position());
+		check(smith.position().distanceTo(SMITHY.keeper()) < 0.05, "The blacksmith is at " + smith.position());
 		check(level.noCollision(smith), "The blacksmith is stuck in a block");
-		check(level.getBlockState(BlockPos.containing(SMITHY.smith()).below()).isCollisionShapeFullBlock(level, BlockPos.containing(SMITHY.smith()).below()), "The blacksmith stands on nothing");
+		check(level.getBlockState(BlockPos.containing(SMITHY.keeper()).below()).isCollisionShapeFullBlock(level, BlockPos.containing(SMITHY.keeper()).below()), "The blacksmith stands on nothing");
 
 		Vec3 forward = Vec3.directionFromRotation(0.0F, SMITHY.yaw());
 		Vec3 right = forward.cross(new Vec3(0.0, 1.0, 0.0));
-		BlockPos anvil = BlockPos.containing(SMITHY.smith().add(forward));
+		BlockPos anvil = BlockPos.containing(SMITHY.keeper().add(forward));
 		check(level.getBlockState(anvil).getBlock() instanceof AnvilBlock, "There is no anvil in front of the blacksmith");
 
 		for (double f = 0.5; f <= 7.0; f += 0.5) {
 			for (double r = -3.0; r <= 3.0; r += 0.5) {
 				for (double up = 0.0; up <= 4.5; up += 0.5) {
-					BlockPos pos = BlockPos.containing(SMITHY.smith().add(forward.scale(f)).add(right.scale(r)).add(0.0, up, 0.0));
+					BlockPos pos = BlockPos.containing(SMITHY.keeper().add(forward.scale(f)).add(right.scale(r)).add(0.0, up, 0.0));
 					check(pos.equals(anvil) || level.getBlockState(pos).isAir(), level.getBlockState(pos) + " is in the way at " + pos.toShortString());
 				}
 			}
@@ -136,7 +136,7 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 	}
 
 	private static long count(Level level, Block block) {
-		return BlockPos.betweenClosedStream(BlockPos.containing(SMITHY.smith()).offset(-14, 0, -14), BlockPos.containing(SMITHY.smith()).offset(14, 14, 16))
+		return BlockPos.betweenClosedStream(BlockPos.containing(SMITHY.keeper()).offset(-14, 0, -14), BlockPos.containing(SMITHY.keeper()).offset(14, 14, 16))
 				.filter(pos -> level.getBlockState(pos).is(block) && level.getBlockEntity(pos) != null).count();
 	}
 
@@ -158,7 +158,7 @@ public class SmithyClientGameTest implements FabricClientGameTest {
 	}
 
 	private static boolean inside(Player player) {
-		return Smithy.at(player.level(), player.position()) == SMITHY;
+		return ShopRoom.at(player.level(), player.position()) == SMITHY;
 	}
 
 	private static void shoot(ClientGameTestContext context, TestSingleplayerContext singleplayer, TestServerContext server, View view, String suffix) {

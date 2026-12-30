@@ -23,6 +23,7 @@ import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.smith.Smith;
+import io.github.slydera.rex.smith.Ware;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -46,7 +47,7 @@ public final class AdminPanel {
 	public static final String CHARGE = "charge";
 	public static final String CHAOTIZE = "chaotize";
 	public static final String PICKAXE = "pickaxe";
-	/** Everything that the blacksmith needs for a pickaxe. The detail is its id, as for the one above. */
+	/** Everything that a shop needs for a pickaxe or for gear. The detail is its id, as for the one above. */
 	public static final String MATERIALS = "materials";
 	/** The detail is the type and the size, with a slash in between. */
 	public static final String CAVE = "cave";
@@ -253,17 +254,17 @@ public final class AdminPanel {
 					case CHARGE -> RexActions.charge(player);
 					case CHAOTIZE -> RexActions.chaotize(player);
 					case PICKAXE -> {
-						Pickaxe pickaxe = Pickaxe.byId(act.detail());
+						Ware ware = Ware.byId(act.detail());
 
-						if (pickaxe != null && pickaxe.earnable) {
-							RexActions.give(player, pickaxe.stack());
+						if (ware != null && !(ware instanceof Pickaxe pickaxe && !pickaxe.earnable)) {
+							RexActions.give(player, ware.stack());
 						}
 					}
 					case MATERIALS -> {
-						Pickaxe pickaxe = Pickaxe.byId(act.detail());
+						Ware ware = Ware.byId(act.detail());
 
-						if (pickaxe != null) {
-							Smith.giveMaterials(player, pickaxe);
+						if (ware != null) {
+							Smith.giveMaterials(player, ware);
 						}
 					}
 					case KNOT, UNLOCK, LOCK -> {

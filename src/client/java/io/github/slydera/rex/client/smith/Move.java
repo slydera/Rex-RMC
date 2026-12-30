@@ -2,15 +2,15 @@ package io.github.slydera.rex.client.smith;
 
 import io.github.slydera.rex.client.smith.SmithPose.Hand;
 import io.github.slydera.rex.client.smith.SmithPose.Joint;
-import io.github.slydera.rex.smith.BlacksmithEntity;
+import io.github.slydera.rex.smith.Shopkeeper;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * What the blacksmith can do with himself. There are more than {@link BlacksmithEntity.Gesture}s, as he stops working when
- * somebody comes close. {@link SmithAct} mixes them.
+ * What a shopkeeper can do. There are more than {@link Shopkeeper.Gesture}s, as they stop working when somebody comes
+ * close. {@link SmithAct} mixes them.
  */
 enum Move {
 	HAMMER {
@@ -121,6 +121,20 @@ enum Move {
 			pose.set(Joint.FROWN, 14.0F).set(Joint.BROWS, -0.25F);
 		}
 	},
+	/** The tinker's work: her wrench on what stands on the workbench. */
+	TINKER {
+		@Override
+		void pose(SmithPose pose, Moment now) {
+			wrench(pose, Hammering.TINKER, now);
+		}
+	},
+	BUILD {
+		@Override
+		void pose(SmithPose pose, Moment now) {
+			wrench(pose, Hammering.BUILD, now);
+			pose.set(Joint.FROWN, 10.0F).set(Joint.BROWS, 0.4F).set(Joint.LIDS, 0.1F);
+		}
+	},
 	GIVE {
 		@Override
 		void pose(SmithPose pose, Moment now) {
@@ -140,6 +154,9 @@ enum Move {
 	/** From where he holds the hammer to the middle of its head, and from there to the end of it. */
 	private static final float HANDLE = 10.5F;
 	private static final float HAMMER_HEAD = 3.75F;
+	/** How high what the tinker works on is, and how far its bolts are from the hand with the wrench. */
+	private static final float PIECE = 4.0F;
+	private static final float WRENCH = 7.5F;
 
 	/**
 	 * @param age   counts all the time, for what never stands still
@@ -197,6 +214,29 @@ enum Move {
 		Vector3f grip = new Vector3f(6.6F, 5.0F - 2.0F * pause, -8.4F);
 		pose.left.at(grip.x, grip.y, grip.z).elbow(0.8F, 1.0F, 0.3F).aims(iron.x - grip.x, iron.y - grip.y, iron.z - grip.z);
 		pose.hold(pose.left);
+	}
+
+	/** One hand holds the piece on the workbench, the other turns the wrench on it, and goes back for the next bit. */
+	private static void wrench(SmithPose pose, Hammering rhythm, Moment now) {
+		float back = rhythm.height(now.since);
+		float pause = rhythm.pause(now.since);
+		float hit = (float) Math.exp(-rhythm.since(now.since) * 0.4F);
+		float sway = Mth.sin(now.age * 0.06F);
+		pose.set(Joint.HAMMER, 1.0F).set(Joint.LEFT_OPEN, 1.0F);
+		pose.set(Joint.LEAN, 15.0F - 7.0F * pause).set(Joint.TWIST, 6.0F - 5.0F * back).set(Joint.TILT, sway).set(Joint.SINK, 0.4F * hit).set(Joint.RIGHT_SHOULDER, 0.5F * back);
+		pose.set(Joint.HEAD_X, 14.0F - 9.0F * pause).set(Joint.HEAD_Y, 3.0F * sway + 6.0F * pause).set(Joint.HEAD_Z, -5.0F + 14.0F * pause);
+		pose.set(Joint.EYES_Y, 0.2F).set(Joint.BROWS, 0.1F + 0.4F * pause).set(Joint.LIDS, 0.3F * hit).set(Joint.MOUTH, 0.15F * pause);
+		// The jaws stay on the bolt, and the handle goes around it
+		Vector3f bolt = new Vector3f(-1.2F, ANVIL.y - PIECE - 0.4F, ANVIL.z + 0.8F);
+		float angle = (62.0F + 58.0F * Mth.clamp(back, 0.0F, 1.0F)) * Mth.DEG_TO_RAD;
+		Vector3f along = new Vector3f(Mth.sin(angle), -0.12F - 0.25F * pause, -Mth.cos(angle)).normalize();
+		Vector3f grip = new Vector3f(bolt).fma(-WRENCH, along);
+		pose.right.at(grip.x, grip.y - 1.5F * pause, grip.z).elbow(-0.8F, 0.9F, 0.4F).aims(along.x, along.y, along.z);
+		pose.hold(pose.right);
+		pose.right.at.x /= TinkerModel.SHOULDERS;
+		pose.left.at(3.6F, ANVIL.y - 2.2F - 0.5F * pause, ANVIL.z + 1.6F).elbow(0.9F, 0.8F, 0.4F).turned(-70.0F, 38.0F, 0.0F);
+		pose.hold(pose.left);
+		pose.left.at.x /= TinkerModel.SHOULDERS;
 	}
 
 	/** Where the iron is on the anvil or in the tongs. */

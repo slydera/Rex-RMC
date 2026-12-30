@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 import io.github.slydera.rex.OreTier;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.Caves;
 import io.github.slydera.rex.client.backpack.ClientBackpack;
@@ -18,7 +18,7 @@ import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.SettingValues;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -41,7 +41,7 @@ record OreGuide(Ore ore, OrePicture picture, Component name, Component where, Co
 	}
 
 	/** A recipe that needs the ore. @param made whether the player has the pickaxe already */
-	record Use(PickaxeRecipe recipe, RecipeProgress.Line line, boolean made) {
+	record Use(WareRecipe recipe, RecipeProgress.Line line, boolean made) {
 	}
 
 	static List<OreGuide> all(SettingValues settings) {
@@ -82,10 +82,10 @@ record OreGuide(Ore ore, OrePicture picture, Component name, Component where, Co
 	/** What the blacksmith makes of it, in the order of his menu. */
 	List<Use> uses(Player player) {
 		List<Item> items = Ores.items(this.ore);
-		return PickaxeRecipe.ALL.stream()
+		return WareRecipe.ALL.stream()
 				.flatMap(recipe -> RecipeProgress.of(player, recipe).lines().stream()
 						.filter(line -> line.material().items().stream().anyMatch(items::contains))
-						.map(line -> new Use(recipe, line, OwnedPickaxes.has(player, recipe.pickaxe()))))
+						.map(line -> new Use(recipe, line, OwnedWares.has(player, recipe.ware()))))
 				.toList();
 	}
 
@@ -106,9 +106,9 @@ record OreGuide(Ore ore, OrePicture picture, Component name, Component where, Co
 
 	/** Whether somebody who types this could mean it: by its name, tier, layer, cave, or what is made of it. */
 	boolean matches(String query) {
-		Stream<Component> recipes = PickaxeRecipe.ALL.stream()
+		Stream<Component> recipes = WareRecipe.ALL.stream()
 				.filter(recipe -> recipe.materials().stream().anyMatch(material -> material.items().contains(this.ore.block().asItem())))
-				.map(recipe -> recipe.pickaxe().displayName());
+				.map(recipe -> recipe.ware().displayName());
 		return Stream.of(Stream.of(this.name), this.places.stream().map(Place::name), recipes).flatMap(names -> names)
 				.anyMatch(name -> name.getString().toLowerCase(Locale.ROOT).contains(query))
 				// "common" is also in "uncommon"

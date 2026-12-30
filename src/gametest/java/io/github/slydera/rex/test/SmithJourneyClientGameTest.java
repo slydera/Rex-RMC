@@ -1,10 +1,11 @@
 package io.github.slydera.rex.test;
 
 import java.util.List;
+import java.util.Objects;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.Backpack;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.client.AutoWalk;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.options.PlayerOptions;
@@ -15,8 +16,8 @@ import io.github.slydera.rex.client.smith.SmithTalk;
 import io.github.slydera.rex.client.smith.WelcomeScreen;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.smith.ShopRoom;
 import io.github.slydera.rex.smith.Smith;
-import io.github.slydera.rex.smith.Smithy;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -31,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The whole way of a new player in the real house: in at the door, the talk, the pinned recipe, the craft, and the first tunnel. */
 public class SmithJourneyClientGameTest implements FabricClientGameTest {
-	private static final Smithy SMITHY = Smithy.ALL.getFirst();
+	private static final ShopRoom SMITHY = ShopRoom.ALL.getFirst();
 	/** In the rock of the first layer. */
 	private static final BlockPos ROCK = new BlockPos(108, MineWorld.NATURA.blueprint().layerTop() - 30, 0);
 	private static final int DIG_TICKS = 100;
@@ -52,7 +53,7 @@ public class SmithJourneyClientGameTest implements FabricClientGameTest {
 			server.runCommand("mine unlock @a");
 			server.runCommand("execute as @a run mine join natura");
 			context.waitFor(c -> c.level != null && MineWorld.of(c.level) == MineWorld.NATURA && c.gui.screen() == null, 1200);
-			server.runCommand("execute in rex:natura run tp @a %f %f %f 180 0".formatted(SMITHY.smith().x, SMITHY.smith().y, SMITHY.smith().z + 15.0));
+			server.runCommand("execute in rex:natura run tp @a %f %f %f 180 0".formatted(SMITHY.keeper().x, SMITHY.keeper().y, SMITHY.keeper().z + 15.0));
 			context.waitTicks(20);
 			MineClientGameTest.waitForChunks(context, singleplayer.getConnection());
 			context.takeScreenshot("journey_01_outside");
@@ -93,7 +94,7 @@ public class SmithJourneyClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("journey_10_ready");
 			click(context, "CRAFT");
 			context.waitFor(c -> SmithTalk.isRunning(), 40);
-			check(context, context.computeOnClient(c -> OwnedPickaxes.has(c.player, Pickaxe.STONE_RAVAGER)), "The pickaxe was not made");
+			check(context, context.computeOnClient(c -> OwnedWares.has(c.player, Pickaxe.STONE_RAVAGER)), "The pickaxe was not made");
 			context.waitTicks(28);
 			context.takeScreenshot("journey_11_forging");
 			context.waitTicks(100);
@@ -192,7 +193,7 @@ public class SmithJourneyClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The button whose text starts like this. */
-	private static void click(ClientGameTestContext context, String label) {
+	static void click(ClientGameTestContext context, String label) {
 		double[] middle = context.computeOnClient(c -> {
 			AbstractWidget widget = search(c.gui.screen().children(), label);
 
@@ -207,6 +208,10 @@ public class SmithJourneyClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(4);
+	}
+
+	static AbstractWidget button(ClientGameTestContext context, String label) {
+		return Objects.requireNonNull(context.computeOnClient(c -> search(c.gui.screen().children(), label)), label);
 	}
 
 	private static @Nullable AbstractWidget search(Iterable<? extends GuiEventListener> all, String label) {

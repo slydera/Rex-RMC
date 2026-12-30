@@ -1,12 +1,14 @@
 package io.github.slydera.rex.client.smith;
 
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
-import io.github.slydera.rex.settings.Pickaxe;
-import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.Smith;
+import io.github.slydera.rex.smith.Shop;
+import io.github.slydera.rex.smith.Shopkeeper;
+import io.github.slydera.rex.smith.Ware;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -14,7 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** The talks with the blacksmith: the camera, what they say and what the player answers. */
+/** The talks with the shopkeepers: the camera, what they say and what the player answers. */
 public final class SmithTalk {
 	/** Minecraft's camera, which doesn't let others move it. */
 	public interface Movable {
@@ -33,24 +35,26 @@ public final class SmithTalk {
 	}
 
 	/** Starts the talk that fits: the long one for strangers, a short one for everybody else. The menu opens after it. */
-	public static void start(BlacksmithEntity smith) {
+	public static void start(Shopkeeper keeper) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 
 		if (player != null && player.isAlive() && !player.isSpectator() && client.gui.screen() == null) {
-			client.gui.setScreen(new TalkScreen(smith, player));
+			client.gui.setScreen(new TalkScreen(keeper, player));
 		}
 	}
 
-	/** Shows how the blacksmith makes a pickaxe, after the server has said that it is done. */
-	static void forged(Pickaxe pickaxe) {
+	/** Shows how it is made, after the server has said that it is done. */
+	static void forged(Ware ware) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
 
 		if (player != null && player.isAlive() && !isRunning()) {
-			player.level().getEntitiesOfClass(BlacksmithEntity.class, player.getBoundingBox().inflate(Smith.REACH)).stream()
-					.min(Comparator.comparingDouble(player::distanceToSqr))
-					.ifPresent(smith -> client.gui.setScreen(new ForgeScreen(smith, player, pickaxe)));
+			Shopkeeper keeper = ware.shop().nearest(player);
+
+			if (keeper != null) {
+				client.gui.setScreen(new ForgeScreen(keeper, player, ware));
+			}
 		}
 	}
 
@@ -84,7 +88,7 @@ public final class SmithTalk {
 	/**
 	 * What is on the screen, for the tests.
 	 *
-	 * @param line     that the blacksmith says, or empty while they work
+	 * @param line     that the shopkeeper says, or empty while they work
 	 * @param complete whether all of it is there
 	 * @param answers  the middle of each answer that can be clicked, in the game's own pixels
 	 */
@@ -98,6 +102,6 @@ public final class SmithTalk {
 
 	/** Every text that a talk needs, by its key in the language file. */
 	public static Set<String> texts() {
-		return SmithScript.texts();
+		return Arrays.stream(Shop.values()).flatMap(shop -> ShopScript.of(shop).texts().stream()).collect(Collectors.toCollection(TreeSet::new));
 	}
 }
