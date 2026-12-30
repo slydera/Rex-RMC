@@ -5,29 +5,32 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.slydera.rex.client.options.Option;
-import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.BlacksmithEntity.Gesture;
+import io.github.slydera.rex.smith.Shop;
+import io.github.slydera.rex.smith.Shopkeeper;
+import io.github.slydera.rex.smith.Shopkeeper.Gesture;
+import io.github.slydera.rex.smith.SmithBlocks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What one blacksmith is doing, in this player's own game: which moves go over into which, where he looks, when he blinks and
- * when his hammer falls. Changes each tick, {@link #show} tells what to draw in between.
+ * What one shopkeeper is doing, in this player's own game: which moves go over into which, where they look, when they
+ * blink and when the hammer falls or the wrench clicks. Changes each tick, {@link #show} tells what to draw in between.
  */
 public final class SmithAct {
 	/** Villagers are a little smaller than their models. */
 	static final float SCALE = 0.9375F;
-	private static final Map<BlacksmithEntity, SmithAct> ALL = new HashMap<>();
+	private static final Map<Shopkeeper, SmithAct> ALL = new HashMap<>();
 	private static final List<BlowListener> LISTENERS = new ArrayList<>();
 
 	/** Closer than this he stops working, and starts again when they are a little further away. */
@@ -40,14 +43,14 @@ public final class SmithAct {
 	/** How hot the iron stays while it only lies there. */
 	private static final float WARM = 0.4F;
 
-	/** Told whenever his hammer falls onto the anvil. */
+	/** Told whenever the hammer falls onto the anvil, or the wrench clicks. */
 	@FunctionalInterface
 	public interface BlowListener {
 		/**
 		 * @param where    on the anvil, in the world
 		 * @param strength 1 for a good one, less for a tap, more while he forges for a player
 		 */
-		void onBlow(BlacksmithEntity smith, Vec3 where, float strength);
+		void onBlow(Shopkeeper smith, Vec3 where, float strength);
 	}
 
 	/** Something that changes with the ticks and is smooth in between. */
@@ -64,7 +67,7 @@ public final class SmithAct {
 		}
 	}
 
-	private final BlacksmithEntity smith;
+	private final Shopkeeper smith;
 	private final Smooth[] shares = new Smooth[Move.values().length];
 	/** When each move began. */
 	private final int[] starts = new int[Move.values().length];
@@ -81,9 +84,12 @@ public final class SmithAct {
 	private float headBefore;
 	private final Smooth heat = new Smooth();
 	private final Smooth flash = new Smooth();
+	/** Of the fan on the tinker's workbench, faster the longer she builds. */
+	private final Smooth spin = new Smooth();
+	private float spinSpeed;
 	private int blink = 40;
 
-	private SmithAct(BlacksmithEntity smith) {
+	private SmithAct(Shopkeeper smith) {
 		this.smith = smith;
 
 		for (int i = 0; i < this.shares.length; i++) {
@@ -100,7 +106,7 @@ public final class SmithAct {
 		LISTENERS.add(listener);
 	}
 
-	static SmithAct of(BlacksmithEntity smith) {
+	static SmithAct of(Shopkeeper smith) {
 		// Minecraft calls two of them equal if they have the same number, also in different worlds
 		return ALL.compute(smith, (same, act) -> act != null && act.smith == smith ? act : new SmithAct(smith));
 	}
@@ -109,7 +115,7 @@ public final class SmithAct {
 		ALL.values().removeIf(act -> act.smith.isRemoved() || act.smith.level() != level);
 
 		for (Entity entity : level.entitiesForRendering()) {
-			if (entity instanceof BlacksmithEntity smith) {
+			if (entity instanceof Shopkeeper smith) {
 				of(smith).tick(level);
 			}
 		}
@@ -120,7 +126,8 @@ public final class SmithAct {
 
 		if (!this.started || this.age % 10 == 0) {
 			Vec3 forward = Vec3.directionFromRotation(0.0F, this.smith.getYRot());
-			this.hasAnvil = level.getBlockState(BlockPos.containing(this.smith.position().add(forward).add(0.0, 0.5, 0.0))).getBlock() instanceof AnvilBlock;
+			this.hasAnvil = level.getBlockState(BlockPos.containing(this.smith.position().add(forward).add(0.0, 0.5, 0.0))).getBlock() instanceof Block block
+					&& (this.smith.shop() == Shop.SMITH ? block instanceof AnvilBlock : block == SmithBlocks.BENCH);
 		}
 
 		Player player = level.getNearestPlayer(this.smith.getX(), this.smith.getY(), this.smith.getZ(), AWAY, false);
@@ -146,20 +153,27 @@ public final class SmithAct {
 		this.look(player);
 		this.blink = this.blink <= -BLINK_TICKS ? this.nextBlink() : this.blink - 1;
 		this.swingBraid();
+		this.spinSpeed = Mth.approach(this.spinSpeed, move == Move.BUILD ? 1.3F : move == Move.TINKER ? 0.35F : 0.1F, 0.015F);
+		this.spin.tick();
+		this.spin.now += this.spinSpeed;
 		this.strike(level);
 		this.started = true;
 	}
 
+	private boolean isSmith() {
+		return this.smith.shop() == Shop.SMITH;
+	}
+
 	private Move wanted() {
 		return switch (this.smith.gesture()) {
-			case WORK -> this.close || !this.hasAnvil ? Move.REST : Move.HAMMER;
+			case WORK -> this.close || !this.hasAnvil ? Move.REST : this.isSmith() ? Move.HAMMER : Move.TINKER;
 			case LISTEN -> Move.LISTEN;
 			case TALK -> Move.TALK;
 			case EXPLAIN -> Move.EXPLAIN;
 			case LAUGH -> Move.LAUGH;
 			case THINK -> Move.THINK;
 			case POINT -> Move.POINT;
-			case FORGE -> Move.FORGE;
+			case FORGE -> this.isSmith() ? Move.FORGE : Move.BUILD;
 			case GIVE -> Move.GIVE;
 		};
 	}
@@ -218,7 +232,13 @@ public final class SmithAct {
 	}
 
 	private void strike(ClientLevel level) {
-		Hammering rhythm = this.move == Move.HAMMER ? Hammering.WORK : this.move == Move.FORGE ? Hammering.FORGE : null;
+		Hammering rhythm = switch (this.move) {
+			case HAMMER -> Hammering.WORK;
+			case FORGE -> Hammering.FORGE;
+			case TINKER -> Hammering.TINKER;
+			case BUILD -> Hammering.BUILD;
+			default -> null;
+		};
 		Hammering.Blow blow = rhythm == null ? null : rhythm.blow(this.age - this.starts[this.move.ordinal()]);
 		this.heat.tick();
 		this.flash.tick();
@@ -229,18 +249,20 @@ public final class SmithAct {
 			return;
 		}
 
-		Vec3 where = this.smith.position().add(Vec3.directionFromRotation(0.0F, this.smith.getYRot())).add(0.0, 1.0 + 1.6 / 16.0, 0.0);
+		Vec3 where = this.smith.position().add(Vec3.directionFromRotation(0.0F, this.smith.getYRot())).add(0.0, 1.0 + (this.isSmith() ? 1.6 : 4.0) / 16.0, 0.0);
 		this.heat.now = 1.0F;
 		this.flash.now = Math.min(blow.strength(), 1.3F);
 		// Full at once, not on the way
 		this.flash.tick();
-		SmithSpark.burst(level, where, this.smith.getYRot(), blow.strength());
+		SmithSpark.burst(level, where, this.smith.getYRot(), this.isSmith() ? blow.strength() : blow.strength() * 0.4F, ShopLook.of(this.smith.shop()));
 		LISTENERS.forEach(listener -> listener.onBlow(this.smith, where, blow.strength()));
 
-		if (this.smith.gesture() == Gesture.WORK && Option.SOUND_SMITH.isOn()) {
+		if (this.smith.gesture() == Gesture.WORK && ShopLook.of(this.smith.shop()).sounds()) {
 			boolean tap = blow.strength() < 0.9F;
 			float pitch = (tap ? 0.98F : 0.74F) + this.smith.getRandom().nextFloat() * 0.05F;
-			level.playLocalSound(where.x, where.y, where.z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, tap ? 0.05F : 0.11F, pitch, false);
+			SoundEvent sound = this.isSmith() ? SoundEvents.ANVIL_LAND : SoundEvents.CHAIN_PLACE;
+			float volume = this.isSmith() ? tap ? 0.05F : 0.11F : 0.3F;
+			level.playLocalSound(where.x, where.y, where.z, sound, SoundSource.NEUTRAL, volume, this.isSmith() ? pitch : pitch + 0.75F, false);
 		}
 	}
 
@@ -281,7 +303,7 @@ public final class SmithAct {
 		return mixed;
 	}
 
-	void show(BlacksmithRenderState state, float partialTick) {
+	void show(KeeperRenderState state, float partialTick) {
 		SmithPose pose = this.pose(partialTick);
 		float gaze = pose.get(SmithPose.Joint.GAZE);
 		float yaw = this.lookY.at(partialTick) * gaze;
@@ -299,6 +321,7 @@ public final class SmithAct {
 		state.heat = this.heat.at(partialTick);
 		state.flash = this.flash.at(partialTick);
 		state.hasIron = this.hasAnvil;
+		state.spin = this.spin.at(partialTick);
 		state.inTongs = this.share(Move.HAMMER, partialTick) * Hammering.WORK.pause(this.ticks(Move.HAMMER, partialTick));
 		state.giving = this.share(Move.GIVE, partialTick);
 	}

@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.client.index.OreIndexScreen;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.mine.EndlessRock;
@@ -85,7 +85,7 @@ public class ShaderClientGameTest implements FabricClientGameTest {
 		shaders(context, true);
 		context.waitTicks(40);
 		context.takeScreenshot("shaders_gate_on");
-		server.runOnServer(minecraft -> minecraft.getPlayerList().getPlayers().forEach(player -> OwnedPickaxes.add(player, Pickaxe.STONE_RAVAGER)));
+		server.runOnServer(minecraft -> minecraft.getPlayerList().getPlayers().forEach(player -> OwnedWares.add(player, Pickaxe.STONE_RAVAGER)));
 		context.waitTicks(5);
 		context.setScreen(PickaxesScreen::new);
 		context.waitTicks(20);

@@ -3,10 +3,12 @@ package io.github.slydera.rex;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import com.mojang.serialization.Codec;
-import io.github.slydera.rex.settings.Pickaxe;
+import io.github.slydera.rex.gear.GearSlot;
 import io.github.slydera.rex.smith.Smith;
+import io.github.slydera.rex.smith.Ware;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -14,9 +16,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-/** Which pickaxes each player has ever had, for the pickaxes menu. A pickaxe stays owned when it is lost or put away. */
-public final class OwnedPickaxes {
+/** Which pickaxes and gear each player has ever had, for the menus. They stay owned when they are lost or put away. */
+public final class OwnedWares {
 	private static final int CHECK_TICKS = 10;
 	private static final int LONGEST_ID = 64;
 
@@ -26,7 +29,7 @@ public final class OwnedPickaxes {
 			.copyOnDeath()
 			.syncWith(ByteBufCodecs.stringUtf8(LONGEST_ID).apply(ByteBufCodecs.list()).cast(), AttachmentSyncPredicate.targetOnly()));
 
-	private OwnedPickaxes() {
+	private OwnedWares() {
 	}
 
 	static void init() {
@@ -39,32 +42,33 @@ public final class OwnedPickaxes {
 		});
 	}
 
-	/** Whether it is unlocked in the pickaxes menu, so that they can take it out of there. Also works in a player's own game. */
-	public static boolean has(Player player, Pickaxe pickaxe) {
-		return player.getAttachedOrElse(TYPE, List.of()).contains(pickaxe.id);
+	/** Whether it is unlocked in its menu, so that they can take it out of there. Also works in a player's own game. */
+	public static boolean has(Player player, Ware ware) {
+		return player.getAttachedOrElse(TYPE, List.of()).contains(ware.id());
 	}
 
 	/** Whether the player has one with them right now that they can use. Somebody else's doesn't count. */
-	public static boolean carries(Player player, Pickaxe pickaxe) {
-		return player.getInventory().contains(stack -> stack.is(pickaxe.item()) && PickaxeBond.works(player, stack));
+	public static boolean carries(Player player, Ware ware) {
+		Predicate<ItemStack> isIt = stack -> stack.is(ware.item()) && WareBond.works(player, stack);
+		return player.getInventory().contains(isIt) || isIt.test(GearSlot.worn(player));
 	}
 
 	/** Adds what is in the inventory. */
 	static void check(ServerPlayer player) {
-		for (Pickaxe pickaxe : Pickaxe.values()) {
-			if (!has(player, pickaxe) && carries(player, pickaxe)) {
-				add(player, pickaxe);
+		for (Ware ware : Ware.all()) {
+			if (!has(player, ware) && carries(player, ware)) {
+				add(player, ware);
 			}
 		}
 	}
 
-	/** Makes the pickaxe theirs for good, without putting it in their inventory. */
-	public static void add(ServerPlayer player, Pickaxe pickaxe) {
+	/** Makes it theirs for good, without putting it in their inventory. */
+	public static void add(ServerPlayer player, Ware ware) {
 		Set<String> owned = new HashSet<>(player.getAttachedOrElse(TYPE, List.of()));
 
-		if (owned.add(pickaxe.id)) {
+		if (owned.add(ware.id())) {
 			player.setAttached(TYPE, owned.stream().sorted().toList());
-			Smith.unpin(player, pickaxe);
+			Smith.unpin(player, ware);
 		}
 	}
 }

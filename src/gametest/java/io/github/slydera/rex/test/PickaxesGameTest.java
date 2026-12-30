@@ -19,12 +19,12 @@ import io.github.slydera.rex.BlockMiner;
 import io.github.slydera.rex.Chaotization;
 import io.github.slydera.rex.EquipPickaxe;
 import io.github.slydera.rex.EquipPickaxe.Answer;
-import io.github.slydera.rex.OwnedPickaxes;
-import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.PrismState;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.StoneRavagerItem;
 import io.github.slydera.rex.TunnelMining;
+import io.github.slydera.rex.WareBond;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.OreDroughts;
@@ -81,7 +81,7 @@ public class PickaxesGameTest {
 		op(player);
 
 		try {
-			helper.assertFalse(OwnedPickaxes.has(player, PRISM), "It is unlocked");
+			helper.assertFalse(OwnedWares.has(player, PRISM), "It is unlocked");
 			helper.assertValueEqual(EquipPickaxe.ask(player, PRISM), Answer.LOCKED, "answer");
 			EquipPickaxe.equip(player, PRISM.id);
 			EquipPickaxe.equip(player, "no_such_pickaxe");
@@ -90,7 +90,7 @@ public class PickaxesGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, PRISM.stack());
 			helper.assertTrue(AbilityManager.holdsPickaxe(player), "The one from the creative inventory doesn't work");
 			// What the server does twice a second. The test in the running game takes it from the creative inventory
-			OwnedPickaxes.add(player, PRISM);
+			OwnedWares.add(player, PRISM);
 			helper.assertValueEqual(EquipPickaxe.ask(player, PRISM), Answer.CARRIED, "answer with one");
 			player.getInventory().clearContent();
 			EquipPickaxe.equip(player, PRISM.id);
@@ -217,13 +217,13 @@ public class PickaxesGameTest {
 			helper.assertValueEqual(stack.getDestroySpeed(stone), 1.0F, "speed for somebody else");
 			helper.assertFalse(stack.isCorrectToolForDrops(stone), "Somebody else gets drops");
 			helper.assertValueEqual(reach(stack), 0, "reach for somebody else");
-			helper.assertFalse(OwnedPickaxes.carries(friend, PRISM), "Somebody else's pickaxe counts as their own");
+			helper.assertFalse(OwnedWares.carries(friend, PRISM), "Somebody else's pickaxe counts as their own");
 			helper.assertTrue(stack.getHoverName().getContents() instanceof TranslatableContents name && name.getKey().equals("item.rex.bond.name"), "The name doesn't say whose it is");
 
 			// They can still have one of their own, next to it
 			friend.getInventory().setItem(1, bound(friend));
 			friend.getInventory().setSelectedSlot(1);
-			helper.assertTrue(OwnedPickaxes.carries(friend, PRISM) && AbilityManager.holdsPickaxe(friend), "The friend's own pickaxe doesn't work");
+			helper.assertTrue(OwnedWares.carries(friend, PRISM) && AbilityManager.holdsPickaxe(friend), "The friend's own pickaxe doesn't work");
 			friend.getInventory().setSelectedSlot(0);
 
 			// Given back, it is as good as new
@@ -257,7 +257,7 @@ public class PickaxesGameTest {
 			EquipPickaxe.equip(player, RAVAGER.id);
 			helper.assertTrue(player.getInventory().isEmpty(), "It was given to somebody who doesn't own it");
 			list(player).deop(player.nameAndId());
-			OwnedPickaxes.add(player, RAVAGER);
+			OwnedWares.add(player, RAVAGER);
 			helper.assertValueEqual(EquipPickaxe.ask(player, RAVAGER), Answer.YES, "answer to its owner");
 			EquipPickaxe.equip(player, RAVAGER.id);
 			helper.assertTrue(player.getMainHandItem().is(RexItems.STONE_RAVAGER) && AbilityManager.holdsPickaxe(player), "It is not in the hand");
@@ -496,7 +496,7 @@ public class PickaxesGameTest {
 	public void ravagerOfSomebodyElseIsUseless(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		ServerPlayer friend = player(helper);
-		OwnedPickaxes.add(player, RAVAGER);
+		OwnedWares.add(player, RAVAGER);
 		EquipPickaxe.equip(player, RAVAGER.id);
 		ItemStack stack = take(player);
 		friend.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -507,7 +507,7 @@ public class PickaxesGameTest {
 		helper.assertValueEqual(ticks(helper, friend, Blocks.STONE), 150, "ticks for stone, as with an empty hand");
 		friend.getInventory().tick();
 		helper.runAfterDelay(12, () -> {
-			helper.assertFalse(OwnedPickaxes.has(friend, RAVAGER), "Holding it makes it theirs");
+			helper.assertFalse(OwnedWares.has(friend, RAVAGER), "Holding it makes it theirs");
 			leave(friend);
 			leave(player);
 			helper.succeed();
@@ -556,14 +556,14 @@ public class PickaxesGameTest {
 	/** Has nothing but the right to the Stone Ravager. */
 	private static ServerPlayer owner(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
-		OwnedPickaxes.add(player, RAVAGER);
+		OwnedWares.add(player, RAVAGER);
 		return player;
 	}
 
 	/** A Prism of Chaos as the pickaxes menu once gave them out. */
 	private static ItemStack bound(ServerPlayer player) {
 		ItemStack stack = PRISM.stack();
-		stack.set(PickaxeBond.TYPE, new PickaxeBond(player.getUUID(), player.getScoreboardName(), 0, false));
+		stack.set(WareBond.TYPE, new WareBond(player.getUUID(), player.getScoreboardName(), 0, false));
 		return stack;
 	}
 

@@ -5,7 +5,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * How the blacksmith holds himself. A move describes where his hands are, not how his arms bend: {@link Arm} finds that out. So
+ * How a shopkeeper stands. A move describes where his hands are, not how his arms bend: {@link Arm} finds that out. So
  * two moves can be mixed and the hands still go the straight way from one to the other.
  *
  * <p>Places are in units of the model as he stands upright (y down, z towards his back, x to his left), angles in degrees.
@@ -59,7 +59,7 @@ final class SmithPose {
 
 		/** The hand goes on where the forearm ends, but for a bend in the wrist. */
 		Hand wrist(float x, float y, float z) {
-			this.turn.set(this.arm.reach(this.at, this.elbow, 0.0F).forearm()).rotateZYX(z * TO_RADIANS, y * TO_RADIANS, x * TO_RADIANS);
+			this.turn.set(this.arm.reach(this.arm.shoulder, this.at, this.elbow, 0.0F).forearm()).rotateZYX(z * TO_RADIANS, y * TO_RADIANS, x * TO_RADIANS);
 			return this;
 		}
 

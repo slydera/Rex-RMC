@@ -15,6 +15,7 @@ import io.github.slydera.rex.OreTier;
 import io.github.slydera.rex.cave.Cave;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.panel.SettingList.ButtonRow;
 import io.github.slydera.rex.client.panel.SettingList.CardRow;
 import io.github.slydera.rex.client.panel.SettingList.Choice;
@@ -22,10 +23,10 @@ import io.github.slydera.rex.client.panel.SettingList.Fold;
 import io.github.slydera.rex.client.panel.SettingList.Heading;
 import io.github.slydera.rex.client.panel.SettingList.Row;
 import io.github.slydera.rex.client.panel.SettingList.SettingRow;
-import io.github.slydera.rex.client.options.PlayerOptions;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
+import io.github.slydera.rex.gear.Gear;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
@@ -34,7 +35,7 @@ import io.github.slydera.rex.settings.PanelPayloads;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -400,9 +401,16 @@ public final class AdminScreen extends Screen implements SettingList.Model {
 				rows.add(new ButtonRow(List.of(button("pickaxe", () -> this.act(AdminPanel.PICKAXE, owner.id, false)))));
 			}
 
-			if (PickaxeRecipe.of(owner) != null) {
+			if (WareRecipe.of(owner) != null) {
 				rows.add(new ButtonRow(List.of(button("materials", () -> this.act(AdminPanel.MATERIALS, owner.id, false)))));
 			}
+		}
+
+		for (Gear gear : Gear.values()) {
+			rows.add(new Heading(RexStyle.text(upperCase(gear.displayName())), PLAIN, null));
+			rows.add(new ButtonRow(List.of(
+					button("gear", () -> this.act(AdminPanel.PICKAXE, gear.id, false)),
+					button("gear_materials", () -> this.act(AdminPanel.MATERIALS, gear.id, false)))));
 		}
 
 		rows.add(heading("tools_cave"));

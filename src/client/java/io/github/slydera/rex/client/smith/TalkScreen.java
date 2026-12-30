@@ -7,8 +7,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.RexStyle;
-import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.BlacksmithEntity.Gesture;
+import io.github.slydera.rex.smith.Shopkeeper;
+import io.github.slydera.rex.smith.Shopkeeper.Gesture;
 import io.github.slydera.rex.smith.Smith;
 import io.github.slydera.rex.smith.SmithPayloads;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -26,9 +26,8 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
-/** A talk: what the blacksmith says at the bottom of the screen, letter by letter, and what the player can answer. */
+/** A talk: what the shopkeeper says at the bottom of the screen, letter by letter, and what the player can answer. */
 final class TalkScreen extends SceneScreen {
-	private static final SoundEvent VOICE = SoundEvent.createVariableRangeEvent(RexMod.id("smith.voice"));
 	/** When the box comes in, after the camera has set out. */
 	private static final int BOX_AT = 11;
 	private static final float BOX_TICKS = 7.0F;
@@ -44,7 +43,10 @@ final class TalkScreen extends SceneScreen {
 
 	private final RandomSource random = RandomSource.create();
 	private final boolean first;
-	private SmithScript.Part part;
+	private final ShopScript script;
+	private final SmithText text;
+	private final SoundEvent voice;
+	private ShopScript.Part part;
 	private int line;
 	private Typing typing;
 	private int typedAt;
@@ -56,10 +58,13 @@ final class TalkScreen extends SceneScreen {
 	private double lastMouseY = -1.0;
 	private boolean recipes;
 
-	TalkScreen(BlacksmithEntity smith, LocalPlayer player) {
+	TalkScreen(Shopkeeper smith, LocalPlayer player) {
 		super(smith.getType().getDescription(), smith, player, false);
-		this.first = !Smith.state(player).met();
-		this.part = this.first ? SmithScript.part("first") : SmithScript.greeting(player, this.random);
+		this.first = !Smith.state(player).hasMet(smith.shop());
+		this.script = ShopScript.of(smith.shop());
+		this.text = SmithText.of(smith.shop());
+		this.voice = SoundEvent.createVariableRangeEvent(RexMod.id(smith.shop().id + ".voice"));
+		this.part = this.first ? this.script.part("first") : this.script.greeting(player, this.random);
 		this.show(0);
 		this.typedAt = BOX_AT + 4;
 	}
@@ -67,9 +72,9 @@ final class TalkScreen extends SceneScreen {
 	// --- the talk ---
 
 	private void show(int line) {
-		SmithScript.Line said = this.part.lines().get(line);
+		ShopScript.Line said = this.part.lines().get(line);
 		this.line = line;
-		this.typing = new Typing(this.font, SmithText.line(SmithText.fitting(said.key())));
+		this.typing = new Typing(this.font, this.text.line(this.text.fitting(said.key())));
 		this.typedAt = this.ticks();
 		this.voiced = 0;
 		this.completeAt = -1;
@@ -81,10 +86,10 @@ final class TalkScreen extends SceneScreen {
 
 	private void enter(String next) {
 		switch (next) {
-			case SmithScript.RECIPES -> this.end(true);
-			case SmithScript.LEAVE -> this.end(false);
+			case ShopScript.RECIPES -> this.end(true);
+			case ShopScript.LEAVE -> this.end(false);
 			default -> {
-				this.part = SmithScript.part(next);
+				this.part = this.script.part(next);
 				this.show(0);
 			}
 		}
@@ -99,10 +104,10 @@ final class TalkScreen extends SceneScreen {
 		if (this.completeAt < 0) {
 			this.complete();
 		} else if (this.line + 1 < this.part.lines().size()) {
-			play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.08F);
+			this.look.play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.08F);
 			this.show(this.line + 1);
 		} else if (this.part.answers().isEmpty()) {
-			play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.08F);
+			this.look.play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.08F);
 			this.enter(this.part.next());
 		} else if (this.picked >= 0) {
 			this.answer(this.picked);
@@ -111,7 +116,7 @@ final class TalkScreen extends SceneScreen {
 
 	private void answer(int number) {
 		if (this.asks() && number < this.part.answers().size() && this.ticks() >= this.completeAt + ANSWERS_CLICKABLE) {
-			play(SoundEvents.UI_BUTTON_CLICK.value(), 1.15F, 0.16F);
+			this.look.play(SoundEvents.UI_BUTTON_CLICK.value(), 1.15F, 0.16F);
 			this.enter(this.part.answers().get(number).next());
 		}
 	}
@@ -132,7 +137,7 @@ final class TalkScreen extends SceneScreen {
 		}
 
 		if (this.first && ClientPlayNetworking.canSend(SmithPayloads.Met.TYPE)) {
-			ClientPlayNetworking.send(new SmithPayloads.Met());
+			ClientPlayNetworking.send(new SmithPayloads.Met(this.smith.shop().id));
 		}
 
 		// Whoever skips the first talk still has to see what it was about
@@ -142,8 +147,8 @@ final class TalkScreen extends SceneScreen {
 
 	@Override
 	protected boolean waits() {
-		// The recipes are only for those whom the server knows to have met the blacksmith
-		return this.recipes && !Smith.state(this.player).met() && this.closingFor() < LONGEST_WAIT;
+		// The recipes are only for those whom the server knows to have met the shopkeeper
+		return this.recipes && !Smith.state(this.player).hasMet(this.smith.shop()) && this.closingFor() < LONGEST_WAIT;
 	}
 
 	@Override
@@ -154,7 +159,7 @@ final class TalkScreen extends SceneScreen {
 	@Override
 	protected void ended() {
 		if (this.recipes) {
-			SmithMenus.openRecipes();
+			SmithMenus.openRecipes(this.smith.shop());
 		}
 	}
 
@@ -164,7 +169,7 @@ final class TalkScreen extends SceneScreen {
 
 		if (this.completeAt < 0) {
 			if (typed / VOICE_LETTERS > this.voiced / VOICE_LETTERS || typed > 0 && this.voiced == 0) {
-				play(VOICE, 0.86F + 0.24F * this.random.nextFloat(), VOLUME);
+				this.look.play(this.voice, 0.86F + 0.24F * this.random.nextFloat(), VOLUME);
 			}
 
 			this.voiced = typed;
@@ -180,7 +185,7 @@ final class TalkScreen extends SceneScreen {
 				this.smith.gesture(Gesture.LISTEN);
 			}
 
-			if (since > GOODBYE && this.part.next().equals(SmithScript.LEAVE)) {
+			if (since > GOODBYE && this.part.next().equals(ShopScript.LEAVE)) {
 				this.end(false);
 			}
 		}
@@ -273,7 +278,7 @@ final class TalkScreen extends SceneScreen {
 	}
 
 	private MutableComponent answerText(int number) {
-		return SmithText.line(SmithText.fitting(this.part.answers().get(number).key()));
+		return this.text.line(this.text.fitting(this.part.answers().get(number).key()));
 	}
 
 	/** Which one is under the mouse, or -1. */
@@ -333,17 +338,17 @@ final class TalkScreen extends SceneScreen {
 	private void extractBox(GuiGraphicsExtractor graphics, Box box, float shown) {
 		RexStyle.box(graphics, box.x, box.y, box.width, box.height, ARGB.color(shown * 0.9F, 0x3A3532), ARGB.color(shown * 0.84F, 0x1C1917), ARGB.color(shown * 0.94F, 0x050505));
 		// Glowing like the edge of hot iron, and colder to the right
-		sideways(graphics, box.x + 1, box.y, box.width * 2 / 3, 1, ARGB.color(shown, SmithText.EMBER), 0x00FF9A3C);
+		sideways(graphics, box.x + 1, box.y, box.width * 2 / 3, 1, ARGB.color(shown, this.look.accent), this.look.accent & 0xFFFFFF);
 
 		Component name = RexStyle.styled(this.title);
-		Component role = SmithText.line("role");
+		Component role = this.text.line("role");
 		int nameWidth = this.font.width(name);
 		int plate = nameWidth + Math.round(this.font.width(role) * 0.75F) + 25;
 		int y = box.y - 9;
-		RexStyle.box(graphics, box.x + 9, y, plate, 17, ARGB.color(shown, 0x5A3D22), ARGB.color(shown, 0x2A1D13), ARGB.color(shown, 0x0E0B09));
-		graphics.fill(box.x + 9, y + 1, box.x + 11, y + 16, ARGB.color(shown, SmithText.EMBER));
+		RexStyle.box(graphics, box.x + 9, y, plate, 17, ARGB.color(shown, this.look.tone(0x5A3D22)), ARGB.color(shown, this.look.tone(0x2A1D13)), ARGB.color(shown, this.look.tone(0x0E0B09)));
+		graphics.fill(box.x + 9, y + 1, box.x + 11, y + 16, ARGB.color(shown, this.look.accent));
 		graphics.text(this.font, name, box.x + 17, y + 5, ARGB.color(shown, 0xFFFFFF), false);
-		small(graphics, role, box.x + 23 + nameWidth, y + 6.3F, 0.75F, ARGB.color(shown, 0xC9A98A), this.font);
+		small(graphics, role, box.x + 23 + nameWidth, y + 6.3F, 0.75F, ARGB.color(shown, this.look.tone(0xC9A98A)), this.font);
 	}
 
 	private void extractText(GuiGraphicsExtractor graphics, Box box, float now, float shown) {
@@ -356,11 +361,11 @@ final class TalkScreen extends SceneScreen {
 			int arrowY = box.y + box.height - 11 + Math.round(beat);
 
 			for (int row = 0; row < 4; row++) {
-				graphics.fill(arrowX + row, arrowY + row, arrowX + 7 - row, arrowY + row + 1, ARGB.color(shown * (0.35F + 0.65F * beat), SmithText.EMBER));
+				graphics.fill(arrowX + row, arrowY + row, arrowX + 7 - row, arrowY + row + 1, ARGB.color(shown * (0.35F + 0.65F * beat), this.look.accent));
 			}
 		}
 
-		Component skip = SmithText.line(this.first ? "skip" : "leave");
+		Component skip = this.text.line(this.first ? "skip" : "leave");
 		float skipWidth = this.font.width(skip) * 0.8F;
 		small(graphics, skip, box.x + box.width - skipWidth - 4.0F, 8.0F, 0.8F, ARGB.color(shown * 0.7F, 0xFFFFFF), this.font);
 	}
@@ -377,10 +382,10 @@ final class TalkScreen extends SceneScreen {
 		int x = box.answersX + Math.round((1.0F - in) * 14.0F) - (lit ? 3 : 0);
 		int y = box.answersY + number * (ANSWER + 3);
 		int right = box.answersX + box.answersWidth;
-		RexStyle.box(graphics, x, y, right - x, ANSWER, ARGB.color(in, lit ? SmithText.EMBER : 0x4A443F), ARGB.color(in * 0.92F, lit ? 0x4A2C14 : 0x211E1C), ARGB.color(in * 0.95F, lit ? 0x24140A : 0x0A0909));
-		graphics.fill(x + 1, y + 1, x + 15, y + ANSWER - 1, ARGB.color(in, lit ? SmithText.EMBER : 0x332E2A));
+		RexStyle.box(graphics, x, y, right - x, ANSWER, ARGB.color(in, lit ? this.look.accent : 0x4A443F), ARGB.color(in * 0.92F, lit ? this.look.tone(0x4A2C14) : 0x211E1C), ARGB.color(in * 0.95F, lit ? this.look.tone(0x24140A) : 0x0A0909));
+		graphics.fill(x + 1, y + 1, x + 15, y + ANSWER - 1, ARGB.color(in, lit ? this.look.accent : 0x332E2A));
 		Component digit = RexStyle.text(String.valueOf(number + 1));
-		graphics.text(this.font, digit, x + 8 - this.font.width(digit) / 2, y + 5, ARGB.color(in, lit ? 0x201005 : 0xD8C6B4), false);
+		graphics.text(this.font, digit, x + 8 - this.font.width(digit) / 2, y + 5, ARGB.color(in, lit ? this.look.tone(0x201005) : this.look.tone(0xD8C6B4)), false);
 		graphics.text(this.font, RexStyle.fit(this.font, this.answerText(number), right - x - 24), x + 21, y + 5, ARGB.color(in, lit ? 0xFFFFFF : 0xDDD6CF), false);
 	}
 

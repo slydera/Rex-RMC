@@ -1,6 +1,6 @@
 package io.github.slydera.rex.mine;
 
-import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.WareBond;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
@@ -33,7 +33,7 @@ public final class MinePickaxes {
 		}
 
 		ItemStack held = player.getMainHandItem();
-		return Pickaxe.of(held) == null ? held.is(ItemTags.PICKAXES) : PickaxeBond.works(player, held);
+		return Pickaxe.of(held) == null ? held.is(ItemTags.PICKAXES) : WareBond.works(player, held);
 	}
 
 	/** Whether one tap is enough, whatever the block is made of. While the button is held, Minecraft then breaks one in each tick. Also works in a player's own game. */

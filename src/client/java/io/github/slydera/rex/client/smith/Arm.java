@@ -4,7 +4,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Bends an arm of the blacksmith so that its hand is where it should be. */
+/** Bends an arm of a shopkeeper so that its hand is where it should be. */
 enum Arm {
 	RIGHT(-1.0F), LEFT(1.0F);
 
@@ -24,9 +24,12 @@ enum Arm {
 	record Bent(Quaternionf upper, Quaternionf forearm, Vector3f hand) {
 	}
 
-	/** @param raised how far the shoulder is pulled up */
-	Bent reach(Vector3f to, Vector3f elbow, float raised) {
-		Vector3f shoulder = new Vector3f(this.shoulder).sub(0.0F, raised, 0.0F);
+	/**
+	 * @param from   where the shoulder is
+	 * @param raised how far the shoulder is pulled up
+	 */
+	Bent reach(Vector3f from, Vector3f to, Vector3f elbow, float raised) {
+		Vector3f shoulder = new Vector3f(from).sub(0.0F, raised, 0.0F);
 		Vector3f way = new Vector3f(to).sub(shoulder);
 		float far = Math.clamp(way.length(), SHORTEST, LONGEST);
 		way.normalize();

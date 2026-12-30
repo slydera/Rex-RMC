@@ -30,6 +30,7 @@ final class MaterialRow extends AbstractButton {
 	private static final int PIN_WIDTH = 15;
 	private static final float SMALL = 0.62F;
 
+	private final ShopLook look;
 	private final Supplier<RecipeProgress.Line> line;
 	private final BooleanSupplier pinned;
 	/** Not any more once the pickaxe is made. */
@@ -44,8 +45,9 @@ final class MaterialRow extends AbstractButton {
 	private float shown;
 	private long lastFrame = Util.getMillis();
 
-	MaterialRow(int width, int height, Supplier<RecipeProgress.Line> line, BooleanSupplier needed, BooleanSupplier pinned, Runnable action) {
+	MaterialRow(ShopLook look, int width, int height, Supplier<RecipeProgress.Line> line, BooleanSupplier needed, BooleanSupplier pinned, Runnable action) {
 		super(0, 0, width, height + GAP, line.get().material().displayName());
+		this.look = look;
 		this.rowHeight = height;
 		this.line = line;
 		this.needed = needed;
@@ -114,8 +116,8 @@ final class MaterialRow extends AbstractButton {
 
 		if (!used) {
 			boolean on = this.pinned.getAsBoolean();
-			int pin = on ? lit ? 0xFFFFB56B : SmithStyle.EMBER : lit ? 0xFFB5AEA6 : 0xFF57524D;
-			DarkStyle.picture(graphics, SmithStyle.PIN, right - 10.5F, y + (this.rowHeight - 8.1F) / 2.0F, 0.9F, pin);
+			int pin = on ? lit ? this.look.tone(0xFFFFB56B) : this.look.accent : lit ? 0xFFB5AEA6 : 0xFF57524D;
+			DarkStyle.picture(graphics, ShopLook.PIN, right - 10.5F, y + (this.rowHeight - 8.1F) / 2.0F, 0.9F, pin);
 		}
 
 		if (this.isHovered() && (!tall || mouseX >= end)) {
@@ -137,7 +139,7 @@ final class MaterialRow extends AbstractButton {
 		int full = x0 + Math.round((x1 - x0) * Mth.clamp(this.shown, 0.0F, 1.0F));
 		graphics.fill(x0, y0, x1, y0 + thick, 0xFF332F2C);
 		// Anything at all can be seen
-		graphics.fill(x0, y0, part > 0.0F ? Math.max(full, x0 + guiScale) : x0, y0 + thick, done ? DarkStyle.GREEN : SmithStyle.EMBER);
+		graphics.fill(x0, y0, part > 0.0F ? Math.max(full, x0 + guiScale) : x0, y0 + thick, done ? DarkStyle.GREEN : this.look.accent);
 		graphics.pose().popMatrix();
 	}
 
@@ -154,7 +156,7 @@ final class MaterialRow extends AbstractButton {
 		}
 
 		if (this.needed.getAsBoolean()) {
-			lines.add(Component.translatable(this.pinned.getAsBoolean() ? "gui.rex.smith.material.unpin" : "gui.rex.smith.material.pin").withColor(SmithStyle.EMBER));
+			lines.add(Component.translatable(this.pinned.getAsBoolean() ? "gui.rex.smith.material.unpin" : "gui.rex.smith.material.pin").withColor(this.look.accent));
 		}
 
 		if (!lines.isEmpty()) {

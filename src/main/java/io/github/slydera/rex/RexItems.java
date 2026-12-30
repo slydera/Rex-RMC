@@ -3,6 +3,7 @@ package io.github.slydera.rex;
 import java.util.List;
 import java.util.function.Function;
 
+import io.github.slydera.rex.gear.GearItem;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -42,6 +43,14 @@ public final class RexItems {
 					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
 
+	/** Worn in the gear slot, see {@link io.github.slydera.rex.gear.GearSlot}. */
+	public static final GearItem GALEDRIVE = register("galedrive", GearItem::new,
+			new Item.Properties()
+					.stacksTo(1)
+					.rarity(Rarity.UNCOMMON)
+					.fireResistant()
+					.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false));
+
 	/** Never obtainable: it only carries a mesh name and tint for the display entities. */
 	public static final Item PRISM_EFFECT = register("prism_effect", Item::new, new Item.Properties().stacksTo(1));
 
@@ -52,6 +61,7 @@ public final class RexItems {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(PRISM_OF_CHAOS);
 			output.accept(STONE_RAVAGER);
+			output.accept(GALEDRIVE);
 		});
 	}
 

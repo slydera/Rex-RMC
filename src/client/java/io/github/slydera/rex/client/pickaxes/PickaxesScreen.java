@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import io.github.slydera.rex.EquipPickaxe;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.client.ui.RexStyle;
 import io.github.slydera.rex.client.ui.StyledButton;
@@ -65,7 +65,7 @@ public final class PickaxesScreen extends Screen {
 	}
 
 	private List<Pickaxe> findUnlocked() {
-		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedPickaxes.has(this.minecraft.player, pickaxe)).toList();
+		return Arrays.stream(Pickaxe.values()).filter(pickaxe -> OwnedWares.has(this.minecraft.player, pickaxe)).toList();
 	}
 
 	/** What the player holds, or else what they looked at last, or have. */

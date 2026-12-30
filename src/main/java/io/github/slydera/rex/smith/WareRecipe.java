@@ -6,6 +6,7 @@ import java.util.function.ToLongFunction;
 
 import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.OreTier;
+import io.github.slydera.rex.gear.Gear;
 import io.github.slydera.rex.ore.Ore;
 import io.github.slydera.rex.ore.Ores;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -20,10 +21,10 @@ import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the blacksmith needs for a pickaxe, in the order in which it is shown. For a new one, add it to {@link #ALL}, and set
- * {@code earnable} of the {@link Pickaxe}. The menu, the list on the screen and the server all read it from here.
+ * What a shop needs for something, in the order in which it is shown. For a new one, add it to {@link #ALL}, and set
+ * {@code earnable} if it is a {@link Pickaxe}. The menu, the list on the screen and the server all read it from here.
  */
-public record PickaxeRecipe(Pickaxe pickaxe, List<Material> materials) {
+public record WareRecipe(Ware ware, List<Material> materials) {
 	/**
 	 * @param id     its name in saves
 	 * @param name   of the item that the player sees
@@ -72,9 +73,14 @@ public record PickaxeRecipe(Pickaxe pickaxe, List<Material> materials) {
 		}
 	}
 
-	/** From the REx wiki. */
-	public static final List<PickaxeRecipe> ALL = List.of(
-			new PickaxeRecipe(Pickaxe.STONE_RAVAGER, List.of(
+	/**
+	 * The Stone Ravager's is from the REx wiki. The Galedrive's is our own: everything is from the Basalt layer, and in such
+	 * amounts that whoever mines there with the Stone Ravager has about the same part of each at any time. So an ore that is 1 in
+	 * 300 is needed ten times as often as one that is 1 in 3000. Only what is Surreal or Mythic is left to luck.
+	 * {@code GearRecipeGameTest} makes sure that new gear is like that too.
+	 */
+	public static final List<WareRecipe> ALL = List.of(
+			new WareRecipe(Pickaxe.STONE_RAVAGER, List.of(
 					ore("petrified_wood", 1),
 					ore("chalcedony", 2),
 					ore("chrysoberyl", 5),
@@ -83,11 +89,25 @@ public record PickaxeRecipe(Pickaxe pickaxe, List<Material> materials) {
 					ore("quartz", 950),
 					ore("copper", 650),
 					rock("basalt", 10_000, Items.SMOOTH_BASALT, Items.BASALT),
-					rock("stone", 15_000, Items.STONE, Items.COBBLESTONE))));
+					rock("stone", 15_000, Items.STONE, Items.COBBLESTONE))),
+			new WareRecipe(Gear.GALEDRIVE, List.of(
+					ore("tanzanite", 1),
+					ore("bluesteel", 5),
+					ore("cobalt", 20),
+					ore("turquenite", 35),
+					ore("hemimorphite", 375),
+					ore("iron", 2_050),
+					ore("copper", 2_800),
+					rock("basalt", 20_000, Items.SMOOTH_BASALT, Items.BASALT))));
 
-	/** Null if the blacksmith can't make it, at least not yet. */
-	public static @Nullable PickaxeRecipe of(Pickaxe pickaxe) {
-		return ALL.stream().filter(recipe -> recipe.pickaxe == pickaxe).findFirst().orElse(null);
+	/** What this shop makes. */
+	public static List<WareRecipe> of(Shop shop) {
+		return ALL.stream().filter(recipe -> recipe.ware.shop() == shop).toList();
+	}
+
+	/** Null if nobody can make it, at least not yet. */
+	public static @Nullable WareRecipe of(Ware ware) {
+		return ALL.stream().filter(recipe -> recipe.ware == ware).findFirst().orElse(null);
 	}
 
 	/** Whether everything is there. */

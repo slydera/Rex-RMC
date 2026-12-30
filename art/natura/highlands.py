@@ -31,6 +31,7 @@ def build(world):
     forge(world)
     hand(world)
     ruins(world)
+    signposts(world)
     bury_grass(world)
 
 
@@ -238,6 +239,10 @@ WALL = Mix({"calcite": 5, "white_concrete": 2}, 39)
 WARM_GLASS = "yellow_stained_glass_pane"
 
 
+# Where they are, and how they are turned: 0 points west, 4 north, 8 east
+GEAR_SIGNS = ((29, 95, 6), (79, 51, 6), (85, -24, 6))
+
+
 def gear_shop(world):
     cx, cz = 92, -66
     world.reserve(68, -90, 140, -26)
@@ -314,24 +319,42 @@ def gear_shop(world):
     for x, z in ((5, -8), (7, -8), (6, -9), (5, -9), (7, -9), (6, -7)):
         l.set(x, 21, z, "brick_wall")
     l.set(6, 20, -7, "bricks")
-    # Ground floor: counter, shelves, workbenches, and stairs up
-    l.fill(-4, 1, -2, 3, 1, -2, "spruce_slab[type=top]")
-    l.set(4, 1, -2, "crafting_table")
-    l.set(-5, 1, -2, "cartography_table")
-    l.set(-2, 2, -2, "lantern")
-    for x in range(-6, 4):
-        l.fill(x, 1, -6, x, 3, -6, ("bookshelf", "spruce_planks", "bookshelf", "stripped_spruce_log[axis=z]")[x % 4])
+    # The name on the roof of the porch
+    l.set(0, 5, 11, "rex:gear_board[rotation=0]")
+    # Ground floor: the tinker stands behind the counter at (0, 1, -3), see ShopRoom.java, with her workbench in the middle of it
+    for x in (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5):
+        l.set(x, 1, -2, "spruce_slab[type=top]" if abs(x) % 5 else "stripped_dark_oak_log[axis=y]")
+    l.set(0, 1, -2, "rex:gear_bench[rotation=0]")
+    l.set(-4, 2, -2, "lantern")
+    l.set(4, 2, -2, "potted_blue_orchid")
+    l.set(-6, 1, -2, "cartography_table")
+    # Behind her, her tools and plans between shelves
+    l.fill(-3, 1, -6, 3, 5, -6, WALL)
+    for x in (-3, 3):
+        l.fill(x, 1, -6, x, 5, -6, post)
+    l.fill(-2, 1, -6, 2, 1, -6, "barrel[facing=south]")
+    l.set(0, 2, -5, "rex:gear_rack[rotation=0]")
+    for x in (-6, -5, -4, 4, 5, 6):
+        l.fill(x, 1, -6, x, 4, -6, ("bookshelf", "waxed_chiseled_copper", "spruce_planks")[x % 3])
+        l.set(x, 5, -6, "spruce_slab[type=top]")
+    # What is sold here, on both sides of the way in
+    for x, rotation in ((-4, 15), (4, 1)):
+        l.set(x, 0, 2, "chiseled_copper")
+        l.set(x, 1, 2, f"rex:gear_stand[rotation={rotation}]")
     l.set(-8, 1, -5, "loom[facing=east]")
     l.set(-8, 1, 5, "fletching_table")
     l.set(-8, 1, 4, "smithing_table")
     l.set(-8, 1, -4, "stonecutter[facing=east]")
-    l.fill(-6, 1, 2, -5, 1, 3, "dark_oak_fence")
-    l.fill(-6, 2, 2, -5, 2, 3, "spruce_pressure_plate")
-    l.set(-7, 1, 2, "spruce_stairs[facing=west]")
-    l.set(-4, 1, 3, "spruce_stairs[facing=east]")
-    l.fill(-2, 1, 1, 2, 1, 5, "red_carpet")
-    for x, z in ((-5, 0), (0, 2), (5, 3), (0, -4)):
+    # A corner to wait in
+    l.set(-8, 1, 1, "spruce_stairs[facing=west]")
+    l.set(-8, 1, 2, "barrel[facing=up]")
+    l.fill(-2, 1, 0, 2, 1, 5, "cyan_carpet")
+    l.fill(-1, 1, 0, 1, 1, 5, "light_blue_carpet")
+    for x, z in ((-6, 0), (-3, 4), (3, 4), (5, -4), (-5, -4)):
         l.set(x, 5, z, "lantern[hanging=true]")
+    # Invisible, for the faces in the talk, which the lanterns are too far away from
+    for z in (-4, 2):
+        l.set(0, 4, z, "light[level=15]")
     for k in range(5):
         l.fill(8, 6, 4 - k - 1, 7, 6, 4 - k, "air")
         l.fill(7, 1 + k, 3 - k, 8, 1 + k, 3 - k, "spruce_stairs[facing=north]")
@@ -404,6 +427,12 @@ def garden(world):
             for z in range(z0 + 1, z1):
                 if world.is_air(x, y + 2, z) and _hash(x, 1, z, 12) < 0.45:
                     world.set(x, y + 2, z, ("fern", "cornflower", "allium", "short_grass")[int(_hash(x, 2, z, 13) * 4)])
+
+
+def signposts(world):
+    """The way to the gear shop: from the plaza, out of the village and where the path turns to the hill."""
+    for x, z, rotation in GEAR_SIGNS:
+        world.set(x, world.ground(x, z) + 1, z, f"rex:gear_post[rotation={rotation}]")
 
 
 def stall(world):

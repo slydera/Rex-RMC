@@ -23,7 +23,7 @@ import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.Setting;
 import io.github.slydera.rex.settings.Settings;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -238,7 +238,7 @@ public class PanelClientGameTest implements FabricClientGameTest {
 			click(context, window.left + 180, ravager + 21 + 10);
 			context.waitTicks(4);
 			context.takeScreenshot("panel_tools_materials");
-			PickaxeRecipe recipe = PickaxeRecipe.of(Pickaxe.STONE_RAVAGER);
+			WareRecipe recipe = WareRecipe.of(Pickaxe.STONE_RAVAGER);
 			check(context, server.computeOnServer(minecraft -> {
 				ServerPlayer player = minecraft.getPlayerList().getPlayers().getFirst();
 				return recipe.isComplete(RexSettings.of(player), player.getInventory(), Backpack.get(player)::count);

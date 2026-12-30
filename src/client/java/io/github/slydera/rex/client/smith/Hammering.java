@@ -9,7 +9,11 @@ enum Hammering {
 	/** Three good blows, two taps to settle the iron, and a look at it while it is turned over. */
 	WORK(98, new Blow(20, 1.0F), new Blow(44, 1.0F), new Blow(68, 1.0F), new Blow(77, 0.35F), new Blow(84, 0.35F)),
 	/** For a player's pickaxe: no pause, and with all his strength. */
-	FORGE(14, new Blow(12, 1.6F));
+	FORGE(14, new Blow(12, 1.6F)),
+	/** Clicks of a wrench: a bolt here, a bolt there, and a look at it. */
+	TINKER(104, new Blow(14, 0.8F), new Blow(24, 0.8F), new Blow(34, 1.0F), new Blow(56, 0.8F), new Blow(66, 1.0F)),
+	/** For a player's gear, as fast as the wrench goes. */
+	BUILD(14, new Blow(12, 1.4F));
 
 	/** Longer than this he doesn't lift it. */
 	private static final float LONGEST_SWING = 24.0F;

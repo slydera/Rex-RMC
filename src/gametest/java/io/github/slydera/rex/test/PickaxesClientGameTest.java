@@ -5,8 +5,8 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.EquipPickaxe;
-import io.github.slydera.rex.OwnedPickaxes;
-import io.github.slydera.rex.PickaxeBond;
+import io.github.slydera.rex.OwnedWares;
+import io.github.slydera.rex.WareBond;
 import io.github.slydera.rex.client.pickaxes.PickaxesKey;
 import io.github.slydera.rex.client.pickaxes.PickaxesScreen;
 import io.github.slydera.rex.settings.Pickaxe;
@@ -28,7 +28,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -90,7 +89,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			check(context, context.computeOnClient(c -> c.player.getInventory().isEmpty()), "A locked pickaxe was given");
 
 			// The open menu notices when one is unlocked
-			server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player -> OwnedPickaxes.add(player, RAVAGER)));
+			server.runOnServer(s -> s.getPlayerList().getPlayers().forEach(player -> OwnedWares.add(player, RAVAGER)));
 			context.waitTicks(5);
 			check(context, shows(context, "PickaxeStage") && canEquip(context), "The unlocked pickaxe can't be equipped");
 			context.waitTicks(20);
@@ -126,7 +125,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			server.runCommand("item replace entity @a weapon.mainhand with rex:stone_ravager[rex:bond={owner:[I;1,2,3,4],name:\"SomeFriend\",number:0}]");
 			context.waitTicks(10);
 			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(RAVAGER.item()) && c.player.getMainHandItem().getDestroySpeed(Blocks.STONE.defaultBlockState()) == 1.0F
-					&& !PickaxeBond.works(c.player, c.player.getMainHandItem())), "Somebody else's pickaxe works");
+					&& !WareBond.works(c.player, c.player.getMainHandItem())), "Somebody else's pickaxe works");
 			context.takeScreenshot("pickaxes_of_a_friend");
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitTicks(3);
@@ -207,7 +206,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 			context.waitFor(c -> c.player != null && c.player.isAlive() && c.player.tickCount < 20 && c.gui.screen() == null);
 			context.waitTicks(20);
 			check(context, owns(context), "The pickaxe is no longer owned after dying");
-			check(context, !context.computeOnClient(c -> OwnedPickaxes.carries(c.player, RAVAGER)), "The pickaxe is still there");
+			check(context, !context.computeOnClient(c -> OwnedWares.carries(c.player, RAVAGER)), "The pickaxe is still there");
 
 			// The Prism of Chaos is unlocked by taking it from the creative inventory, and stays so in survival without it
 			check(context, saysInMenu(context, PRISM).equals("???, Locked"), "The Prism of Chaos was unlocked before");
@@ -350,7 +349,7 @@ public class PickaxesClientGameTest implements FabricClientGameTest {
 	}
 
 	private static boolean owns(ClientGameTestContext context) {
-		return context.computeOnClient(c -> OwnedPickaxes.has(c.player, RAVAGER));
+		return context.computeOnClient(c -> OwnedWares.has(c.player, RAVAGER));
 	}
 
 	private static boolean isOpen(ClientGameTestContext context) {

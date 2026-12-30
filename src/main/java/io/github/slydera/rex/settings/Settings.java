@@ -15,6 +15,7 @@ import io.github.slydera.rex.cave.CaveRolls;
 import io.github.slydera.rex.cave.CaveShape;
 import io.github.slydera.rex.cave.CaveVeins;
 import io.github.slydera.rex.cave.Caves;
+import io.github.slydera.rex.gear.GearItem;
 import io.github.slydera.rex.mine.IslandMovement;
 import io.github.slydera.rex.mine.MinePickaxes;
 import io.github.slydera.rex.mine.MineRooms;
@@ -129,8 +130,10 @@ public final class Settings {
 	public static final Setting NEEDS_GATE = toggle("gates.needed", Page.MINE, "gates", true);
 	/** Whether players can also go through gates that others have opened. */
 	public static final Setting SHARED_GATES = toggle("gates.shared", Page.MINE, "gates", true);
-	/** Of everything in the blacksmith's recipes. */
+	/** Of everything in the recipes of the blacksmith and the gear shop. */
 	public static final Setting RECIPE_AMOUNTS = times("smith.amounts", Page.MINE, "smith", 1.0, 100.0);
+	/** How many times as fast players are with the Galedrive. */
+	public static final Setting GEAR_SPEED = add("gear.speed", Page.MINE, "gear", Kind.TIMES, GearItem.GALEDRIVE_SPEED, 1.0, 10.0);
 	/** 0 if it never fills up. */
 	public static final Setting CAPACITY = forEveryone("mine.capacity", Page.MINE, "mine", MineWorld.NATURA.capacity, 0, 100_000_000);
 	/** How wide and high the room is that waits for players who come with the Teleportation Board. */
@@ -146,6 +149,7 @@ public final class Settings {
 	public static final Setting SOUND_BOARD = toggle("sounds.board", Page.MINE, "sounds", true);
 	public static final Setting SOUND_GATES = toggle("sounds.gates", Page.MINE, "sounds", true);
 	public static final Setting SOUND_SMITH = toggle("sounds.smith", Page.MINE, "sounds", true);
+	public static final Setting SOUND_GEAR = toggle("sounds.gear", Page.MINE, "sounds", true);
 	public static final Setting NO_HUNGER = toggle("mine.no_hunger", Page.MINE, "comforts", true);
 	public static final Setting NO_FALL_DAMAGE = toggle("mine.no_fall_damage", Page.MINE, "comforts", true);
 	/** Whether {@link #ISLAND_SPEED} holds, so that players can turn it off without choosing how fast they are. */

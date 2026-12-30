@@ -1,6 +1,6 @@
 # Rex Reincarnated in Minecraft
 
-A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, an **ore index** that says where each of them is and what it is for, a **Teleportation Board** that takes you to any of its layers, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
+A fan-made Fabric mod for Minecraft 26.3, inspired by the Roblox mining game REx: Reincarnated. It is not affiliated with the game's makers. It has two pickaxes, the **Prism of Chaos** and the **Stone Ravager**, a **pickaxes menu**, a **blacksmith** who makes them, a **gear shop** with the first gear, the **Galedrive**, a **backpack** for everything you mine, a **mine** with 126 ores of the game and its caves, an **ore index** that says where each of them is and what it is for, a **Teleportation Board** that takes you to any of its layers, a **Worldloom** to craft the way there, **settings** for every player and an **admin panel** to change all of it.
 
 ![The Prism of Chaos in Minecraft](docs/prism_of_chaos.png)
 
@@ -52,7 +52,7 @@ An equipped pickaxe is bound to you. In anybody else's hands it mines like an em
 
 Minecraft uses P for its *Social Interactions* screen. As long as both are on the same key, the pickaxes menu opens. To use the other one too, give either a different key in Controls.
 
-**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `earnable` in `Pickaxe.java` says whether the game has a way to earn it, or only the Creative inventory has it. The server decides who may equip it in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`PickaxeBond.java`](src/main/java/io/github/slydera/rex/PickaxeBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
+**In the code:** a new pickaxe needs a line in [`Pickaxe.java`](src/main/java/io/github/slydera/rex/settings/Pickaxe.java) and a page in [`PickaxePage.java`](src/client/java/io/github/slydera/rex/client/pickaxes/PickaxePage.java), which lists its abilities with the settings that they get their numbers from. Its `earnable` in `Pickaxe.java` says whether the game has a way to earn it, or only the Creative inventory has it. The server decides who may equip it in [`EquipPickaxe.java`](src/main/java/io/github/slydera/rex/EquipPickaxe.java), and [`WareBond.java`](src/main/java/io/github/slydera/rex/WareBond.java) binds it to the player. The clover comes from [`art/build_luck.py`](art/build_luck.py). The little moving pictures of the abilities are in [`AbilityModels.java`](src/client/java/io/github/slydera/rex/client/pickaxes/AbilityModels.java).
 
 ## The blacksmith
 
@@ -73,7 +73,29 @@ The recipe menu shows the pickaxe in 3D, what it can do, and each material with 
 
 The Stone Ravager takes what it takes in REx: 1 Petrified Wood, 2 Chalcedony, 5 Chrysoberyl, 5 Yvonite, 65 Druzurite, 950 Quartz, 650 Copper, 10,000 Basalt and 15,000 Stone. The [admin panel](#the-admin-panel) can make all amounts smaller or larger, and give a player everything that a recipe needs.
 
-**In the code:** every pickaxe that he makes is a line in [`PickaxeRecipe.java`](src/main/java/io/github/slydera/rex/smith/PickaxeRecipe.java). The menus, the list on the screen, the Craft button and the scene work with any of them. The server decides in [`Smith.java`](src/main/java/io/github/slydera/rex/smith/Smith.java) who may craft what. What he says is in [`SmithScript.java`](src/client/java/io/github/slydera/rex/client/smith/SmithScript.java), with the texts in `en_us.json`. He is modelled in Blender by [`art/build_blacksmith.py`](art/build_blacksmith.py), the menus' pictures come from [`art/build_smith_gui.py`](art/build_smith_gui.py), and his voice from [`art/smith/voice.py`](art/smith/voice.py).
+**In the code:** every pickaxe that he makes is a line in [`WareRecipe.java`](src/main/java/io/github/slydera/rex/smith/WareRecipe.java). The menus, the list on the screen, the Craft button and the scene work with any of them. The server decides in [`Smith.java`](src/main/java/io/github/slydera/rex/smith/Smith.java) who may craft what. What he says is in [`SmithScript.java`](src/client/java/io/github/slydera/rex/client/smith/SmithScript.java), with the texts in `en_us.json`. He is modelled in Blender by [`art/build_blacksmith.py`](art/build_blacksmith.py), the menus' pictures come from [`art/build_smith_gui.py`](art/build_smith_gui.py), and his voice from [`art/smith/voice.py`](art/smith/voice.py).
+
+## The gear shop
+
+![The gear shop on the hill in Natura](docs/gear_shop.png)
+
+The gear shop, *The Windworks*, is in the red house on the market hill of Natura: up the steps past the colourful houses. Three signposts on the way lead there. It belongs to Juno Quill, a heron who never learned to fly and builds speed instead. It works like the [blacksmith's](#the-blacksmith): walking in opens a menu, the first talk is a scene with answers to choose from, and after that her recipes are open to you, can be pinned to the screen and are also on **J**.
+
+![The recipe of the Galedrive](docs/gear_recipe.png)
+
+### The Galedrive
+
+![The Galedrive on the back of a player](docs/galedrive.png)
+
+Tier 2 gear and our own idea, not from REx: two small turbines on a harness. It gives you the speed of **Speed II** (+40%) wherever you are, on top of potions and of the double speed on the island. It never breaks and stays with you when you die.
+
+It is worn in the **gear slot**, a new slot next to the armor, above the one for the shield. So armor, elytra and shield stay where they are. Put it in by hand or with Shift-click, right-click with it in your hand, or use the button in the shop. Everybody sees it on your back, in your inventory and in third person: the turbines spin up when you run and leave a trail of wind. In first person nothing of it is in the way. Under a cape it takes the place of the cape. Like an equipped pickaxe, it is bound to whoever had it made, and the shop gives you a new one if you lose it.
+
+It takes 1 Tanzanite, 5 Bluesteel, 20 Cobalt, 35 Turquenite, 375 Hemimorphite, 2,050 Iron, 2,800 Copper and 20,000 Basalt. All of that is in the Basalt layer, and in amounts that fill up **at the same pace**: when you have 30% of the basalt, you have about 30% of everything else. Only the Tanzanite, which is Surreal, is a matter of luck. [`GearRecipeGameTest.java`](src/gametest/java/io/github/slydera/rex/test/GearRecipeGameTest.java) checks that with simulated players who mine with the Stone Ravager.
+
+The welcome menu, the sounds and the trail can be turned off in the settings. The [admin panel](#the-admin-panel) can change the speed, and give the gear or its materials to a player.
+
+**In the code:** gear is a line in [`Gear.java`](src/main/java/io/github/slydera/rex/gear/Gear.java) and one in [`WareRecipe.java`](src/main/java/io/github/slydera/rex/smith/WareRecipe.java), the slot is [`GearSlot.java`](src/main/java/io/github/slydera/rex/gear/GearSlot.java), and [`WornGearLayer.java`](src/client/java/io/github/slydera/rex/client/gear/WornGearLayer.java) draws it on players. The models come from Blender: [`build_galedrive.py`](art/build_galedrive.py) and [`gear/build.py`](art/gear/build.py). Juno is made by [`build_tinker.py`](art/build_tinker.py), and what she says is in [`TinkerScript.java`](src/client/java/io/github/slydera/rex/client/smith/TinkerScript.java).
 
 ## The backpack
 
@@ -235,7 +257,7 @@ Click an ore to see it in 3D: it turns by itself, or drag it to turn it and scro
 
 The key can be changed in the [settings](#the-settings) and in Controls. Some map mods open their map with M as well. If you use one, give either a different key.
 
-**In the code:** the index has no list of its own. [`OreGuide.java`](src/client/java/io/github/slydera/rex/client/index/OreGuide.java) takes the ores from `ores.json`, the caves from `caves.json` and the recipes from [`PickaxeRecipe.java`](src/main/java/io/github/slydera/rex/smith/PickaxeRecipe.java), so new ores and the recipes of new pickaxes show up by themselves. [`DarkStyle.java`](src/client/java/io/github/slydera/rex/client/ui/DarkStyle.java) is the black look that it shares with the blacksmith.
+**In the code:** the index has no list of its own. [`OreGuide.java`](src/client/java/io/github/slydera/rex/client/index/OreGuide.java) takes the ores from `ores.json`, the caves from `caves.json` and the recipes from [`WareRecipe.java`](src/main/java/io/github/slydera/rex/smith/WareRecipe.java), so new ores and the recipes of new pickaxes show up by themselves. [`DarkStyle.java`](src/client/java/io/github/slydera/rex/client/ui/DarkStyle.java) is the black look that it shares with the blacksmith.
 
 ## The caves
 

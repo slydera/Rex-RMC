@@ -800,7 +800,7 @@ def number(value):
     return f"{round(value, 3) + 0.0}F"
 
 
-def java():
+def java(path=JAVA, who="the blacksmith is", script=Path(__file__).name):
     names = {None: "root"}
     lines = []
 
@@ -830,7 +830,7 @@ def java():
         lines.append(f"\t\t{start}{names[part.parent]}.addOrReplaceChild(\"{part.name}\", CubeListBuilder.create(){''.join(boxes)}, {pose});")
 
     body = "\n".join(lines)
-    JAVA.write_text(f"""package io.github.slydera.rex.client.smith;
+    path.write_text(f"""package io.github.slydera.rex.client.smith;
 
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -839,9 +839,9 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
-/** The boxes that the blacksmith is made of. Written by {{@code art/build_blacksmith.py}}, together with the texture: change them there. */
-final class BlacksmithShape {{
-	private BlacksmithShape() {{
+/** The boxes that {who} made of. Written by {{@code art/{script}}}, together with the texture: change them there. */
+final class {path.stem} {{
+	private {path.stem}() {{
 	}}
 
 	static LayerDefinition create() {{

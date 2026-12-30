@@ -9,7 +9,7 @@ import java.util.Set;
 import io.github.slydera.rex.AbilityManager;
 import io.github.slydera.rex.Backpack;
 import io.github.slydera.rex.EquipPickaxe;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.RexItems;
 import io.github.slydera.rex.RexMod;
 import io.github.slydera.rex.mine.MineTravel;
@@ -19,12 +19,13 @@ import io.github.slydera.rex.settings.RexSettings;
 import io.github.slydera.rex.settings.SettingValues;
 import io.github.slydera.rex.settings.Settings;
 import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.PickaxeRecipe;
-import io.github.slydera.rex.smith.PickaxeRecipe.Material;
+import io.github.slydera.rex.smith.Shop;
+import io.github.slydera.rex.smith.ShopRoom;
 import io.github.slydera.rex.smith.Smith;
 import io.github.slydera.rex.smith.Smith.Answer;
 import io.github.slydera.rex.smith.SmithPayloads;
-import io.github.slydera.rex.smith.Smithy;
+import io.github.slydera.rex.smith.WareRecipe;
+import io.github.slydera.rex.smith.WareRecipe.Material;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -54,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 /** The blacksmith, what they take for a pickaxe, and what a changed game could try to get one for less. */
 public class SmithGameTest {
 	private static final Pickaxe PICKAXE = Pickaxe.STONE_RAVAGER;
-	private static final PickaxeRecipe RECIPE = PickaxeRecipe.of(PICKAXE);
+	private static final WareRecipe RECIPE = WareRecipe.of(PICKAXE);
 	/** Farther than any blacksmith can be heard from, so that each test has its own. */
 	private static final int PADDING = 40;
 
@@ -68,8 +69,8 @@ public class SmithGameTest {
 		helper.assertTrue(copper.items().containsAll(List.of(Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE, Items.RAW_COPPER)), "Copper is only " + copper.items());
 		helper.assertTrue(copper.icon().is(Items.COPPER_ORE), "The picture of copper is " + copper.icon());
 
-		for (PickaxeRecipe recipe : PickaxeRecipe.ALL) {
-			helper.assertTrue(recipe.pickaxe().earnable, recipe.pickaxe() + " can be forged, but the panel says that nobody can earn it");
+		for (WareRecipe recipe : WareRecipe.ALL) {
+			helper.assertTrue(!(recipe.ware() instanceof Pickaxe pickaxe) || pickaxe.earnable, recipe.ware() + " can be forged, but the panel says that nobody can earn it");
 			Set<Item> seen = new HashSet<>();
 
 			for (Material material : recipe.materials()) {
@@ -80,7 +81,7 @@ public class SmithGameTest {
 			}
 		}
 
-		helper.assertTrue(PickaxeRecipe.of(Pickaxe.PRISM_OF_CHAOS) == null, "The Prism of Chaos has a recipe");
+		helper.assertTrue(WareRecipe.of(Pickaxe.PRISM_OF_CHAOS) == null, "The Prism of Chaos has a recipe");
 		helper.assertTrue(helper.getLevel().getServer().getRecipeManager()
 				.byKey(ResourceKey.create(Registries.RECIPE, RexMod.id("prism_of_chaos"))).isEmpty(), "The Prism of Chaos can still be crafted");
 		helper.succeed();
@@ -113,8 +114,8 @@ public class SmithGameTest {
 
 		backpack.add(ore("petrified_wood"), 2);
 		helper.assertValueEqual(Smith.forge(player, PICKAXE.id), Answer.YES, "answer with everything");
-		helper.assertTrue(OwnedPickaxes.has(player, PICKAXE), "The pickaxe is not theirs");
-		helper.assertFalse(OwnedPickaxes.carries(player, PICKAXE), "It went into the inventory instead of the pickaxes menu");
+		helper.assertTrue(OwnedWares.has(player, PICKAXE), "The pickaxe is not theirs");
+		helper.assertFalse(OwnedWares.carries(player, PICKAXE), "It went into the inventory instead of the pickaxes menu");
 		helper.assertValueEqual(backpack.count(Items.SMOOTH_BASALT) + backpack.count(Items.BASALT), 100L, "basalt left");
 		helper.assertValueEqual(backpack.count(Items.STONE) + backpack.count(Items.COBBLESTONE), 0L, "stone left");
 		helper.assertValueEqual(owned(player, "copper"), 10L, "copper left");
@@ -152,7 +153,7 @@ public class SmithGameTest {
 			helper.assertValueEqual(counts(player), before, "materials after a refusal");
 		}
 
-		helper.assertFalse(OwnedPickaxes.has(player, PICKAXE), "The pickaxe is theirs");
+		helper.assertFalse(OwnedWares.has(player, PICKAXE), "The pickaxe is theirs");
 		finish(helper, player);
 	}
 
@@ -177,7 +178,7 @@ public class SmithGameTest {
 		player.setHealth(20.0F);
 
 		assertUntouched(helper, player);
-		helper.assertFalse(OwnedPickaxes.has(player, PICKAXE), "The pickaxe is theirs");
+		helper.assertFalse(OwnedWares.has(player, PICKAXE), "The pickaxe is theirs");
 		// The same player with an honest game
 		helper.assertValueEqual(Smith.forge(player, PICKAXE.id), Answer.YES, "answer in the end");
 		finish(helper, player);
@@ -187,12 +188,12 @@ public class SmithGameTest {
 	public void strangersHaveToTalkFirst(GameTestHelper helper) {
 		ServerPlayer player = PrismGameTest.player(helper);
 		give(player);
-		Smith.meet(player);
-		helper.assertFalse(Smith.state(player).met(), "They met somebody who isn't there");
+		Smith.meet(player, Shop.SMITH);
+		helper.assertFalse(Smith.state(player).hasMet(Shop.SMITH), "They met somebody who isn't there");
 		BlacksmithEntity smith = smith(helper, player);
 		helper.assertValueEqual(Smith.forge(player, PICKAXE.id), Answer.NOT_MET, "answer to a stranger");
-		Smith.meet(player);
-		helper.assertTrue(Smith.state(player).met(), "They have not met");
+		Smith.meet(player, Shop.SMITH);
+		helper.assertTrue(Smith.state(player).hasMet(Shop.SMITH), "They have not met");
 		smith.discard();
 		helper.assertValueEqual(Smith.forge(player, PICKAXE.id), Answer.TOO_FAR, "answer without a blacksmith");
 		assertUntouched(helper, player);
@@ -204,11 +205,11 @@ public class SmithGameTest {
 	public void everybodyPaysForTheirOwn(GameTestHelper helper) {
 		ServerPlayer first = customer(helper);
 		ServerPlayer second = PrismGameTest.player(helper);
-		Smith.meet(second);
+		Smith.meet(second, Shop.SMITH);
 		give(first);
 		helper.assertValueEqual(Smith.forge(second, PICKAXE.id), Answer.MISSING, "answer to the one without materials");
 		helper.assertValueEqual(Smith.forge(first, PICKAXE.id), Answer.YES, "answer to the one with materials");
-		helper.assertFalse(OwnedPickaxes.has(second, PICKAXE), "Both have the pickaxe");
+		helper.assertFalse(OwnedWares.has(second, PICKAXE), "Both have the pickaxe");
 		give(second);
 		helper.assertValueEqual(Smith.forge(second, PICKAXE.id), Answer.YES, "answer to the second one");
 		helper.assertValueEqual(owned(first, "stone") + owned(second, "stone"), 0L, "stone left");
@@ -269,25 +270,25 @@ public class SmithGameTest {
 		Smith.pin(player, new SmithPayloads.Pin(PICKAXE.id, stone.id(), false));
 		Smith.pin(player, new SmithPayloads.Pin(PICKAXE.id, "copper", false));
 		Smith.pin(player, new SmithPayloads.Pin(PICKAXE.id, "copper", true));
-		helper.assertValueEqual(Smith.state(player), new Smith.State(true, List.of(PICKAXE.id), List.of(PICKAXE.id + "/stone")), "pins");
+		helper.assertValueEqual(Smith.state(player), new Smith.State(List.of(Shop.SMITH.id), List.of(PICKAXE.id), List.of(PICKAXE.id + "/stone")), "pins");
 		helper.assertTrue(Smith.state(player).isPinned(RECIPE) && !Smith.state(player).shows(RECIPE, stone) && Smith.state(player).shows(RECIPE, material("copper")), "The wrong things are shown");
 
 		// Death and other worlds change nothing
 		player.setHealth(0.0F);
 		ServerPlayer next = helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
-		helper.assertValueEqual(Smith.state(next), new Smith.State(true, List.of(PICKAXE.id), List.of(PICKAXE.id + "/stone")), "pins after death");
+		helper.assertValueEqual(Smith.state(next), new Smith.State(List.of(Shop.SMITH.id), List.of(PICKAXE.id), List.of(PICKAXE.id + "/stone")), "pins after death");
 
 		// Pinned again, it is whole again
 		Smith.pin(next, new SmithPayloads.Pin(PICKAXE.id, "", false));
-		helper.assertValueEqual(Smith.state(next), new Smith.State(true, List.of(), List.of()), "pins at the end");
+		helper.assertValueEqual(Smith.state(next), new Smith.State(List.of(Shop.SMITH.id), List.of(), List.of()), "pins at the end");
 		Smith.pin(next, new SmithPayloads.Pin(PICKAXE.id, "", true));
 		Smith.pin(next, new SmithPayloads.Pin(PICKAXE.id, stone.id(), false));
 
 		// Whoever has the pickaxe needs no recipe, wherever it is from
 		next.getInventory().setItem(4, PICKAXE.stack());
 		helper.runAfterDelay(25, () -> {
-			helper.assertTrue(OwnedPickaxes.has(next, PICKAXE), "The pickaxe is not theirs");
-			helper.assertValueEqual(Smith.state(next), new Smith.State(true, List.of(), List.of()), "pins of an owner");
+			helper.assertTrue(OwnedWares.has(next, PICKAXE), "The pickaxe is not theirs");
+			helper.assertValueEqual(Smith.state(next), new Smith.State(List.of(Shop.SMITH.id), List.of(), List.of()), "pins of an owner");
 			Smith.pin(next, new SmithPayloads.Pin(PICKAXE.id, "", true));
 			helper.assertFalse(Smith.state(next).isPinned(RECIPE), "An owner pinned the recipe");
 			finish(helper, next);
@@ -350,23 +351,23 @@ public class SmithGameTest {
 	/** In the real place: always one, whatever happens to them. Ticks fly by here, and the chunks need their time. */
 	@GameTest(maxTicks = 20_000)
 	public void thereIsAlwaysExactlyOne(GameTestHelper helper) {
-		Smithy smithy = Smithy.ALL.getFirst();
+		ShopRoom smithy = ShopRoom.ALL.getFirst();
 		ServerPlayer player = PrismGameTest.player(helper);
 		helper.assertTrue(MineTravel.join(player, smithy.world()), "Could not join");
 		player.hasChangedDimension();
 		ServerLevel level = player.level();
 		// Only the chunk that a player is in ticks here
-		player.snapTo(smithy.smith().add(-3.0, 0.0, 0.0));
+		player.snapTo(smithy.keeper().add(-3.0, 0.0, 0.0));
 		level.getChunkSource().move(player);
-		helper.assertTrue(smithy.inside().contains(smithy.smith()) && smithy.inside().contains(player.position()), "The room is somewhere else");
-		helper.assertTrue(Smithy.at(level, player.position()) == smithy, "The player is not in the house");
-		helper.assertTrue(Smithy.at(helper.getLevel(), player.position()) == null, "There is a house in the overworld");
-		helper.assertTrue(Smithy.at(level, player.position().add(100.0, 0.0, 0.0)) == null, "The house is everywhere");
+		helper.assertTrue(smithy.inside().contains(smithy.keeper()) && smithy.inside().contains(player.position()), "The room is somewhere else");
+		helper.assertTrue(ShopRoom.at(level, player.position()) == smithy, "The player is not in the house");
+		helper.assertTrue(ShopRoom.at(helper.getLevel(), player.position()) == null, "There is a house in the overworld");
+		helper.assertTrue(ShopRoom.at(level, player.position().add(100.0, 0.0, 0.0)) == null, "The house is everywhere");
 
 		helper.startSequence()
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
 				.thenExecute(() -> {
-					helper.assertTrue(Smith.isNear(player), "They are not near each other");
+					helper.assertTrue(Smith.isNear(player, Shop.SMITH), "They are not near each other");
 					// What the command does, but only here
 					smiths(level, smithy).getFirst().kill(level);
 				})
@@ -374,12 +375,12 @@ public class SmithGameTest {
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
 				.thenExecute(() -> {
 					for (int i = 0; i < 3; i++) {
-						add(level, smithy.smith().add(-i, 0.0, 0.0));
+						add(level, smithy.keeper().add(-i, 0.0, 0.0));
 					}
 				})
 				.thenIdle(2)
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
-				.thenExecute(() -> smiths(level, smithy).getFirst().snapTo(smithy.smith().add(-2.0, 1.0, 1.0), 40.0F, 0.0F))
+				.thenExecute(() -> smiths(level, smithy).getFirst().snapTo(smithy.keeper().add(-2.0, 1.0, 1.0), 40.0F, 0.0F))
 				.thenIdle(2)
 				.thenWaitUntil(() -> assertOne(helper, level, smithy))
 				.thenExecute(() -> smiths(level, smithy).getFirst().discard())
@@ -389,15 +390,15 @@ public class SmithGameTest {
 				.thenSucceed();
 	}
 
-	private static void assertOne(GameTestHelper helper, ServerLevel level, Smithy smithy) {
+	private static void assertOne(GameTestHelper helper, ServerLevel level, ShopRoom smithy) {
 		List<BlacksmithEntity> smiths = smiths(level, smithy);
 		helper.assertValueEqual(smiths.size(), 1, "blacksmiths");
 		BlacksmithEntity smith = smiths.getFirst();
-		helper.assertTrue(smith.isAlive() && smith.position().distanceTo(smithy.smith()) < 0.01, "They stand at " + smith.position());
+		helper.assertTrue(smith.isAlive() && smith.position().distanceTo(smithy.keeper()) < 0.01, "They stand at " + smith.position());
 		helper.assertTrue(smith.getYRot() == smithy.yaw() && smith.yBodyRot == smithy.yaw(), "They look to " + smith.getYRot());
 	}
 
-	private static List<BlacksmithEntity> smiths(ServerLevel level, Smithy smithy) {
+	private static List<BlacksmithEntity> smiths(ServerLevel level, ShopRoom smithy) {
 		return List.copyOf(level.getEntitiesOfClass(BlacksmithEntity.class, smithy.inside().inflate(32.0)));
 	}
 
@@ -406,8 +407,8 @@ public class SmithGameTest {
 		ServerPlayer player = PrismGameTest.player(helper);
 		player.getInventory().clearContent();
 		smith(helper, player);
-		Smith.meet(player);
-		helper.assertTrue(Smith.state(player).met(), "They have not met");
+		Smith.meet(player, Shop.SMITH);
+		helper.assertTrue(Smith.state(player).hasMet(Shop.SMITH), "They have not met");
 		return player;
 	}
 

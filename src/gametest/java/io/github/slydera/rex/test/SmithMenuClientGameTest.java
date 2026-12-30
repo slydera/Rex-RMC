@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.Backpack;
-import io.github.slydera.rex.OwnedPickaxes;
+import io.github.slydera.rex.OwnedWares;
 import io.github.slydera.rex.client.ChargeCircle;
 import io.github.slydera.rex.client.options.Option;
 import io.github.slydera.rex.client.options.OptionsScreen;
@@ -17,8 +17,9 @@ import io.github.slydera.rex.client.smith.RecipeScreen;
 import io.github.slydera.rex.client.smith.WelcomeScreen;
 import io.github.slydera.rex.mine.MineWorld;
 import io.github.slydera.rex.settings.Pickaxe;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.Shop;
 import io.github.slydera.rex.smith.Smith;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -37,7 +38,7 @@ import net.minecraft.world.item.Items;
 
 /** Walks into the smithy, pins the recipe, brings the materials and has the pickaxe made, with screenshots to look at by eye. */
 public class SmithMenuClientGameTest implements FabricClientGameTest {
-	private static final PickaxeRecipe RECIPE = PickaxeRecipe.of(Pickaxe.STONE_RAVAGER);
+	private static final WareRecipe RECIPE = WareRecipe.of(Pickaxe.STONE_RAVAGER);
 	private static final String OUTSIDE = "-48.5 67 56.5 180 5";
 	private static final String DOORWAY = "-48.5 67 52.5 180 5";
 	private static final String INSIDE = "-48.5 67 49.5 180 5";
@@ -93,7 +94,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			walkOut(context, server);
 
 			// Somebody who has met the blacksmith
-			onServer(server, Smith::meet);
+			onServer(server, player -> Smith.meet(player, Shop.SMITH));
 			walkIn(context, server);
 			context.waitTicks(15);
 			context.takeScreenshot("smith_welcome_met");
@@ -208,7 +209,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			check(context, bounds(context) != null, "The panel did not come back");
 
 			// Everything is there, but the blacksmith is not
-			onServer(server, player -> Smith.giveMaterials(player, RECIPE.pickaxe()));
+			onServer(server, player -> Smith.giveMaterials(player, RECIPE.ware()));
 			context.waitTicks(4);
 			context.takeScreenshot("smith_panel_complete_glow");
 			context.waitTicks(60);
@@ -224,7 +225,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		try (TestSingleplayerContext singleplayer = save.open()) {
 			TestServerContext server = singleplayer.getServer();
 			context.waitTicks(20);
-			check(context, pinned(context, server).isPinned(RECIPE) && pinned(context, server).met(), "The pin did not survive");
+			check(context, pinned(context, server).isPinned(RECIPE) && pinned(context, server).hasMet(Shop.SMITH), "The pin did not survive");
 			check(context, bounds(context) != null, "The panel did not survive");
 
 			// Back to the blacksmith, and a click on the button
@@ -241,7 +242,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			sizes(context, "smith_recipe_ready");
 			click(context, "CRAFT");
 			context.waitTicks(5);
-			check(context, context.computeOnClient(c -> OwnedPickaxes.has(c.player, RECIPE.pickaxe())), "The pickaxe was not made");
+			check(context, context.computeOnClient(c -> OwnedWares.has(c.player, RECIPE.ware())), "The pickaxe was not made");
 			check(context, server.computeOnServer(s -> RECIPE.materials().stream().allMatch(one -> one.items().stream().allMatch(item -> Backpack.get(s.getPlayerList().getPlayers().getFirst()).count(item) == 0))), "Materials are left");
 			check(context, !pinned(context, server).isPinned(RECIPE), "The recipe is still pinned");
 			context.setScreen(() -> null);
@@ -266,7 +267,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("smith_pickaxes");
 			click(context, "EQUIP PICKAXE");
 			context.waitTicks(5);
-			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(RECIPE.pickaxe().item())), "The pickaxe can't be equipped");
+			check(context, context.computeOnClient(c -> c.player.getMainHandItem().is(RECIPE.ware().item())), "The pickaxe can't be equipped");
 			context.setScreen(() -> null);
 			scale(context, 0);
 			context.getInput().resizeWindow(1280, 720);
@@ -298,7 +299,7 @@ public class SmithMenuClientGameTest implements FabricClientGameTest {
 		server.runOnServer(s -> action.accept(s.getPlayerList().getPlayers().getFirst()));
 	}
 
-	private static PickaxeRecipe.Material material(String id) {
+	private static WareRecipe.Material material(String id) {
 		return RECIPE.materials().stream().filter(one -> one.id().equals(id)).findFirst().orElseThrow();
 	}
 

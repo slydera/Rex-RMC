@@ -57,7 +57,7 @@ public final class AbilityManager {
 
 	/** Any of the mod's, as long as it works for them. */
 	public static boolean holdsPickaxe(ServerPlayer player) {
-		return PickaxeBond.works(player, player.getMainHandItem());
+		return WareBond.works(player, player.getMainHandItem());
 	}
 
 	/** This one, and it works for them. */

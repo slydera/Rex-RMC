@@ -1,6 +1,7 @@
 package io.github.slydera.rex;
 
 import java.util.List;
+import java.util.Properties;
 import java.util.function.Consumer;
 
 import io.github.slydera.rex.settings.Pickaxe;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-/** One of the mod's pickaxes. It mines everything, and works only for the player it is bound to, see {@link PickaxeBond}. */
+/** One of the mod's pickaxes. It mines everything, and works only for the player it is bound to, see {@link WareBond}. */
 public abstract class PickaxeItem extends Item {
 	protected PickaxeItem(Properties properties) {
 		super(properties);
@@ -34,30 +35,29 @@ public abstract class PickaxeItem extends Item {
 
 	@Override
 	public float getDestroySpeed(ItemStack stack, BlockState state) {
-		return PickaxeBond.isSealed(stack) ? 1.0F : this.speed(state);
+		return WareBond.isSealed(stack) ? 1.0F : this.speed(state);
 	}
 
 	@Override
 	public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
-		return !PickaxeBond.isSealed(stack);
+		return !WareBond.isSealed(stack);
 	}
 
 	@Override
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
-		PickaxeBond.tick(stack, level, owner);
+		WareBond.tick(stack, level, owner);
 	}
 
 	/** Says whose it is when somebody else has it. */
 	@Override
 	public Component getName(ItemStack stack) {
-		PickaxeBond bond = stack.get(PickaxeBond.TYPE);
-		return bond != null && bond.sealed() ? Component.translatable("item.rex.bond.name", bond.name(), super.getName(stack)) : super.getName(stack);
+		return WareBond.name(stack, super.getName(stack));
 	}
 
 	/** Called right after a player broke a block with this, before vanilla rolls its drops. */
 	@Override
 	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity owner) {
-		if (owner instanceof ServerPlayer player && PickaxeBond.works(player, stack)) {
+		if (owner instanceof ServerPlayer player && WareBond.works(player, stack)) {
 			BlockMiner.expectVanillaDrops(player, pos, Pickaxe.luck(player, stack));
 		}
 
@@ -69,7 +69,7 @@ public abstract class PickaxeItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
 		List<Component> description = this.description();
 		builder.accept(description.getFirst());
-		PickaxeBond bond = stack.get(PickaxeBond.TYPE);
+		WareBond bond = stack.get(WareBond.TYPE);
 
 		if (bond != null && bond.sealed()) {
 			builder.accept(Component.translatable("item.rex.bond.sealed", bond.name()).withStyle(ChatFormatting.RED));

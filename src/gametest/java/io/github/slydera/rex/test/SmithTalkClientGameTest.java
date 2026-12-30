@@ -7,9 +7,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.slydera.rex.client.smith.SmithTalk;
 import io.github.slydera.rex.settings.Pickaxe;
 import io.github.slydera.rex.smith.BlacksmithEntity;
-import io.github.slydera.rex.smith.PickaxeRecipe;
+import io.github.slydera.rex.smith.Shop;
 import io.github.slydera.rex.smith.Smith;
 import io.github.slydera.rex.smith.SmithPayloads;
+import io.github.slydera.rex.smith.WareRecipe;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -80,7 +81,7 @@ public class SmithTalkClientGameTest implements FabricClientGameTest {
 			while (marks.find()) {
 				String material = marks.group(1);
 
-				if (PickaxeRecipe.ALL.stream().flatMap(recipe -> recipe.materials().stream()).noneMatch(one -> one.id().equals(material))) {
+				if (WareRecipe.ALL.stream().flatMap(recipe -> recipe.materials().stream()).noneMatch(one -> one.id().equals(material))) {
 					throw new AssertionError("No material " + material + " in " + key);
 				}
 			}
@@ -456,7 +457,7 @@ public class SmithTalkClientGameTest implements FabricClientGameTest {
 	}
 
 	private static boolean met(ClientGameTestContext context) {
-		return context.computeOnClient(c -> Smith.state(c.player).met());
+		return context.computeOnClient(c -> Smith.state(c.player).hasMet(Shop.SMITH));
 	}
 
 	private static void press(ClientGameTestContext context, int key) {
